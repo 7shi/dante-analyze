@@ -1,313 +1,303 @@
-# Re-architecture: an interpretation layer over a shared grammatical parse
+# Re-architecture: coordinate-anchored interpretation over `dante-corpus`
+
+## Cold-start checklist (read this first in a fresh session)
+
+This branch (`rearchitecture`) holds the **design specification only**; the working tree still
+contains the completed v1 15-pass pipeline (`01-scenes` through `15-digest`) on all 100 cantos so
+new outputs can be diffed against v1 before cutover.
+
+1. **Workspace & upstream dependency**:
+   - Companion repository `../dante-corpus` (editable dependency in [`pyproject.toml`](pyproject.toml))
+     is **complete across all 100 cantos** (`annotations/<canticle>/NN.jsonl`, schema `token-v1`).
+   - Before writing code, verify the sibling checkout and refresh this repo's lock/environment:
+     ```bash
+     make -C ../dante-corpus check
+     uv sync
+     ```
+2. **Essential documents to read before coding**:
+   - This file (`REARCHITECTURE.md`) — target architecture, record contracts, and migration order.
+   - [`ARCHITECTURE.md`](ARCHITECTURE.md) — LLM call gateway (`dante_analyze.llm.call_llm`),
+     split deliberation/output turns, residual-only model calls, and partial-accept retries.
+   - [`14-lock/README.md`](14-lock/README.md), [`08-kg/README.md`](08-kg/README.md), and
+     [`15-digest/README.md`](15-digest/README.md) — the **external output contracts** that the new
+     pipeline must continue to emit and verify against [`ref/inferno-01.toml`](ref/inferno-01.toml).
+   - In `../dante-corpus`: `ARCHITECTURE.md`, `dante_corpus/README.md` (API reference),
+     `docs/EDITING.md` (transactional sparse-patch pattern), and `docs/PHRASE_BRACKETING.md`.
+3. **First implementation step**: Start at **Step 0 & Step 1** under
+   [Staged migration & verification plan](#staged-migration--verification-plan) below. Do **not**
+   delete `02-markup`..`13-cohort` until the new `interpretations/` store reproduces or beats v1 on
+   `08-kg`, `14-lock`, and `15-digest` conformance (99.5%).
+
+---
 
 ## Context
 
-The 15-pass pipeline (`OVERVIEW.md`) works end-to-end: source text → referent-resolved knowledge
-graph → per-scene translation lock → bilingual digest. It was built as a "make something that
-runs" stack, and it shows: the same scene is LLM-analyzed 3–4 times, and the grammatical knowledge
-needed to do that is scattered ad hoc across passes ("屋上屋を重ねた").
+The v1 15-pass pipeline ([`OVERVIEW.md`](OVERVIEW.md)) works end-to-end across all 100 cantos:
+source text → inline markup → prose reading → numbered tags → registry → speech & relation edges →
+knowledge graph (`08-kg`) → context lock (`14-lock`) → bilingual digest (`15-digest`). However, it
+was built when `dante-corpus` served only normalized verse text and `QuoteSpan` trees, forcing
+`dante-analyze` to recover pronouns, pro-drop subjects, noun-phrase spans, entity boundaries, and
+who-did-what syntax through redundant LLM text passes ("屋上屋を重ねた").
 
-Two things have changed the right shape of this project:
+An earlier July 2026 draft of this document anticipated moving morphosyntax upstream while assuming
+`dante-analyze` would still discover entities from an unreviewed NP list and treat raw one-shot LLM
+outputs as uneditable experimental data. Since then, **`dante-corpus` has been completed across all
+100 cantos** with reviewed six-layer annotations, derived views, and transactional editing.
 
-1. **The grammatical substrate now belongs upstream.** The corpus layer provides a shared,
-   canon-neutral, checked **grammatical parse** of every line — tokens, morphology + lemma, an
-   exhaustive noun-phrase enumeration, dependency / grammatical role, and a raw predicate-argument
-   skeleton (noun-phrase ↔ verb tuples, with *no* frame, *no* coreference, *no* vocabulary
-   normalization). That parse is reproducible and derived from the Italian alone. **This repo no
-   longer re-reads raw text to recover who-is-syntactically-doing-what** — it consumes the parse.
-2. **What is left is purely interpretive.** Stripped of the morphosyntax, `dante-analyze`'s real
-   job is the small set of contested judgments the corpus deliberately does *not* make: *which
-   noun phrases are entities and of what kind, which mentions corefer, which closed relation a
-   predicate is, whether a clause is literal/simile/prophecy/reported, and which place is the
-   scene's setting.* Everything else downstream (registry, graph, lock, digest) is a code-first
-   derivation of those judgments.
+### Upstream `dante_corpus` API quick reference
 
-In other words: the corpus answers *what does the grammar say?*; this repo answers *what does it
-mean, in the poem's own terms?* — once, up front, and checkably.
+All reads come from `import dante_corpus as dc` (`c = dc.canto(canticle, number)`), plus
+`dante_corpus.analysis.load(canticle, number)` for dependency parse units and `dante_corpus.skel`
+helpers. Every coordinate is **1-based `(line, token)`** over alphabetic tokens:
 
-**Intended outcome.** Replace the ladder's redundant re-reading with **one interpretive analysis
-per scene** that sits on top of the corpus parse and resolves coreference, entity typing, relation
-classification, and setting in a single checked artifact — then make every downstream layer a
-code-first derivation of that single source of truth, with the model called only on a genuine
-residual.
+| `dante_corpus` call | Returned types & key fields | Old `dante-analyze` work it replaces |
+|---|---|---|
+| `c.lines()` | `tuple[Line, ...]` (`no`, `text`, `tokens`) | Raw text loading |
+| `c.morph()` | `dict[int, tuple[MorphRow, ...]]` (`word`, `lemma`, `pos`, `gender`, `number`, `person`, `tense`, `mood`, `note`; fused POS joined by `+`, e.g. `verb+pronoun`) | Ad-hoc capitalization / morphology heuristics in `labels.py` |
+| `c.case()` | `dict[int, tuple[CaseRow, ...]]` (`line`, `token`, `word`, `case` from `nominative`, `accusative`, `dative`, `genitive`, `ablative`, `locative`, `vocative`, `reflexive`; fused clitic slots joined by `+`, e.g. `dative+accusative`) | `02-markup` `[..]` pronoun spotting, parked pronoun lexicon checks, `fix_elision` |
+| `c.dep()`, `c.bracketed()`, `c.phrases()` | `DepRow` (`line`, `token`, `word`, `deprel`, `head_line`, `head_token`); query-time constituent brackets with `{n}` discontinuity labels | Re-reading raw verse text to guess clause boundaries, vocatives, and hyperbaton |
+| `c.np()` | `tuple[NPSpan, ...]` (`line`, `start`, `end`, `head`, `text`, `np_id`, nested `children`; clitic mentions start with `+`, e.g. `+mi`, `+si`, `+ne`, with `start == end == head`) | Inline `{..}` / `[..]` string markup and `number_scene` `[1]..[k]` tag numbering |
+| `c.skel()` + `dante_corpus.skel` | `tuple[SkelTuple, ...]` (`line`, `token`, `word`, `skel_id`, `args` of `SkelArg(role, arg_line, arg_token)`); implicit subjects carry `role="subj"` and `(0, 0)`. Helpers: `pro_drop_features`, `antecedent`, `arg_conjuncts`, `arg_np`, `arg_entity`, and `skel.props.proposition` (voice/passive/impersonal `si`, clause links) | `02-markup` `[+pronoun]` pro-drop insertion and raw syntactic tuple recovery in `07-relations` |
+| `c.entities()`, `c.proper_nouns()` | `tuple[EntityMention, ...]` (`start_line`, `start_token`, `end_line`, `end_token`, `text`, `mention_type` ∈ `{proper, periphrasis, demonym}`, `category` ∈ `{PERSON, DEITY, CREATURE, PLACE, GROUP, ASTRONOMY, WORK, OTHER}`, `canonical`); corpus index at `../dante-corpus/resources/entity/index.tsv` | `02-markup` `{..}` name spotting, `04-tags` surface drift, most of `05-registry` `fold_key`/`aliases.txt`, and NP-census entity discovery |
+| `c.quotes()` | `tuple[QuoteSpan, ...]` (`quote_id`, `start_line`, `end_line`, `start_col`, `end_col`, `marker`, `head`, `children`) | Unchanged input to `dante_analyze/quotespans.py` |
+| `c.hashes()` | `dict[str, str]` SHA-256 per logical view (`text`, `morph`, `np`, `dep`, `skel`, `case`, `entity`, `quotes`) | Manual cache clearing and full-canticle invalidation ([`KG-PROBLEM.md`](KG-PROBLEM.md)) |
 
-This plan is design-only. No implementation here.
+### Mainline vs. blind transfer experiments
+
+Separating formal grammar into `dante-corpus` also separates the two goals previously entangled in
+[`README.md`](README.md) ("Premise"):
+
+1. **Mainline production store (`interpretations/` → `08-kg`, `14-lock`, `15-digest`)**: Consumes
+   the **entire** reviewed `dante-corpus` snapshot—including `Canto.entities()` canonical names and
+   categories—as fixed upstream anchors. Because one-shot LLM generation never passes without
+   contextual residuals, the mainline follows the `dante-corpus` pattern: **LLM drafts + deterministic
+   validation + reviewable sparse coordinate patches** (`InterpretationSession`), producing a
+   maintainable single source of truth per canto for downstream consumers (`dante-dravidian`).
+2. **Blind / obscured-canon experiments (`experiments/`)**: Withholds `Canto.entities()` canonical
+   identities (or selected grammatical views) on held-out cantos to measure local-LLM referent
+   resolution for obscure works with no external apparatus, scored offline against the reviewed
+   mainline and `dante-corpus`. Keeping transfer benchmarks in `experiments/` preserves the
+   methodology experiment without forcing the production pipeline to discard reviewed entity data or
+   forbid post-draft corrections.
 
 ---
 
 ## Target architecture
 
-Four stages instead of fifteen ad hoc passes. The spine is unchanged in spirit — *the model
-proposes; code checks, normalizes, joins, resumes* — but the model's proposal is now narrowly the
-**interpretation** of an already-parsed scene, not a re-reading of raw text.
+External downstream contracts—the assembled knowledge graph (`08-kg/<canticle>/{nodes,edges,speech_edges}.jsonl`),
+the per-scene translation context lock (`14-lock/<canticle>/NN.toml`), and the conformance-checked
+digest (`15-digest/`)—stay intact. Internally, intermediate passes `02` through `13` collapse into
+**one coordinate-anchored interpretation file per canto** (`interpretations/<canticle>/NN.jsonl`)
+plus deterministic code views:
 
+```text
+dante-corpus (6 reviewed views + quotes + hashes) ──┐
+                                                    ▼
+01-scenes (1,796 scene ranges) ──> [A] Canto interpretation store (interpretations/<canticle>/NN.jsonl)
+                                         │  1. Code pre-fill from entities / case / skel / quotes
+                                         │  2. Scene-scoped LLM draft (Turn 1 reading → Turn 2a/2b JSON)
+                                         │  3. Validation, partial-accept retry & sparse review patches
+                                         ▼
+                                   [B] Consolidation & KG views (code-first)
+                                         ├── global node table + topography regions
+                                         └── 08-kg/<canticle>/{nodes,edges,speech_edges}.jsonl
+                                         ▼
+                                   [C] Translation context lock (pure code)
+                                         └── 14-lock/<canticle>/NN.toml
+                                         ▼
+                                   [D] Consumers & experiments
+                                         ├── 15-digest/ (lock-conformance proof)
+                                         └── experiments/ (blind / withheld-entity transfer benchmarks)
 ```
-corpus parse ──────┐
-   (given)         ▼
-01-scenes ──> [A] Scene interpretation (per scene, LLM)  ── the only interpretive pass
- (partition)          │  reading (deliberation) → interpretive layer (checked)
-                      │  entity typing + coref referents + relation/frame + setting
-                      ▼
-               [B] Consolidation (code-first, LLM on residual)
-                      registry/entities · relation+speech graph · topography
-                      ▼
-               [C] Context lock (code-first, LLM on residual)
-                      location · presence · addressee · cohort  → per-scene lock
-                      ▼
-               [D] Consumer
-                      digest (+ code conformance proof)
-```
-
-### Stage A — scene interpretation (the one interpretive pass)
-
-A single LLM conversation per scene, consuming the corpus parse **sliced by the `01-scenes`
-partition** (the corpus is line-addressed; scene boundaries are this repo's, and `01-scenes`
-survives as Stage A's second input) and producing the interpretive layer that the corpus
-deliberately omits. It replaces `02-markup` + `03-reading` + `04-tags` +
-`07-relations` (and absorbs the `coref.txt` overlay). Two turns, reusing the existing "split
-deliberation from final output" rule:
-
-- **Turn 1 — reading (deliberation).** Free prose "who does what, who speaks to whom", CoT on.
-  This is today's `03-reading`, kept verbatim as the reasoning anchor and replayed as the assistant
-  turn. Uncheckable by design; errors accepted as data (the Premise).
-- **Turn 2 — interpretive layer (checked).** One artifact per scene that *annotates the corpus
-  parse* rather than re-deriving it. Each facet attaches to ids the parse already provides:
-  - **Entity typing**: for each corpus noun-phrase (the over-inclusive enumeration the corpus
-    serves), decide whether it is an entity and assign its **kind** from a single closed,
-    evidence-derived **entity-type vocabulary** (see below). Person and place are the two
-    richly-developed kinds (the current effort); the person branch keeps the sub-kinds
-    `{individual, generic, class, hypothetical-simile}`; `deictic` and `non-entity` remain
-    cross-cutting markers. (subsumes the entity decision in `04-tags` + `09-location`'s place
-    extraction — both fold into *one* typing of the shared NP list.)
-  - **Coreference referents**: link each entity mention (name / epithet / pronoun / pro-drop
-    subject — forms the corpus already distinguishes via morphology + role) to a scene-local
-    **referent id** carrying its most-specific identity in source spelling, or `(unknown)`.
-    A referent is an individual **or a set** with an explicit member list — plural first persons
-    (`noi`, plural pro-drop) are the common case and resolve to their members where the reading
-    determines them (this is what Stage B's `split_set` folds; distinct from any census-earned
-    `group` kind for genuine collectives). Pronouns/pro-drop/epithets resolve *here*, up front.
-    (subsumes `04-tags` + `coref.txt`.)
-  - **Relation classification**: take each corpus predicate-argument skeleton tuple and add the
-    interpretation the skeleton lacks — map the predicate onto the closed
-    `measure.CLOSED_VOCAB ∪ {relates-to}`, attach a `frame ∈ {literal, simile, prophecy,
-    reported}`, and rewrite the tuple's arguments from NP ids to **referent ids**. (subsumes
-    `07-relations`; the *syntactic* tuple is given, only the typing/frame/coref is added.)
-  - **Setting**: a role flag on already-typed `place` referents — which one names the scene's
-    current physical setting. (feeds `09-location` / `10-topography`.)
-
-  The artifact is one structured file per canto (JSON/JSONL with `## Scene s-e` checkpoints), the
-  single source of truth for everything below.
-
-**Checks on the artifact** (each independently code-verifiable; round-trip is *not* among them
-because the corpus already guarantees spans):
-1. **Coverage**: every corpus entity-candidate NP receives a typing decision; every entity mention
-   has a referent; no referent is empty; every referent kind is in the closed type vocabulary; a
-   set referent's members exist as referents in the scene; a pronoun referent does not echo its own
-   surface (today's `_is_echo`, generalized).
-2. **Relation validity**: every classified tuple cites an existing corpus skeleton tuple; predicate
-   ∈ vocab; frame ∈ set; argument referent ids exist in the scene (today's `check_relations`,
-   re-expressed over referents). A tuple whose subject and object resolve to the **same referent**
-   is flagged at generation time (the `[1] meets [2]` both-Dante case KG-en.md deferred to Step 4):
-   re-asked once, then accepted as flagged data if the model insists.
-3. **Setting validity**: each setting flag points to a referent typed `place`.
-4. **Partial-accept retry**: validated typings/referents/relations are kept; only failed items are
-   re-asked in-conversation. The artifact is bigger than any single old output, so this is
-   load-bearing — re-ask failed *referents/relations*, never regenerate the whole scene.
-
-Use the **strongest reader** (ARCHITECTURE.md: coreference is reading-bound; small models regress
-it). The interpretive budget is spent once, here, instead of 3–4×.
-
-#### Preprocessing — noun census → frozen entity-type vocabulary
-
-The entity-type vocabulary is established *before* Stage A prompting, by the same
-measure-then-freeze method the predicate vocabulary already uses (`07-relations/measure.py`
-computes `CLOSED_VOCAB`, human-curated and frozen before any prompt). A new `measure_entities.py`
-(sibling to `measure.py`, sharing `dante_analyze` helpers) consumes the corpus **noun-phrase
-enumeration** directly — no re-scanning of markup:
-
-1. **Census**: aggregate the corpus's noun phrases across the whole poem; count head-noun
-   frequencies (person, place, and everything else surface together because the corpus list is
-   exhaustive).
-2. **Propose a taxonomy**: cluster the census into candidate kinds; review the long tail to decide
-   which kinds earn a closed label vs. folding into `non-entity`.
-3. **Curate + freeze**: a human picks the closed entity-type vocabulary (person and place fully
-   specified now; further kinds — object/artifact, creature, group, abstraction, work, time/event —
-   only where the census justifies them) and freezes it in `dante_analyze/grammar.py` before Stage
-   A runs. This is the closed list Stage A types against and the coverage check validates against.
-
-This keeps typing empirical and transferable (the Premise: no external canon — the taxonomy comes
-from the poem's own nouns), and bounds the current effort to person + place while leaving the
-vocabulary open to grow from evidence.
-
-The **predicate vocabulary gets the same treatment**: `CLOSED_VOCAB` was measured from the
-*English readings'* `-s` verbs, but Stage A classifies *Italian lemmas* from the corpus skeleton —
-an implicit cross-language mapping. Before freezing Stage A, re-run the measure over the corpus
-Layer-5 predicate-lemma census and validate (or revise) `CLOSED_VOCAB` against it: same
-measure-then-freeze method, better substrate.
-
-### Stage B — consolidation (code-first)
-
-All pure derivations of Stage A's referents and classified relations; reuse existing primitives.
-
-- **Entities / registry** (replaces `05-registry` + typing): fold referent identities across all
-  canticles via `fold_key`/`Nodes`, choose canonical spelling, apply the deterministic
-  `aliases.txt`. **Type comes from A**, so `node_types.py`'s separate classification pass is gone —
-  registry only *reconciles* the per-scene kinds onto one node. Reconciliation is explicit, not
-  assumed: unanimous per-scene kinds → the node's type; a conflict → a flagged residual (LLM pick
-  from the closed vocabulary over the node's scene evidence), with the disagreement rate reported
-  as measurement. This deliberately reverses the documented node-level-typing decision (KG-en.md:
-  "the type is a node property, not a tag property"): typing moves per-scene because it now binds
-  to reading-anchored referents rather than bare labels, so the inconsistency node-level typing
-  avoided becomes a measurable signal instead of a silent risk. Persons and places fold through the
-  same machinery, partitioned by entity kind. Coreference is *already* resolved in A, so the
-  `coref.txt` overlay disappears — its job moved into the checked artifact. Any residual cross-scene
-  merge that is genuinely ambiguous becomes an explicit, flagged residual (LLM pick from a closed
-  candidate set), not a silent human overlay.
-- **Relation + speech graph** (replaces `06-speech` + `08-kg`): map each classified tuple's referent
-  ids → canonical nodes; recover the asserter for `reported/prophecy/simile` from quote nesting
-  (the corpus quote-span tree). Speaker attribution is direct **where a first-person referent
-  exists**: A already resolved it (including pro-drop), so `06-speech`'s geometric first-person
-  bucketing collapses to a lookup (`quotespans.own_region` + the resolved referent). Expect
-  coverage to rise sharply — today 734 of 1,222 spans are `(unattributed)` because only explicit
-  tags count, while A resolves pro-drop first persons too — but a span with no first-person
-  mention at all still yields `(unattributed)`, kept as measured data, never force-resolved.
-  Emit `nodes/edges/speech_edges.jsonl` as today.
-- **Topography** (replaces `10-topography`): fold A's setting-flagged `place` referents into
-  canonical regions (positional walk; LLM only on the same/new boundary, as today), with the *same*
-  `fold_key`/`Nodes` machinery as persons.
-
-### Stage C — context lock (code-first)
-
-Because coreference and presence are decided in A, most of `11–13` becomes code:
-
-- **Location** per scene: read directly from A's setting-flagged `place` referents (no separate LLM
-  pass).
-- **Presence**: frame-filtered — a referent that is an argument of a **`literal`-frame** relation
-  (acts/speaks/is addressed), or a resolved speaker/addressee, is `present`; a referent appearing
-  only inside `reported`/`prophecy`/`simile` frames is `mentioned` (Augusto in Virgilio's reported
-  speech is not in the dark wood), and `hypothetical-simile`-typed referents are never `present` —
-  derivable from A. LLM only on a true residual.
-- **Addressee**: candidate pool = present cast − speaker, both already in A; resolve in code when
-  ≤1, LLM pick when ≥2 (unchanged residual rule).
-- **Cohort**: present cast filtered to `class/generic`; same residual rule.
-- **Lock** (`14-lock`): unchanged pure-code join of the layers into per-scene TOML.
-
-### Stage D — consumer
-
-`15-digest` unchanged in spirit (bounded to the lock vocabulary; code conformance proof). It stays
-a consumer, never a re-resolver.
 
 ---
 
-## Shared-library changes
+## Scene partition vs. syntactic parse units
 
-Follow the existing rule (ARCHITECTURE.md "put reused helpers in `dante_analyze/`"; no cross-pass
-imports, no copies). Note that the morphology/NP/dependency/skeleton classifiers are **no longer
-this repo's concern** — they are provided by the parse. What remains:
+Across all 100 cantos, `01-scenes` defines **1,796 scenes**, while `dante-corpus` groups verses into
+**3,477 dependency parse units** (`analysis.load(canticle, canto).units`):
 
-- **`dante_analyze/grammar.py` (new)**: the **frozen entity-type vocabulary** from the noun census
-  (person sub-kinds + `place` + any census-justified kinds + `non-entity`/`deictic`), extending
-  today's person-only `TYPES` in `dante_analyze/nodes.py`. Plus the interpretation-side helpers
-  that survive (`_is_echo`/self-echo check, first-person resolution against the parse's pronoun
-  forms). The surface classifiers that were duplicated across `labels.py`/`04-tags` —
-  `is_capitalized_name`, `is_deictic`, `heads_name` — are dropped here; their answers come from the
-  parse.
-- **`dante_analyze/analysis.py` (new)**: the Stage-A artifact schema + loader
-  (`load_analysis(canticle, canto) -> {(s,e): SceneAnalysis}`), plus the coverage / relation /
-  setting checks (round-trip is the corpus's guarantee, not re-implemented here). Replaces the
-  parse/check halves of `tags.py` and `relations.py`.
-- **`dante_analyze/sceneproc.py` (new)**: the duplicated canto/scene loop (load parse →
-  Turn-1 replay → Turn-2 ask → check → partial retry → checkpoint) shared today by
-  `tags_canto`/`relations_canto`, as one driver parameterized by a worker, used by Stage A.
-- **Reuse as-is**: `call_llm`, the `checkpoint.py` loaders/writers, `fold_key`/`norm_label`/
-  `split_set`, `Nodes`, `quotespans.*`. Keep `measure.CLOSED_VOCAB` as the single predicate source.
+- **0 entity mentions** cross an `01-scenes` boundary.
+- **66 scene boundaries** fall inside a multi-clause parse unit (typically at a semicolon, e.g.
+  *Inferno* 1 scene `37–43` inside parse unit `37–45`, or *Inferno* 2 scene `52–57` overlapping unit
+  `55–66`).
+- **411 scene boundaries** fall inside a multi-scene `QuoteSpan`.
+
+**Rule**: Keep the existing `01-scenes` line ranges unchanged so `14-lock`, `15-digest`, and
+[`ref/inferno-01.toml`](ref/inferno-01.toml) remain directly comparable. Bridge the 66 mid-unit
+splits in `dante_analyze/corpus_adapter.py`:
+
+- For scene `[s, e]`, collect every `AnalysisUnit` overlapping `[s, e]` (covering `[u_start, u_end]`),
+  along with `canto.bracketed()` and overlapping `QuoteSpan`s.
+- Render `[u_start, u_end]` as **read-only syntactic context** so cross-line governors, subjects, and
+  inquit verbs are never cut off, while **storing and validating scene `[s, e]` decisions strictly on
+  coordinates whose owning line (`line`, `start_line`, or `QuoteSpan.start_line`) lies in `[s, e]`**.
 
 ---
 
-## Invalidation model (resolve KG-PROBLEM.md)
+## Stage A — coordinate-anchored interpretation (`interpretations/<canticle>/NN.jsonl`)
 
-With a single source of truth, granular invalidation becomes structural instead of a manual
-`make clean`:
+### Proposed JSONL file structure
 
-- The **unit** is the per-scene interpretation artifact. Each derived output records a content hash
-  of the inputs it depends on (the scene artifact + the **corpus parse version** it annotated + the
-  **`01-scenes` partition** that sliced it + the registry node-set it canonicalized against). A
-  re-segmentation therefore invalidates exactly the affected scenes, like any other input change.
-- On rerun, a derived unit recomputes iff its dependency hash changed. Stage B/C code passes
-  recompute for free; the only cached LLM work (Stage A scenes, B/C residual picks, topography
-  boundary, digest) is re-run **exactly** for the changed scenes — no more silent skipping, no more
-  whole-pipeline clean. A bump in the corpus parse version invalidates exactly the scenes whose
-  parse changed.
-- A node-set change (e.g. a coreference fix in A) re-canonicalizes only the scenes whose referents
-  touch the changed node, replacing the coarse fallback documented in `KG-PROBLEM.md`.
+One JSONL file per canto (`interpretations/<canticle>/NN.jsonl`), readable and diffable in Git:
+
+1. **Line 1 — canto header record**:
+   ```json
+   {"schema":"interpretation-v1","canticle":"inferno","canto":1,"corpus_hashes":{"text":"...","morph":"...","case":"...","np":"...","dep":"...","skel":"...","entity":"...","quotes":"..."},"scenes_hash":"..."}
+   ```
+2. **Subsequent lines — one record per `01-scenes` scene `[s, e]`** in verse order:
+   - `scene`: `[s, e]`, `title`: scene title from `01-scenes`
+   - `reading`: free prose deliberation text (reused from `03-reading` or freshly generated)
+   - `referents`: scene referent table mapping local referent IDs (or canonical names directly) to
+     `{canonical, kind, members, source}` where `kind` reconciles `dante-corpus` categories with
+     lock/cohort node types (`individual`, `generic`, `class`, `hypothetical-simile`, `place`, `set`,
+     etc.; cf. `TYPES` in [`dante_analyze/nodes.py`](dante_analyze/nodes.py))
+   - `coref`: resolutions for the scene's bounded reference slots:
+     - `{"slot_type": "case", "coord": [line, token, slot_idx], "ref": ...}`
+     - `{"slot_type": "pro_drop", "coord": [line, token], "ref": ...}` (for `skel` `subj == [0, 0]`)
+     - `{"slot_type": "role_np", "coord": [line, start, end, head], "ref": ...}` (non-entity agent/place NPs)
+   - `setting`: `{"mode": "explicit" | "carry", "ref": ..., "surface": ..., "basis": [a, b]}`
+   - `cast`: `[{"ref": ..., "status": "present" | "mentioned", "source": "frame" | "llm" | "patch", "basis": [a, b]}]`
+   - `speech`: `[{"quote_id": "1:65", "speaker": ..., "addressee": ..., "source": "code" | "llm" | "patch", "basis": [a, b]}]`
+   - `relations`: `[{"skel": [line, token], "predicate": ..., "frame": "literal" | "simile" | "prophecy" | "reported", "subj": ..., "obj": ...}]`
+
+### Five facet rules in Stage A
+
+1. **Fixed entity anchors (code pre-fill, no LLM)**
+   - Every mention in `canto.entities()` enters the scene's referent table automatically with its
+     upstream `canonical` spelling and `category`.
+   - Note that `dante-corpus` deliberately **excludes** bare pronouns and context-dependent role
+     nouns (`'l duca`, `la donna`, `'l maestro`) from `canto.entities()`. Those stay in `coref`
+     (`role_np`), which is where `dante-analyze` resolves `'l duca` → `Virgilio`.
+   - Model input is needed on `entities()` only to sub-classify `PERSON`/`GROUP`/`CREATURE` into
+     `individual` vs. `class` / `generic` vs. `hypothetical-simile` (required downstream by
+     `11-presence` and `13-cohort`) or to disambiguate rare homonyms.
+
+2. **Coreference over three bounded slot classes**
+   - **Pronoun & clitic slots (`case`)**: iterate `canto.case()` rows in `[s, e]`, splitting
+     `row.case.split("+")`. Skip non-referential pleonastic/passive/impersonal `si` slots (`dep`
+     `deprel in ("expl:pass", "expl:impers")`, or impersonal `expl` per `skel.props`). Every
+     remaining person/place slot resolves to a referent ID (or set referent `["Dante", "Virgilio"]`
+     for 1pl `noi`, or `(unknown)`), checked against self-echo (`io` may never resolve to `"io"`).
+   - **Implicit subjects (`pro_drop`)**: iterate `canto.skel()` tuples in `[s, e]` with a `subj`
+     argument at `(0, 0)` (excluding impersonal zero-subject verbs). Supply `pro_drop_features` and
+     any syntactic `antecedent` as hints in the prompt.
+   - **Role / deictic NPs (`role_np`)**: `canto.np()` spans not already covered by `canto.entities()`
+     that fill animate/locative roles or vocatives (`'l mio maestro`, `quel savio gentil`,
+     `questo loco`).
+
+3. **Speech speaker & addressee (`canto.quotes()`)**
+   - Code narrows candidates per `QuoteSpan` before any LLM call:
+     - *Speaker*: unique resolved 1sg referent (`case` pronoun or 1sg `pro_drop` predicate) inside
+       `quotespans.own_region`, plus the resolved `subj` of any governing/adjacent inquit predicate
+       (`disse`, `rispuose`, `cominciò`, `gridò`, …) in `dep`/`skel`.
+     - *Addressee*: resolved `iobj` / `obl:a` of the governing inquit predicate, any `vocative`
+       dependent inside `own_region`, else `present` cast minus `speaker`.
+   - 0 or 1 candidate resolves in `code`; ≥2 (or 0 inside a quote with no 1st-person or inquit cue)
+     goes to the LLM as a closed-roster pick, recording `source`.
+
+4. **Setting, presence, and cohort**
+   - **Setting**: chosen from `PLACE` entities and locative NPs in `[s, e]` (or `carry` `-` from the
+     prior scene), feeding `14-lock` `location` and `10-topography`.
+   - **Presence**: seeded by frame participation (`literal`-frame participants and literal
+     speakers/addressees → `present`; `reported`/`prophecy`/`simile`-only and `hypothetical-simile`
+     → `mentioned`), with explicit LLM/patch overrides for silent on-stage figures.
+   - **Cohort**: derived by filtering the scene's `present` cast to `class`/`generic` soul-classes
+     (calling a closed-list residual pick only when ≥2 classes co-occur, matching `13-cohort`).
+
+5. **Skeleton-anchored frames & relations**
+   - Every relation record cites a `canto.skel()` predicate coordinate `[line, token]`, assigns
+     `frame ∈ {literal, simile, prophecy, reported}`, maps diegetic binary relations onto
+     `CLOSED_VOCAB ∪ {relates-to}` ([`07-relations/measure.py`](07-relations/measure.py), re-checked
+     against `canto.skel()` Italian predicate lemmas), and lifts syntactic argument coordinates to
+     resolved referent IDs. Non-reflexive `subj == obj` collisions are flagged at validation time.
+
+### Conversational split, partial retry, and sparse patches
+
+- **Turn 1 — Reading (deliberation)**: replay committed [`03-reading`](03-reading/README.md) prose
+  (or generate fresh prose in cold-start experiments).
+- **Turn 2a — Referents, coref, speech residuals, setting & presence**: validate coverage and closed
+  sets by coordinate; re-ask **only failed coordinates** in-conversation.
+- **Turn 2b — Skeleton-anchored frames & relations**: pass the validated 2a referent table + scene
+  `skel()` tuples; validate coordinates, `CLOSED_VOCAB`, `frame`, and referent IDs; re-ask only
+  failed tuples.
+- **Post-draft sparse patches (`InterpretationSession`)**: allow targeted coordinate-level fixes
+  (human review or guided LLM review) with full canto re-validation and atomic write, mirroring
+  `dante_corpus.editing.EditSession` instead of regenerating whole cantos.
 
 ---
 
-## Migration & validation strategy (measurement-gated, no big-bang cutover)
+## Stage B & Stage C — deterministic KG, topography, and context lock
 
-The current pipeline is committed and measured; the new one must prove equal-or-better before
-replacing it. Build alongside, gate on metrics, then cut over.
-
-0. **Noun census → freeze the entity-type vocabulary** (`measure_entities.py`, consuming the corpus
-   NP enumeration). Propose and human-curate the closed kind list (person + place fleshed out;
-   other kinds only where the census earns them), freeze it in `dante_analyze/grammar.py`. This must
-   happen before any Stage A prompting, mirroring how `CLOSED_VOCAB` is frozen before
-   `07-relations`. In the same step, re-measure `CLOSED_VOCAB` against the corpus Layer-5
-   predicate-lemma census (see *Preprocessing*) and freeze the validated list.
-1. **Spike Stage A on one canto** (e.g. Inferno I). Consume the parse; produce the artifact; confirm
-   coverage/relation/setting checks pass and partial-retry works. Compare its referents/typings/
-   relations against the existing `04-tags`/`07-relations` outputs for that canto.
-2. **Derive Stage B from A** for that canto; diff `nodes/edges/speech_edges.jsonl` against the
-   current `08-kg`. Treat the poem's known facts as the eval set (the Premise) — measure, do not
-   hand-fix.
-3. **Scale A+B to all 100 cantos**; report referent accuracy and edge agreement vs. the current
-   graph. Decide go/no-go on the foundation here.
-4. **Stage C** from A+B; rebuild the lock; **Stage D** digest. The end-to-end gate is the existing
-   digest conformance metric (currently 99.5% within lock vocabulary) — the new pipeline must hold
-   or beat it.
-5. **Cut over**: renumber/retire `02–13` into the four-stage layout, update `Makefile`,
-   `OVERVIEW.md`, `ARCHITECTURE.md`, `KG-PROBLEM.md` (close the invalidation item), and the per-pass
-   READMEs. Keep the old passes in git history; do not delete until the new metrics are committed.
-
-**ARCHITECTURE.md amendment.** The "keep model jobs narrow — one call, one job, one check" rule must
-be restated: the *interpretive* job is now deliberately one larger call, and narrowness is enforced
-by (a) the grammatical substrate being given (not re-derived here), (b) independent code checks per
-interpretive facet, and (c) every non-interpretive layer being code-first. The same amendment
-records the deliberate reversal of the node-level-typing decision (Stage B above) with its
-rationale. Document this so the consolidation is not mistaken for a violation of the spine.
+1. **`08-kg` export (pure code)**:
+   - `nodes.jsonl`: fold `Canto.entities()` canonicals, resolved non-entity epithets/classes, and
+     `set` referents globally across all three canticles.
+   - `edges.jsonl` & `speech_edges.jsonl`: emit directly from `interpretations/`, recovering
+     `asserter` for `reported`/`prophecy`/`simile` edges from the innermost enclosing `QuoteSpan`.
+2. **Topography (`10-topography` logic)**:
+   - Fold per-scene `setting` surfaces into piecewise-constant canonical `region` runs per canticle
+     (keeping the narrow CoT-off same/new boundary check for wording shifts).
+3. **`14-lock` export (pure code)**:
+   - Emit `14-lock/<canticle>/NN.toml` with the exact `[[scene]]` schema documented in
+     [`14-lock/README.md`](14-lock/README.md) (`lines`, `title`, `location`, `region`, `cohort`,
+     `cast`, `speech`, `refer`, `relations`, `simile`, `basis`).
 
 ---
 
-## Risks
+## Granular invalidation via `dante-corpus` view hashes (resolving `KG-PROBLEM.md`)
 
-- **Bigger artifact = bigger failure surface.** Mitigated by per-facet checks + strict
-  partial-accept retry (re-ask failed referents/relations only). If retry stability regresses, fall
-  back to splitting Turn 2 into two checked sub-turns (typing+coref, then relations) within the same
-  conversation — still one reading.
-- **Parse errors propagate.** The interpretation now trusts the corpus parse; a wrong NP boundary or
-  role becomes a wrong entity or argument. Mitigated because the parse is itself checked and frozen
-  upstream, and because Turn 1 (free reading) can still surface a contradiction the parse missed —
-  but a parse regression is now a shared dependency to watch.
-- **Coreference regression** if a weaker model is used to save cost. Keep the strongest reader for
-  Stage A; measure before any downgrade (per ARCHITECTURE.md).
-- **Unverifiable epithet merges** (the `coref.txt` human-review case) still have no structural
-  check. Moving them into A makes the *decision* visible and checkable for coverage, but correctness
-  of a periphrasis→name merge remains a measured residual, not a guarantee — call this out rather
-  than implying it's solved.
-- **Premise preservation**: Stage A must derive identities only from the text's own naming, no
-  external canon. The checks must not smuggle in known geography/identities.
+Comparing `corpus_hashes` and `scenes_hash` in `interpretations/<canticle>/NN.jsonl` against
+`dc.canto(canticle, canto).hashes()` and `01-scenes/<canticle>/NN.json`:
+
+- A `dante-corpus` change confined to `dep` that leaves `skel`, `entity`, `case`, and `quotes`
+  hashes unchanged triggers **zero** LLM invalidation.
+- A change to `skel`, `entity`, `case`, or `01-scenes` diffs only the affected coordinates/scenes
+  and marks those items stale for targeted rerun or patch review.
+- `08-kg` and `14-lock` regenerate deterministically in seconds; `15-digest` regenerates only scenes
+  whose rendered `14-lock` `[[scene]]` table hash changed.
 
 ---
 
-## Verification
+## Existing codebase map: keep, adapt, or retire
 
-- **Per-facet checks** on every Stage-A artifact: coverage (every NP typed; every mention
-  referented; no pronoun self-echo), relation validity (cited skeleton id / predicate / frame /
-  referent ids), setting validity. Run over all 100 cantos; zero check failures is the structural
-  bar.
-- **Graph agreement**: diff new `nodes/edges/speech_edges.jsonl` against the current `08-kg`; report
-  adds/drops with the poem's known facts as the eval set.
-- **Invalidation test**: change one referent in one scene; confirm only the dependent units
-  recompute (hash-driven), and a full clean produces byte-identical output to the granular rerun.
-- **End-to-end**: regenerate the lock and digest; the digest conformance metric must hold or beat
-  the current 99.5%.
+| Current path | Fate in re-architecture | Notes for implementer |
+|---|---|---|
+| `01-scenes/` | **Keep as-is** | Authoritative 1,796-scene segmentation (`load_scenes`) |
+| `03-reading/` | **Keep / reuse as Turn-1 seed** | Committed prose readings can seed Turn 1 in mainline migration |
+| `02-markup/` | **Retire at cutover** | Completely replaced by `dante_corpus` `case`, `np`, `skel`, `entities` |
+| `04-tags/`, `05-registry/`, `06-speech/`, `07-relations/` | **Retire at cutover** | Replaced by `interpretations/` + deterministic `08-kg` exporter (keep `07-relations/measure.py` `CLOSED_VOCAB` promoted into `dante_analyze/`) |
+| `09-location/`, `11-presence/`, `12-addressee/`, `13-cohort/` | **Retire at cutover** | Replaced by `interpretations/` facets + code derivations |
+| `10-topography/` | **Adapt** | Keep positional region-walk & `.clusters.txt` boundary cache, reading `setting` from `interpretations/` |
+| `08-kg/`, `14-lock/` | **Keep output schema & checks; rewrite builders** | Pure-code exporters reading `interpretations/` + topography |
+| `15-digest/`, `ref/` | **Keep** | End-to-end lock consumer (`conformance.py` 99.5% gate) and `ref/inferno-01.toml` structural anchor |
+| `dante_analyze/llm.py`, `quotespans.py`, `_paths.py` | **Keep** | Shared `llm7shi.Client` gateway and column-aware quote containment |
+| `dante_analyze/marks.py`, surface heuristics in `labels.py` | **Retire at cutover** | Replaced by `corpus_adapter.py` and `interpretation.py` |
+| `experiments/` (new) | **Add after mainline cutover** | Houses blind / withheld-`entities()` obscure-work transfer benchmarks |
+
+---
+
+## Staged migration & verification plan
+
+1. **Step 0 — Environment & vocabulary check**
+   - Run `make -C ../dante-corpus check && uv sync`.
+   - Cross-check `CLOSED_VOCAB` (`07-relations/measure.py`) against `canto.skel()` Italian predicate
+     lemmas and write the deterministic mapping from `Canto.entities()` categories (`PERSON`, `DEITY`,
+     `CREATURE`, `PLACE`, `GROUP`, `ASTRONOMY`, `WORK`, `OTHER`) to KG/cohort types.
+2. **Step 1 — Core modules & *Inferno* 1 spike**
+   - Implement `dante_analyze/corpus_adapter.py` (scene ↔ enclosing `AnalysisUnit` context,
+     `entities()` pre-fill, `case`/`pro_drop`/`role_np` slot extraction, speech candidate narrowing).
+   - Implement `dante_analyze/interpretation.py` (`interpretation-v1` JSONL I/O, coordinate
+     validators, `InterpretationSession` sparse patching, hash-based staleness check).
+   - Run Stage A on *Inferno* 1, export staging `08-kg` and `14-lock`, and verify against v1 outputs
+     and [`ref/inferno-01.toml`](ref/inferno-01.toml) (including the mid-unit split at lines `37–43`
+     and speech attribution coverage).
+3. **Step 2 — Scale Stage A to all 100 cantos**
+   - Generate `interpretations/<canticle>/NN.jsonl` across all three canticles with Turn 2a/2b
+     partial-accept retry, then resolve flagged residuals with sparse patches.
+4. **Step 3 — Full KG, lock, and digest gate**
+   - Export `08-kg` and `14-lock` across all 100 cantos and run `make -C 15-digest check` (must hold
+     or beat 99.5% lock conformance).
+5. **Step 4 — Cutover & `experiments/` suite**
+   - Remove retired `02–07`, `09`, `11–13` directories and `marks.py` (preserved in Git history),
+     update `Makefile`, `README.md`, `OVERVIEW.md`, `ARCHITECTURE.md`, and `KG-PROBLEM.md`, and
+     extract blind transfer evaluation into `experiments/`.

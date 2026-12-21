@@ -46,7 +46,7 @@ measured against — not a shortcut poured in.
 
 This project depends on the following companion repository:
 
-- [dante-corpus](https://github.com/7shi/dante-corpus) - The shared corpus library and thin CLI. Serves the normalized Italian source text, tokens, and the quote-span tree as a queryable "DB" through its `dante_corpus` API. **Required** — this project reads canto text from it via an editable path dependency.
+- [dante-corpus](https://github.com/7shi/dante-corpus) - The shared corpus library and CLI. Serves the normalized Italian source text, nested quote-span trees, and reviewed six-layer annotations (`morph`, `case`, `dep`, `np`, `skel`, `entities`, plus derived `proper_nouns`, `bracketed` phrases, and per-view `hashes`) through its `dante_corpus` API. **Required** — this project consumes it via an editable path dependency.
 
 ### Preparation
 
@@ -93,10 +93,10 @@ passes turn it into a knowledge graph of the poem (entities + who-does-what + re
 joining on the `04-tags` `[n]` tag numbers. All four are **complete and committed for all three
 canticles (100 cantos)**; per-pass design and measured results are in each subdir's `README.md`.
 See [KG-en.md](KG-en.md) / [KG-ja.md](KG-ja.md) for a walkthrough of the full ladder, and
-[KG-PROBLEM.md](KG-PROBLEM.md) for a known limitation (parked). A proposed redesign that
-collapses the ladder into one grammatical-analysis pass (typed entities + relations extracted
-together, coreference resolved up front) is sketched in
-[REARCHITECTURE.md](REARCHITECTURE.md) (design-only, not yet implemented).
+[KG-PROBLEM.md](KG-PROBLEM.md) for a known limitation (parked). The planned redesign over the
+completed six-layer `dante-corpus`—replacing intermediate text passes with a reviewable,
+coordinate-anchored `interpretations/` JSONL store while separating blind obscure-work transfer
+benchmarks into `experiments/`—is specified in [REARCHITECTURE.md](REARCHITECTURE.md).
 
 1. **Registry** (`05-registry/`, pure code) — one canonical, source-spelled node per figure across
    the work, with closed-vocabulary node typing (the LLM typing runs upstream in
