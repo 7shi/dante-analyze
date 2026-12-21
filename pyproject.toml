@@ -7,7 +7,7 @@ license = { text = "CC0 1.0 Universal (CC0 1.0) Public Domain Dedication" }
 requires-python = ">=3.10"
 dependencies = [
     "dante-corpus",
-    "llm7shi",
+    "llm7shi[statusline]>=0.35.2",
 ]
 
 [tool.uv.sources]
