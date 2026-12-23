@@ -1,0 +1,69 @@
+# interpretations — coordinate-anchored canto interpretation store (Stage A)
+
+Stage A of [`REARCHITECTURE.md`](../REARCHITECTURE.md). Replaces intermediate v1 text passes
+`02-markup`..`07-relations`, `09-location`, and `11-presence`..`13-cohort` with a single
+coordinate-anchored JSONL store per canto (`interpretations/<canticle>/NN.jsonl`), executed through
+`dante_corpus.harness.CorpusRunner` (`../dante-corpus/docs/HARNESS.md`).
+
+## Inputs & Outputs
+
+- **Inputs**:
+  - `dante-corpus` accepted annotations, quote spans, and CC0 English glossary (`c.lines()`,
+    `c.enclosing_unit_range()`, `c.bracketed()`, `c.entities()`, `c.case_slots()`, `c.skel()`,
+    `c.quotes()`, `c.quote_frame()`, `c.glossary()`, `c.hashes()`).
+  - `01-scenes/<canticle>/NN.json` (1,796 scene ranges).
+  - `03-reading/<canticle>/NN.txt` (seeded with trailing `**Tag Resolutions:**` bullets stripped,
+    unless `--fresh-reading` is passed).
+- **Output**:
+  - `interpretations/<canticle>/NN.jsonl` — Line 1 header (`schema: "interpretation-v1"`,
+    `corpus_hashes`, `scenes_hash`), followed by one JSON record per scene `[s, e]` (`reading`,
+    `referents`, `coref`, `setting`, `cast`, `speech`, `cohort`, `relations`).
+- **Prompts**: [`PROMPT.md`](PROMPT.md) (`load_prompts` SHA-256 `prompt_digest` recorded in JSONL run logs).
+
+## Harness Passes
+
+1. **`interpret_reading` (`ReadingAdapter`)** — runs only with `--fresh-reading` (or `--stage reading`)
+   to draft fresh coordinate-aware deliberation prose.
+2. **`interpret_coref` (`CorefAdapter`)** — resolves residual `case` and `finite_pro_drop` slots
+   (narrator 1sg outside quotes and entity-headed pronouns are pre-resolved by code), selective
+   `role_np` bindings (mandatory on non-entity vocatives), `setting` (with deterministic glossary
+   `en` glosses where attested), `QuoteFrame`-first `speech`, and `cast` (seeding active enclosing
+   multi-scene `QuoteSpan` parties). Each residual slot carries a `syntax:` line with its predicate's
+   arguments and governing clause. First and second person singular slots inside a quote are not
+   asked: they follow its `speech` parties (`source: "speech"`) unless the model names someone else.
+   Figures left out of `cast` are entered as `mentioned`. Persists each scene immediately with
+   `relations: null`.
+3. **`interpret_relations` (`RelationsAdapter`)** — extracts `CLOSED_VOCAB ∪ {relates-to}` binary
+   relations anchored on `c.skel()` coordinates `[line, token]` over the closed scene referent list,
+   places excluded (deterministically settling `<2`-figure or `0`-`skel` scenes to `[]` with zero
+   model calls). Arguments show their widest NP, coordinated members, and relative antecedents.
+
+## Commands
+
+```bash
+# Dry-run plan (offline, no model call)
+uv run python interpretations/interpret.py inferno -c 1 --dry-run
+make -C interpretations plan CANTICLE=inferno CANTOS=1
+
+# Live Stage A execution (specify model via -m or MODEL=...)
+uv run python interpretations/interpret.py inferno -c 1 -m ollama:gemma4:31b-it-qat --log tmp/interpretations/inferno.log
+make -C interpretations run CANTICLE=inferno CANTOS=1 MODEL=ollama:gemma4:31b-it-qat
+
+# Offline validation + staging 08-kg & 14-lock export (no model call)
+uv run python interpretations/interpret.py inferno -c 1 --check --export-staging tmp/spike-inf01
+make -C interpretations export-staging CANTICLE=inferno CANTOS=1 STAGING=tmp/spike-inf01
+```
+
+## Structural Checks & Parallel Safety
+
+- **Checks**: total coverage on referential `case_slots` and `finite_pro_drop`, pronoun self-echo
+  rejection, closed `np_rows` coordinates on `role_np`, mandatory vocative coverage, `category × kind`
+  eligibility, total `cast` coverage of active scene figures, `skel` coordinate existence,
+  `CLOSED_VOCAB` / `FRAMES` membership, no place as a relation party, and `subj != obj` self-edge
+  rejection.
+- **Soft warnings** (fed back for one more look, never blocking): `cast_presence` for a `present`
+  figure that has never spoken and that no narration in the scene refers to, `cast_filled` for a narrated figure
+  the model left out of `cast`, and `negated` for an
+  affirmative relation anchored on a negated predicate.
+- **Parallel-safe across cantos**: each canto writes only `interpretations/<canticle>/NN.jsonl` over
+  read-only `dante-corpus` and `01-scenes` inputs (pass a distinct `--log` per worker if fanning out).

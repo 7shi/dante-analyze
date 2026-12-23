@@ -1,6 +1,7 @@
 from ._paths import (
-    SCENE_DIR, MARKUP_DIR, READING_DIR, TAGS_DIR, REGISTRY_DIR, SPEECH_DIR, RELATIONS_DIR, KG_DIR,
-    LOCATION_DIR, TOPOGRAPHY_DIR, PRESENCE_DIR, ADDRESSEE_DIR, COHORT_DIR, LOCK_DIR, DIGEST_DIR,
+    SCENE_DIR, INTERPRETATIONS_DIR, MARKUP_DIR, READING_DIR, TAGS_DIR, REGISTRY_DIR, SPEECH_DIR,
+    RELATIONS_DIR, KG_DIR, LOCATION_DIR, TOPOGRAPHY_DIR, PRESENCE_DIR, ADDRESSEE_DIR, COHORT_DIR,
+    LOCK_DIR, DIGEST_DIR,
 )
 from .llm import MAX_LENGTH, LLM_RETRIES, call_llm, step_sep
 from .corpus import read_markup, available_cantos, load_scenes
@@ -21,12 +22,26 @@ from .checkpoint import (
 )
 from .nodes import Nodes, committed_cantos, TYPES, UNKNOWN
 from .prompts import build_reason_prompt, build_digest_prompt, build_digest_translate_prompt
+from .corpus_adapter import CantoAdapter, ScenePacket
+from .interpretation import (
+    SCHEMA_VERSION, CLOSED_VOCAB, PREDICATES, FRAMES, KINDS,
+    CantoInterpretation, InterpretationSession,
+    load_interpretation, write_interpretation, validate_canto_interpretation, staleness_report,
+)
+from .stage_a import ReadingAdapter, CorefAdapter, RelationsAdapter, run_stage_a
+from .exporters import export_kg, export_lock, build_canticle_kg, build_canto_lock
 
 __all__ = [
     # output dirs (project root)
-    "SCENE_DIR", "MARKUP_DIR", "READING_DIR", "TAGS_DIR", "REGISTRY_DIR", "SPEECH_DIR",
-    "RELATIONS_DIR", "KG_DIR", "LOCATION_DIR", "TOPOGRAPHY_DIR", "PRESENCE_DIR", "ADDRESSEE_DIR",
-    "COHORT_DIR", "LOCK_DIR", "DIGEST_DIR",
+    "SCENE_DIR", "INTERPRETATIONS_DIR", "MARKUP_DIR", "READING_DIR", "TAGS_DIR", "REGISTRY_DIR",
+    "SPEECH_DIR", "RELATIONS_DIR", "KG_DIR", "LOCATION_DIR", "TOPOGRAPHY_DIR", "PRESENCE_DIR",
+    "ADDRESSEE_DIR", "COHORT_DIR", "LOCK_DIR", "DIGEST_DIR",
+    # coordinate-anchored interpretation & exporters
+    "SCHEMA_VERSION", "CLOSED_VOCAB", "PREDICATES", "FRAMES", "KINDS",
+    "CantoAdapter", "ScenePacket", "CantoInterpretation", "InterpretationSession",
+    "load_interpretation", "write_interpretation", "validate_canto_interpretation",
+    "staleness_report", "ReadingAdapter", "CorefAdapter", "RelationsAdapter", "run_stage_a",
+    "export_kg", "export_lock", "build_canticle_kg", "build_canto_lock",
     # LLM boundary
     "MAX_LENGTH", "LLM_RETRIES", "call_llm", "step_sep",
     # inputs / corpus
