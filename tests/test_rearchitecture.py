@@ -617,7 +617,76 @@ class TestRearchitectureCore(unittest.TestCase):
         self.assertIn("only direct speech", got["Lupa"])
         self.assertIn("nothing in this scene", got["Lonza"])
 
-    def _assemble(self, scene, draft, prior_speech=None, prior_refs=None):
+    def test_earlier_declared_referents_are_candidates(self) -> None:
+        pkt = self.adapter.scene_packet(130, 135, "x")
+        prior = {
+            "spiriti dolenti": _ref("spiriti dolenti", "class"),
+            "un colle": _ref("un colle", "place"),
+            "quella valle": _ref("quella valle", "place"),
+            "quei che acquista": _ref("quei che acquista", "hypothetical-simile"),
+            "Eurialo e Niso": _ref("Eurialo e Niso", "set"),
+        }
+        pool, text = _format_known_referents(
+            pkt, [], prior, {"spiriti dolenti": (116, "li antichi spiriti dolenti")}
+        )
+        self.assertEqual(set(prior) & set(pool), {"spiriti dolenti", "un colle"})
+        self.assertIn("introduced at line 116: 'li antichi spiriti dolenti'", text)
+        # Reusing one needs no new declaration; an article makes no new place.
+        _, rec, probs = self._assemble(
+            (130, 135),
+            {"case": {"135.2.0": "spiriti dolenti"}, "role_np": {"130.5-5.5": "Virgilio", "135.2-7.2": "spiriti dolenti"},
+             "speech": {"1:130": {"speaker": "Dante", "addressee": "Virgilio"}}},
+            prior_refs=prior,
+        )
+        self.assertEqual(probs, [])
+        self.assertEqual(rec["referents"]["spiriti dolenti"]["kind"], "class")
+        _, rec, _ = self._assemble((22, 30), {"role_np": {"29.1-4.3": "colle"}}, prior_refs=prior)
+        self.assertNotIn("colle", rec["referents"])
+
+    def test_departed_beasts_leave_the_stage(self) -> None:
+        said = {"1:93": {"quote_id": "1:93", "speaker": "Virgilio", "addressee": "Dante"}}
+        lupa = {"cast": {"Lupa": {"status": "present"}}}
+
+        def status(scene, draft, seen=("Lupa",)):
+            _, rec, _ = self._assemble(scene, {**lupa, **draft}, said, seen=seen)
+            return {c["ref"]: (c["status"], c["source"]) for c in rec["cast"]}.get("Lupa"), rec
+
+        # Pointed at: "Vedi la bestia", "questa bestia".
+        for scene, np in (((82, 90), "88.2-3.3"), ((91, 99), "94.2-3.3")):
+            pkt = self.adapter.scene_packet(*scene, "x")
+            key = next(
+                (k for it in pkt.role_np_items
+                 if (k := f"{it.coord[0]}.{it.coord[1]}-{it.coord[2]}.{it.coord[3]}").split("-")[0]
+                 == np.split("-")[0]),
+                None,
+            )
+            self.assertIsNotNone(key, np)
+            got, rec = status(scene, {"role_np": {key: "Lupa"}})
+            self.assertEqual(got, ("present", "llm"))
+            self.assertNotIn(
+                "'Lupa'", " ".join(v.detail for v in _presence_warnings(rec, pkt, self.adapter, said))
+            )
+        # Spoken of, absent, and new in this scene.
+        self.assertEqual(status((100, 105), {"case": {"102.3.0": "Lupa"}})[0], ("mentioned", "code"))
+        got, rec = status((112, 120), {})
+        self.assertIsNone(got)
+        self.assertNotIn("Lupa", rec["referents"])
+        self.assertEqual(status((112, 120), {}, seen=())[0], ("present", "llm"))
+
+    def test_pointing_in_speech(self) -> None:
+        def pointed(canticle, canto, name):
+            ad = CantoAdapter(canticle, canto, load_scenes(canticle, canto)[1])
+            return [
+                (pos[0], ad.is_pointed_at(pos))
+                for pos, m in sorted(ad.entity_head_ref.items())
+                if m.canonical == name and ad.canto.enclosing_quote(pos)
+            ]
+
+        self.assertEqual(pointed("inferno", 9, "Megera"), [(46, True)])
+        self.assertEqual(pointed("inferno", 21, "Alichino"), [(118, True)])
+        self.assertEqual(pointed("inferno", 33, "Malebranche"), [(142, False)])
+
+    def _assemble(self, scene, draft, prior_speech=None, prior_refs=None, seen=()):
         pkt = self.adapter.scene_packet(*scene, "x")
         pool, _ = _format_known_referents(pkt, [], prior_refs or {})
         base = {
@@ -636,7 +705,8 @@ class TestRearchitectureCore(unittest.TestCase):
         for key, value in draft.items():
             base[key] = {**base.get(key, {}), **value}
         rec, probs = _assemble_turn2a(
-            base, pkt, self.adapter, pool, "prose", False, [], prior_speech or {}, prior_refs or {}
+            base, pkt, self.adapter, pool, "prose", False, [], prior_speech or {}, prior_refs or {},
+            seen_present=seen,
         )
         return pkt, rec, probs
 

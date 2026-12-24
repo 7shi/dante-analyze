@@ -17,7 +17,7 @@ import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Sequence
+from typing import Any, Callable, Collection, Sequence
 
 import dante_corpus as dc
 from dante_corpus.harness import (
@@ -58,7 +58,7 @@ from .interpretation import (
     scenes_file_hash,
     write_interpretation,
 )
-from .labels import fold_key, norm_label
+from .labels import fold_key, is_deictic, norm_label
 
 PROMPTS_DIR = ROOT_DIR / "interpretations"
 PROMPTS = load_prompts(PROMPTS_DIR)
@@ -134,6 +134,33 @@ class _CantoState:
                 c["ref"] for c in rec.get("cast") or [] if c.get("status") == "present"
             ]
         return carried_setting, carried_present, prior_speech, prior_refs
+
+    def introduced_before(self, target_s: int, target_e: int) -> dict[str, tuple[int, str]]:
+        """`{referent id: (line, words)}` of the first noun phrase bound to each referent in the
+        settled scenes preceding the target (`words` empty when no noun phrase names it)."""
+        out: dict[str, tuple[int, str]] = {}
+        for s, e, _ in self.scenes:
+            if (s, e) == (target_s, target_e):
+                break
+            rec = self.records_by_scene.get((s, e)) or {}
+            for item in sorted(rec.get("coref") or [], key=lambda c: c["coord"][0]):
+                if item["slot_type"] == "role_np":
+                    out.setdefault(item["ref"], (item["coord"][0], item["surface"]))
+            for fig in rec.get("cast") or []:
+                out.setdefault(fig["ref"], (fig["basis"][0], ""))
+            for ref in rec.get("referents") or {}:
+                out.setdefault(ref, (s, ""))
+        return out
+
+    def present_before(self, target_s: int, target_e: int) -> set[str]:
+        """Figures that were `present` in any settled scene preceding the target."""
+        out: set[str] = set()
+        for s, e, _ in self.scenes:
+            if (s, e) == (target_s, target_e):
+                break
+            rec = self.records_by_scene.get((s, e)) or {}
+            out.update(c["ref"] for c in rec.get("cast") or [] if c.get("status") == "present")
+        return out
 
     def coref_before(self, target_s: int, target_e: int) -> list[dict[str, Any]]:
         """`coref` entries of every settled scene preceding the target, so an argument or
@@ -400,6 +427,48 @@ def _figure_anchors(
     return anchors
 
 
+def _is_narrated(positions: list[tuple[int, int]], adapter: CantoAdapter) -> bool:
+    """Whether any of a figure's anchors stands in the narration, outside every quote."""
+    return any(adapter.canto.enclosing_quote(p) is None for p in positions)
+
+
+def _settle_departed_beasts(
+    cast_map: dict[str, dict[str, Any]],
+    referents: dict[str, dict[str, Any]],
+    coref: list[dict[str, Any]],
+    packet: ScenePacket,
+    adapter: CantoAdapter,
+    seen_present: Collection[str],
+    parties: Collection[str],
+) -> None:
+    """Take off stage each `CREATURE` of an earlier scene that this one does not show.
+
+    Spoken of without being pointed at, it is `mentioned`; without any trace it leaves `cast`. A
+    creature that is new here, or that speaks or is spoken to, keeps the model's status: speech
+    is often what introduces one ("Quest' è Megera").
+    """
+    s, e = packet.scene
+    anchors = _figure_anchors({"referents": referents, "coref": coref}, packet)
+    for who, fig in list(cast_map.items()):
+        if (
+            fig["status"] != "present"
+            or referents[who].get("category") != "CREATURE"
+            or who not in seen_present
+            or who in parties
+        ):
+            continue
+        found = anchors.get(who, [])
+        if not found:
+            del cast_map[who]
+            if not any(who in (r.get("members") or []) for r in referents.values()):
+                del referents[who]
+        elif not _is_narrated(found, adapter) and not any(map(adapter.is_pointed_at, found)):
+            at = [max(s, min(e, ln)) for ln, _ in found]
+            cast_map[who] = {
+                "ref": who, "status": "mentioned", "source": "code", "basis": [min(at), max(at)],
+            }
+
+
 def _presence_warnings(
     record: dict[str, Any],
     packet: ScenePacket,
@@ -411,7 +480,8 @@ def _presence_warnings(
 
     A figure that has spoken or been addressed may stand by silently, so speech parties of this
     or any earlier scene are exempt; what remains is typically a beast or a spoken-of figure
-    carried forward from the scene where it appeared.
+    carried forward from the scene where it appeared. A `CREATURE` the speech points at is on
+    stage; one that merely lingers from an earlier scene is settled by `_settle_departed_beasts`.
     """
     s, e = packet.scene
     parties = {"Dante"}
@@ -424,7 +494,7 @@ def _presence_warnings(
     for fig in record["cast"]:
         who = fig["ref"]
         if fig["status"] == "mentioned" and fig["source"] == "code":
-            if any(adapter.canto.enclosing_quote(p) is None for p in anchors.get(who, [])):
+            if _is_narrated(anchors.get(who, []), adapter):
                 out.append(
                     Violation(
                         fig["basis"][0],
@@ -439,7 +509,11 @@ def _presence_warnings(
         found = anchors.get(who, [])
         if not found:
             why = "nothing in this scene refers to it; omit it from `cast` if it is no longer on stage"
-        elif all(adapter.canto.enclosing_quote(p) is not None for p in found):
+        elif not _is_narrated(found, adapter):
+            if record["referents"][who].get("category") == "CREATURE" and any(
+                map(adapter.is_pointed_at, found)
+            ):
+                continue
             why = "only direct speech refers to it here; use `mentioned` if it is merely spoken of"
         else:
             continue
@@ -453,11 +527,22 @@ def _presence_warnings(
     return out
 
 
+# Kinds of declared referents that later scenes of the canto may name again.
+REUSABLE_KINDS = frozenset({"individual", "class", "generic", "place"})
+
+
 def _format_known_referents(
     packet: ScenePacket,
     carried_present: list[str],
     prior_referents: dict[str, dict[str, Any]],
+    introduced: dict[str, tuple[int, str]] | None = None,
 ) -> tuple[dict[str, dict[str, Any]], str]:
+    """The candidate list of a scene: the canto's named entities, then every figure, group and
+    place that an earlier scene declared, with where it was `introduced`.
+
+    Left out are referents bound to one scene (simile vehicles, deictic labels) and sets, which
+    are declared together with their members.
+    """
     pool: dict[str, dict[str, Any]] = {
         "Dante": {
             "canonical": "Dante",
@@ -479,6 +564,9 @@ def _format_known_referents(
     for ref_id in carried_present:
         if ref_id not in pool and ref_id in prior_referents:
             pool[ref_id] = dict(prior_referents[ref_id])
+    for ref_id, entry in prior_referents.items():
+        if ref_id not in pool and entry.get("kind") in REUSABLE_KINDS and not is_deictic(ref_id):
+            pool[ref_id] = dict(entry)
 
     gloss_map = {g.canonical: g for g in packet.canto_entity_glosses}
     in_scene_ids = {m.canonical for m in packet.scene_entities}
@@ -489,6 +577,9 @@ def _format_known_referents(
         desc = f" — {g.en}: {g.gloss}" if g else ""
         here = " [IN THIS SCENE]" if ref_id in in_scene_ids else ""
         cat = entry["category"] or entry["kind"]
+        if entry["source"] == "llm" and ref_id in (introduced or {}):
+            line, words = introduced[ref_id]
+            desc = f" — introduced at line {line}" + (f": {words!r}" if words else "")
         lines.append(
             f"  - {json.dumps(ref_id, ensure_ascii=False)} ({cat}, kind={entry['kind']}){here}{desc}"
         )
@@ -635,6 +726,7 @@ def _assemble_turn2a(
     prior_speech_by_qid: dict[str, dict[str, Any]],
     prior_referents: dict[str, dict[str, Any]],
     *,
+    seen_present: Collection[str] = (),
     initial_relations: list[dict[str, Any]] | None = None,
 ) -> tuple[dict[str, Any], list[str]]:
     """Deterministically normalize & enrich a Coref JSON draft; return `(record, problems)`."""
@@ -895,6 +987,13 @@ def _assemble_turn2a(
 
     # Speech attribution (`QuoteFrame` syntax first -> LLM fallback)
     draft_speech = _coerce_speech_map(draft_obj.get("speech"))
+    parties = {p for sp in prior_speech_by_qid.values() for p in (sp["speaker"], sp["addressee"])}
+    parties.update(
+        _normalize_ref_id(sp.get(k), referents, known_pool)
+        for sp in draft_speech.values()
+        for k in ("speaker", "addressee")
+    )
+    _settle_departed_beasts(cast_map, referents, coref, packet, adapter, seen_present, parties)
     present_now = [who for who, c in cast_map.items() if c["status"] == "present"]
     running_quotes = dict(prior_speech_by_qid)
     speech_records: list[dict[str, Any]] = []
@@ -1133,7 +1232,9 @@ class CorefAdapter:
         state, pkt, _idx = unit.payload
         s, e = pkt.scene
         carried_setting, carried_present, prior_speech, prior_refs = state.prior_carry_before(s, e)
-        _, known_pool_text = _format_known_referents(pkt, carried_present, prior_refs)
+        _, known_pool_text = _format_known_referents(
+            pkt, carried_present, prior_refs, state.introduced_before(s, e)
+        )
         reading = state.readings_by_scene[(s, e)]
         slots = [("case", it) for it in pkt.case_items] + [("pro_drop", it) for it in pkt.pro_drop_items]
         resolve, _, _ = state.adapter.build_token_resolver([
@@ -1269,6 +1370,7 @@ class CorefAdapter:
             carried_present,
             prior_speech,
             prior_refs,
+            seen_present=state.present_before(s, e),
             initial_relations=None,
         )
         return record, ""

@@ -41,6 +41,11 @@ IMPERSONAL_LEMMAS = frozenset({
 })
 
 
+# Words that show a thing to the listener, and verbs that tell them to look at it.
+POINTING_LEMMAS = frozenset({"questo", "esto", "cotesto", "costui", "costei", "costoro", "ecco"})
+LOOKING_LEMMAS = frozenset({"vedere", "guardare", "mirare"})
+
+
 def is_impersonal(lemma: str, features: str, arg_roles: Iterable[str], markers: Iterable[str]) -> bool:
     """Whether an implicit 3sg subject is a clause (or nothing at all) rather than a referent."""
     if features != "3 sg." or lemma not in IMPERSONAL_LEMMAS:
@@ -221,6 +226,9 @@ class CantoAdapter:
         self.entity_head_ref: dict[tuple[int, int], dc.EntityMention] = dc_skel.entity_head_index(
             self.entities, self.dep
         )
+        self.entity_head_at: dict[tuple[int, int], tuple[int, int]] = {
+            (m.start_line, m.start_token): pos for pos, m in self.entity_head_ref.items()
+        }
         self.addressed_places: tuple[tuple[int, str], ...] = tuple(
             (pos[0], m.canonical)
             for pos, m in self.entity_head_ref.items()
@@ -340,6 +348,38 @@ class CantoAdapter:
         return deprel == "root" and any(
             self.morph_idx[(kid.line, kid.token)].pos == "interjection"
             for kid in self.kids_idx.get(pos, ())
+        )
+
+    def is_pointed_at(self, pos: tuple[int, int]) -> bool:
+        """Whether the words at `pos` single out something in view: called upon, shown with
+        *questo* / *cotesto* / *costui* / *ecco*, named by "that one is ...", or the object of a
+        present-tense "see!" / "look!" ("Vedi la bestia per cu' io mi volsi")."""
+        pos = self.entity_head_at.get(pos, pos)
+        if self._is_called_upon(pos):
+            return True
+
+        def lemma(p: tuple[int, int]) -> str:
+            return self.morph_idx[p].lemma.split("+")[0]
+
+        if lemma(pos) in POINTING_LEMMAS:
+            return True
+        for kid in self.kids_idx.get(pos, ()):
+            word = lemma((kid.line, kid.token))
+            if word in POINTING_LEMMAS or (word == "quello" and kid.deprel.startswith("nsubj")):
+                return True
+        dep = self.dep_idx[pos]
+        head = (dep.head_line, dep.head_token)
+        if head not in self.morph_idx:
+            return False
+        if lemma(head) == "ecco":
+            return True
+        verb = self.morph_idx[head]
+        return (
+            dep.deprel.split(":")[0] in ("obj", "obl")
+            and lemma(head) in LOOKING_LEMMAS
+            and verb.person == "2"
+            and verb.tense == "present"
+            and verb.mood in ("indicative", "imperative")
         )
 
     def _is_referential_case_slot(self, slot: dc.CaseSlot) -> bool:

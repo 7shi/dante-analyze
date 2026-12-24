@@ -61,6 +61,12 @@ make -C interpretations export-staging CANTICLE=inferno CANTOS=1 STAGING=tmp/spi
   eligibility, total `cast` coverage of active scene figures, `skel` coordinate existence,
   `CLOSED_VOCAB` / `FRAMES` membership, no place as a relation party unless the scene calls upon it, and `subj != obj` self-edge
   rejection.
+- **Candidates carried through the canto**: the coref prompt lists the canto's named entities plus every
+  figure, group, and place that an earlier scene declared, with the line that introduced it. Simile
+  vehicles, deictic labels (`quella valle`), and sets are left out.
+- **Beasts off stage**: a `CREATURE` that was `present` in an earlier scene and is now only spoken of becomes
+  `mentioned` in code, or leaves `cast` when nothing refers to it. It stays when the speech points at it
+  (*vedi la bestia*, *questa bestia*, *ecco*, a call by name) or when it speaks or is spoken to.
 - **Soft warnings** (fed back once per scene for one more look, never blocking; an answer that stands by its
   reading is accepted): `cast_presence` for a `present`
   figure that has never spoken and that no narration in the scene refers to, `cast_filled` for a narrated figure

@@ -220,6 +220,8 @@ name periphrasis-only referents in standard *Enciclopedia Dantesca* Italian (`Iu
   `42.1` → `Lonza`, `58.1` → `Lupa`). Pass the **canto-wide `c.entities()` canonical list** (with
   categories and `c.glossary()` glosses) as known candidate referents in Turn 2a so `role_np` binds
   `una lonza` (line 32) directly to `Lonza` and `una selva oscura` (line 2) to `Selva oscura`.
+  Referents that earlier scenes declared are candidates too, marked `introduced at line N`, so a
+  later scene can choose an unnamed group (`spiriti dolenti`) instead of the nearest named one.
 
 #### 2. `EntityMention.category` × `kind` → downstream eligibility
 
