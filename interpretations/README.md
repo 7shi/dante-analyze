@@ -47,15 +47,15 @@ coordinate-anchored JSONL store per canto (`interpretations/<canticle>/NN.jsonl`
 ```bash
 # Dry-run plan (offline, no model call)
 uv run python interpretations/interpret.py inferno -c 1 --dry-run
-make -C interpretations plan CANTICLE=inferno CANTOS=1
+make -C interpretations plan CANTICLE=inferno CANTO=1
 
 # Live Stage A execution (specify model via -m or MODEL=...)
 uv run python interpretations/interpret.py inferno -c 1 -m ollama:gemma4:31b-it-qat --log tmp/interpretations/inferno.log
-make -C interpretations run CANTICLE=inferno CANTOS=1 MODEL=ollama:gemma4:31b-it-qat
+make -C interpretations run CANTICLE=inferno CANTO=1 MODEL=ollama:gemma4:31b-it-qat
 
 # Offline validation + staging 08-kg & 14-lock export (no model call)
 uv run python interpretations/interpret.py inferno -c 1 --check --export-staging tmp/spike-inf01
-make -C interpretations export-staging CANTICLE=inferno CANTOS=1 STAGING=tmp/spike-inf01
+make -C interpretations export-staging CANTICLE=inferno CANTO=1 STAGING=tmp/spike-inf01
 ```
 
 ## Structural Checks & Parallel Safety
@@ -90,8 +90,10 @@ verse by letter; only the last kind of question, who a group is, asks for a name
 ```bash
 uv run python interpretations/ask.py inferno -c 1 --lines 82-99 --show 3        # look at prompts, no model
 uv run python interpretations/ask.py inferno -c 1 --lines 82-99 --out tmp/try -m MODEL
-make -C interpretations x1x2 MODEL=...      # 3 runs each: base, --reading v1, --session
-make -C interpretations x1x2-score          # no model
+make -C interpretations x1x2 CANTO=1 MODEL=...   # 3 runs each: base, --reading v1, --session
+make -C interpretations x1x2 CANTO=5 MODEL=...   # can run beside the other canto
+make -C interpretations x1x2 CANTO=5 CONDS=session RUNS=1 MODEL=...
+make -C interpretations x1x2-score               # no model
 ```
 
 - `OUT/runN/<canticle>/NN.jsonl` holds one record per question (options, answer, deciding line, digest of the

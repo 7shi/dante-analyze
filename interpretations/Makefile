@@ -5,11 +5,11 @@ export STARTED_AT
 .PHONY: plan run check export-staging x1x2 x1x2-score
 
 CANTICLE ?= inferno
-CANTOS ?= 1
+CANTO ?= 1
 LOG ?= tmp/interpretations/$(CANTICLE).log
 STAGING ?= tmp/spike-inf01
-CANTOS_ARG = $(if $(CANTOS),-c "$(CANTOS)",)
-RUN = cd .. && uv run python interpretations/interpret.py $(CANTICLE) $(CANTOS_ARG) -m "$(MODEL)" --started-at $(STARTED_AT) --log "$(LOG)"
+CANTO_ARG = $(if $(CANTO),-c "$(CANTO)",)
+RUN = cd .. && uv run python interpretations/interpret.py $(CANTICLE) $(CANTO_ARG) -m "$(MODEL)" --started-at $(STARTED_AT) --log "$(LOG)"
 
 plan:
 	$(RUN) --dry-run
@@ -18,24 +18,30 @@ run:
 	$(RUN)
 
 check:
-	cd .. && uv run python interpretations/interpret.py $(CANTICLE) $(CANTOS_ARG) --check
+	cd .. && uv run python interpretations/interpret.py $(CANTICLE) $(CANTO_ARG) --check
 
 export-staging:
-	cd .. && uv run python interpretations/interpret.py $(CANTICLE) $(CANTOS_ARG) --check --export-staging "$(STAGING)"
+	cd .. && uv run python interpretations/interpret.py $(CANTICLE) $(CANTO_ARG) --check --export-staging "$(STAGING)"
 
-# Experiments X1 and X2 of ../REARCHITECTURE.md. Finished questions are not asked again.
-X_OUT ?= tmp/x1x2
-X_RUNS ?= 3
-ASK = uv run python interpretations/ask.py inferno --runs $(X_RUNS) -m "$(MODEL)"
+# Experiments X1 and X2 of ../REARCHITECTURE.md, on Inferno 1 or 5 (CANTO). Finished questions are not
+# asked again. Run each canto in a terminal of its own.
+OUT ?= tmp/x1x2
+RUNS ?= 3
+CONDS ?= base reading session
+PARTS_1 = 82-99:01-082 121-135:01-121
+PARTS_5 = 88-114:05-088
+PARTS = $(PARTS_$(CANTO))
+ASK = uv run python interpretations/ask.py inferno -c $(CANTO) --runs $(RUNS) -m "$(MODEL)"
 
 x1x2:
-	cd .. && for cond in base reading session; do \
-	  case $$cond in reading) opt="--reading v1";; session) opt="--session";; *) opt="";; esac; \
-	  for part in "1 82-99 01-082" "1 121-135 01-121" "5 88-114 05-088"; do \
-	    set -- $$part; \
-	    $(ASK) -c $$1 --lines $$2 $$opt --out $(X_OUT)/$$cond/$$3 || [ $$? = 3 ] || exit 1; \
+	@test -n "$(PARTS)" || { echo "usage: make x1x2 CANTO=1|5 [CONDS='base reading session'] [RUNS=3] [MODEL=...]"; exit 2; }
+	cd .. && for cond in $(CONDS); do \
+	  case $$cond in base) opt="";; reading) opt="--reading v1";; session) opt="--session";; \
+	    *) echo "unknown condition: $$cond"; exit 2;; esac; \
+	  for part in $(PARTS); do \
+	    $(ASK) --lines $${part%:*} $$opt --out $(OUT)/$$cond/$${part#*:} || [ $$? = 3 ] || exit 1; \
 	  done; \
 	done
 
 x1x2-score:
-	cd .. && uv run python interpretations/ask.py --score $(X_OUT)/base $(X_OUT)/reading $(X_OUT)/session --details
+	cd .. && uv run python interpretations/ask.py --score $(foreach c,$(CONDS),$(OUT)/$(c)) --details
