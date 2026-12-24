@@ -21,7 +21,7 @@ pronoun	18.4	altrui	gli uomini		high	altrui = people in general, guided by the s
 pronoun	20.6	m'	Dante		high	first person of the narration
 pronoun	21.4	i'	Dante		high	first person of the narration
 pronoun	22.3	quei	il naufrago		high	figure of the simile, not in the scene
-pronoun	28.3	èi	(not a pronoun)	Dante	high	èi = ebbi, first person
+subject	28.4:subj	posato	Dante		high	èi is ebbi; subject of ripresi (29)
 subject	29.1:subj	ripresi	Dante		high	first person of the narration
 phrase	32.2	lonza	lonza		high	
 pronoun	34.3	mi	Dante		high	first person of the narration
@@ -43,7 +43,6 @@ subject	51.4:subj	fé	lupa		high	resumes una lupa (49), feminine; la bestia (58)
 pronoun	52.1	questa	lupa		high	resumes una lupa (49), feminine; la bestia (58)
 pronoun	52.2	mi	Dante		high	first person of the narration
 phrase	53.3	paura	la paura		high	
-subject	53.5:subj	uscia	la paura		high	ch' is the relative of la paura
 pronoun	54.2	io	Dante		high	first person of the narration
 pronoun	55.4	quei	l'avido		high	figure of the simile, not in the scene
 pronoun	56.7	lo	l'avido		high	figure of the simile, not in the scene

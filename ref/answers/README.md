@@ -15,8 +15,7 @@ One tab-separated file per canto:
 | `confidence` | `high`; `medium` (more than one answer is fair); `disputed` (commentators differ) |
 | `reason` | what in the verse decides it |
 
-- `(clause)`: impersonal, or the referent is what a clause says. `(not a pronoun)`: the
-  corpus tags the word wrongly.
+- `(clause)`: impersonal, or the referent is what a clause says.
 - Relative pronouns have no row: they take that of their antecedent.
 - All positions are listed, not only those that code leaves open, so the key does not
   depend on how much code settles.
@@ -43,6 +42,6 @@ uv run python -m dante_analyze.answer_key    # X3: the link rules against the ke
 uv run python -m unittest tests.test_answer_key
 ```
 
-**X3 (2026-12-25)**: of the links with both ends in the key, 35 are right and none is wrong:
-25 shared subjects, 8 predicate nouns, 1 apposition, 1 reflexive. The 62 relatives are not
+**X3 (2026-12-25)**: of the links with both ends in the key, 38 are right and none is wrong:
+28 shared subjects, 8 predicate nouns, 1 apposition, 1 reflexive. The 63 relatives are not
 scored, since the key relies on them. Another 15 links have an end outside the key.
