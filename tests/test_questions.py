@@ -132,6 +132,16 @@ class QuestionTest(unittest.TestCase):
             questions.answer(q, Reply("unknown" if q.kind == "Identity" else NONE, q.at[0]))
         self.assertIn("speaker:34:20A", questions._replies | {n: 0 for n in questions.frame._parent})
 
+    def test_heading_shows_the_question_alone(self) -> None:
+        for q in Questions(adapter(1), lines=(88, 90)).ask():
+            self.assertNotIn("Nel mezzo", q.heading())
+            self.assertLess(len(q.heading().splitlines()), 12)
+            if q.kind == "Identity":
+                self.assertIn("\n- «", q.heading())
+            else:
+                self.assertEqual(q.heading().count("\n"), 0)
+                self.assertTrue(q.describe(q.options[0].node).startswith("A. "))
+
     def test_reply(self) -> None:
         _, asked = self.run_with_key(1, (88, 90))
         q = asked["ref:89.3"]

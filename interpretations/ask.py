@@ -83,7 +83,8 @@ def ask(args, targets) -> bool:
                 min_send_interval=config.min_send_interval, max_length=config.max_length)
             session = Session(generate) if args.session else None
             report = CorpusRunner().run(
-                targets, adapter=QuestionAdapter(root, lines=args.lines, readings=readings, session=session),
+                targets, adapter=QuestionAdapter(root, lines=args.lines, readings=readings, session=session,
+                                                 screen=status.stream if status else sys.stderr),
                 config=config, generate=session or generate, status_line=status)
         passed &= report.gate_passed
     return passed

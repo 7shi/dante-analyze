@@ -14,7 +14,7 @@ import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Iterator
+from typing import Any, Callable, Iterator, TextIO
 
 import dante_corpus as dc
 from dante_corpus import quotes as dc_quotes
@@ -65,6 +65,22 @@ class Question:
             passage=self.passage if passage is None else passage,
             options="\n".join(f"{letter(i)}. {o.text}" for i, o in enumerate(self.options)),
             **self.values)
+
+    def heading(self) -> str:
+        """The question alone, for the screen."""
+        text = self.prompt(passage="").partition("Question: ")[2]
+        question, _, rest = text.partition("\n\n")
+        question = " ".join(question.split())
+        if self.kind == "Identity":     # the words asked about follow as a list
+            question += "\n" + rest.partition("\n\n")[0]
+        return question
+
+    def describe(self, choice: str) -> str:
+        """An answer as the reader of the options sees it."""
+        for index, option in enumerate(self.options):
+            if option.node == choice:
+                return f"{letter(index)}. {option.text}"
+        return choice
 
     @property
     def digest(self) -> str:
@@ -522,8 +538,9 @@ class QuestionAdapter:
 
     def __init__(self, root: Path, *, lines: tuple[int, int] | None = None,
                  readings: Callable[[str, int], dict[tuple[int, int], str]] | None = None,
-                 session: "Session | None" = None):
+                 session: "Session | None" = None, screen: TextIO | None = None):
         self.root, self.lines, self.readings, self.session = Path(root), lines, readings, session
+        self.screen = screen            # where each question and its answer are announced
 
     def system_prompt(self) -> str:
         return PROMPTS["System"]
@@ -555,10 +572,17 @@ class QuestionAdapter:
                     ctx.settled_units.add(unit.unit_id)
                     if self.session:
                         self.session.add(q, reply)
+                else:
+                    self._announce(f"\n=== {canticle} {canto}:{q.at[0]} [{q.kind}{', wider' if q.id.endswith(':wide') else ''}] "
+                                   f"{questions.canto.line(q.at[0]).text}\n{q.heading()}\n")
                 yield unit
 
         ctx.units = units()  # type: ignore[assignment]  # a stream: the next depends on the last
         return ctx
+
+    def _announce(self, text: str) -> None:
+        if self.screen:
+            print(text, file=self.screen, flush=True)
 
     def build_user_prompt(self, unit: UnitSpec, current: Any | None, feedback: str | None) -> str:
         q: Question = unit.payload
@@ -580,6 +604,7 @@ class QuestionAdapter:
         state: _State = ctx.state
         q: Question = unit.payload
         state.questions.answer(q, result.value)
+        self._announce(f"=> {q.describe(result.value.choice)} (deciding line {result.value.line})")
         state.records.append(record(q, result.value))
         if self.session:
             self.session.add(q, result.value)
