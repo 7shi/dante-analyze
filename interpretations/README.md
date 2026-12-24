@@ -5,6 +5,9 @@ Stage A of [`REARCHITECTURE.md`](../REARCHITECTURE.md). Replaces intermediate v1
 coordinate-anchored JSONL store per canto (`interpretations/<canticle>/NN.jsonl`), executed through
 `dante_corpus.harness.CorpusRunner` (`../dante-corpus/docs/HARNESS.md`).
 
+**Status**: this first design is closed after its fifth run and no output is adopted; see
+[`RESULTS.md`](RESULTS.md) for the measurements and known defects.
+
 ## Inputs & Outputs
 
 - **Inputs**:
