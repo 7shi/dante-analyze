@@ -22,13 +22,12 @@ from dante_corpus.morph import Violation
 from ._paths import INTERPRETATIONS_DIR, READING_DIR, SCENE_DIR
 from .checkpoint import out_path, scene_bodies
 from .corpus import load_scenes
-from .corpus_adapter import CantoAdapter, ScenePacket
+from .corpus_adapter import NON_PERSON_REF, CantoAdapter, ScenePacket
 from .labels import fold_key, is_deictic, norm_label
 
 SCHEMA_VERSION = "interpretation-v1"
 
 UNKNOWN = "(unknown)"
-NON_PERSON_REF = "(non-person)"
 SPECIAL_REFS = frozenset({UNKNOWN, NON_PERSON_REF})
 
 UNATTRIBUTED = "(unattributed)"
@@ -166,11 +165,16 @@ def is_kg_node_eligible(ref_entry: dict[str, Any], *, used_in_relations: bool = 
     return True
 
 
-def is_relation_eligible(ref_entry: dict[str, Any]) -> bool:
+def is_relation_eligible(
+    ref_entry: dict[str, Any], addressed_places: Iterable[str] = ()
+) -> bool:
     """Whether a referent may be a party of a `relations` edge.
 
-    Places never are: they have no `08-kg` node, and `setting` / `refer` already record them.
+    A place is one only in a scene that calls upon it ("Godi, Fiorenza"; see
+    `ScenePacket.addressed_places`). Otherwise `setting` / `refer` already record it.
     """
+    if ref_entry.get("canonical") in addressed_places:
+        return True
     return ref_entry.get("kind") != "place" and ref_entry.get("category") != "PLACE"
 
 
@@ -662,7 +666,9 @@ def scene_violations(
             if obj not in referents:
                 err(sk_pos[0], "relations", f"relations[{idx}] obj {obj!r} not in referents")
             for role, party in (("subj", subj), ("obj", obj)):
-                if party in referents and not is_relation_eligible(referents[party]):
+                if party in referents and not is_relation_eligible(
+                    referents[party], packet.addressed_places
+                ):
                     err(sk_pos[0], "relations", f"relations[{idx}] {role} {party!r} is a place, not a figure")
             if subj and obj and subj == obj:
                 err(sk_pos[0], "relations", f"relations[{idx}] self-edge subj == obj == {subj!r}")

@@ -110,6 +110,8 @@ def build_canticle_kg(
         if not any(is_kg_node_eligible(e, used_in_relations=used) for e in entries):
             continue
         kinds = Counter(e["kind"] for e in entries if e.get("kind") != "place")
+        if not kinds and used:
+            kinds = Counter({"non-person": 1})  # a place called upon as if it could hear
         if not kinds:
             continue
         if len(kinds) > 1:

@@ -25,7 +25,7 @@ coordinate-anchored JSONL store per canto (`interpretations/<canticle>/NN.jsonl`
 1. **`interpret_reading` (`ReadingAdapter`)** — runs only with `--fresh-reading` (or `--stage reading`)
    to draft fresh coordinate-aware deliberation prose.
 2. **`interpret_coref` (`CorefAdapter`)** — resolves residual `case` and `finite_pro_drop` slots
-   (narrator 1sg outside quotes and entity-headed pronouns are pre-resolved by code), selective
+   (narrator 1sg outside quotes, entity-headed pronouns, and impersonal verbs are pre-resolved by code), selective
    `role_np` bindings (mandatory on non-entity vocatives), `setting` (with deterministic glossary
    `en` glosses where attested), `QuoteFrame`-first `speech`, and `cast` (seeding active enclosing
    multi-scene `QuoteSpan` parties). Each residual slot carries a `syntax:` line with its predicate's
@@ -35,7 +35,7 @@ coordinate-anchored JSONL store per canto (`interpretations/<canticle>/NN.jsonl`
    `relations: null`.
 3. **`interpret_relations` (`RelationsAdapter`)** — extracts `CLOSED_VOCAB ∪ {relates-to}` binary
    relations anchored on `c.skel()` coordinates `[line, token]` over the closed scene referent list,
-   places excluded (deterministically settling `<2`-figure or `0`-`skel` scenes to `[]` with zero
+   places excluded unless the scene calls upon them, as in "Godi, Fiorenza" (deterministically settling `<2`-figure or `0`-`skel` scenes to `[]` with zero
    model calls). Arguments show their widest NP, coordinated members, and relative antecedents.
 
 ## Commands
@@ -59,9 +59,10 @@ make -C interpretations export-staging CANTICLE=inferno CANTOS=1 STAGING=tmp/spi
 - **Checks**: total coverage on referential `case_slots` and `finite_pro_drop`, pronoun self-echo
   rejection, closed `np_rows` coordinates on `role_np`, mandatory vocative coverage, `category × kind`
   eligibility, total `cast` coverage of active scene figures, `skel` coordinate existence,
-  `CLOSED_VOCAB` / `FRAMES` membership, no place as a relation party, and `subj != obj` self-edge
+  `CLOSED_VOCAB` / `FRAMES` membership, no place as a relation party unless the scene calls upon it, and `subj != obj` self-edge
   rejection.
-- **Soft warnings** (fed back for one more look, never blocking): `cast_presence` for a `present`
+- **Soft warnings** (fed back once per scene for one more look, never blocking; an answer that stands by its
+  reading is accepted): `cast_presence` for a `present`
   figure that has never spoken and that no narration in the scene refers to, `cast_filled` for a narrated figure
   the model left out of `cast`, and `negated` for an
   affirmative relation anchored on a negated predicate.

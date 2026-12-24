@@ -2,7 +2,8 @@
 
 Converts a canto's reviewed six-layer annotations, quote spans, and glossary tables into
 per-scene coordinate packets (`ScenePacket`), pre-resolves deterministic coreference slots
-(narrator 1sg outside quotes, standalone pronouns heading an `EntityMention`), and narrows
+(narrator 1sg outside quotes, standalone pronouns heading an `EntityMention`, impersonal verbs),
+and narrows
 quote speaker/addressee attribution from `QuoteFrame` syntax before any LLM call.
 """
 from __future__ import annotations
@@ -28,6 +29,27 @@ NON_REF_PRONOUN_LEMMAS = frozenset({
     "che", "quanto", "quantunque", "tanto",
     "qui", "quis",
 })
+
+
+# Pre-resolved "referent" of a verb that has no referential subject.
+NON_PERSON_REF = "(non-person)"
+
+# With a complement clause and no predicate nominal, these have only that clause as subject:
+# "parea che l'aere ne tremesse", "convien che tu goda", "se non fosse che ...".
+IMPERSONAL_LEMMAS = frozenset({
+    "parere", "convenire", "avvenire", "addivenire", "contingere", "essere",
+})
+
+
+def is_impersonal(lemma: str, features: str, arg_roles: Iterable[str], markers: Iterable[str]) -> bool:
+    """Whether an implicit 3sg subject is a clause (or nothing at all) rather than a referent."""
+    if features != "3 sg." or lemma not in IMPERSONAL_LEMMAS:
+        return False
+    roles = set(arg_roles)
+    if "ccomp" in roles and "attr" not in roles:
+        return True
+    # The set phrase `quando che sia` ("some day").
+    return lemma == "essere" and {"quando", "che"} <= set(markers) and "attr" not in roles
 
 
 def _quote_party(quote_id: str | None, features: str) -> str | None:
@@ -162,6 +184,7 @@ class ScenePacket:
     starting_quotes: tuple[QuoteContext, ...]
     active_prior_quotes: tuple[QuoteContext, ...]
     skel_items: tuple[SkelItem, ...]
+    addressed_places: frozenset[str] = frozenset()    # `PLACE` canonicals the scene calls upon
 
 
 class CantoAdapter:
@@ -197,6 +220,11 @@ class CantoAdapter:
         # Index entity mentions and syntactic heads of entity spans.
         self.entity_head_ref: dict[tuple[int, int], dc.EntityMention] = dc_skel.entity_head_index(
             self.entities, self.dep
+        )
+        self.addressed_places: tuple[tuple[int, str], ...] = tuple(
+            (pos[0], m.canonical)
+            for pos, m in self.entity_head_ref.items()
+            if m.category == "PLACE" and self._is_called_upon(pos)
         )
         self.token_entities: dict[tuple[int, int], list[dc.EntityMention]] = {}
         self.exact_single_line_entities: dict[tuple[int, int, int], dc.EntityMention] = {}
@@ -271,6 +299,14 @@ class CantoAdapter:
             enc_id = enc.quote_id if enc is not None else None
             pre_ref = "Dante" if (enc_id is None and feats == "1 sg.") else None
             v_lemma = self._verb_lemma(mr)
+            if pre_ref is None:
+                prop = dc_skel.proposition(
+                    sk, self.dep_idx, self.kids_idx, self.morph_idx, self.case_idx
+                )
+                if is_impersonal(
+                    v_lemma, feats, (a.role for a in sk.args), (m.lemma for m in prop.markers)
+                ):
+                    pre_ref = NON_PERSON_REF
             item = ProDropItem(
                 coord=pos,
                 word=sk.word,
@@ -294,6 +330,17 @@ class CantoAdapter:
                     continue
                 for term in (arg.head, *arg.conjuncts):
                     self.skel_uses.setdefault((term.line, term.token), []).append((arg.role, it))
+
+    def _is_called_upon(self, pos: tuple[int, int]) -> bool:
+        """A vocative, or a verbless clause of its own opened by an interjection
+        ("Ahi serva Italia, ... non donna di provincie, ma bordello!")."""
+        deprel = self.dep_idx[pos].deprel
+        if deprel.split(":")[0] == "vocative":
+            return True
+        return deprel == "root" and any(
+            self.morph_idx[(kid.line, kid.token)].pos == "interjection"
+            for kid in self.kids_idx.get(pos, ())
+        )
 
     def _is_referential_case_slot(self, slot: dc.CaseSlot) -> bool:
         if slot.is_relative or slot.is_pleonastic or slot.is_adverbial:
@@ -508,6 +555,7 @@ class CantoAdapter:
             starting_quotes=starting_quotes,
             active_prior_quotes=active_prior,
             skel_items=self.skel_items_for_range(s, e),
+            addressed_places=frozenset(c for ln, c in self.addressed_places if s <= ln <= e),
         )
 
     # --- Token-to-referent lookup & syntactic quote attribution ------------------------
@@ -529,7 +577,7 @@ class CantoAdapter:
                 if item.pre_ref:
                     case_map[item.coord] = item.pre_ref
             for item in self.pro_drop_by_coord.values():
-                if item.pre_ref:
+                if item.pre_ref and item.pre_ref != NON_PERSON_REF:
                     pro_map[item.coord] = item.pre_ref
 
         for entry in coref_entries:

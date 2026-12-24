@@ -31,7 +31,7 @@ Return ONLY a single valid JSON object with keys `"new_referents"`, `"case"`, `"
 
 2. **Residual pronouns (`case`) and implicit finite subjects (`pro_drop`)**
    - Every key listed as residual in `"case"` (`"line.token.slot"`) and `"pro_drop"` (`"line.token"`) MUST be present in your JSON.
-   - Map each key to its Italian referent ID (which must exist in **Known candidate referents** or be declared in `"new_referents"` with its `"kind"`), or `"(non-person)"` when it refers to an ordinary inanimate/abstract noun or impersonal clause (*it was late*, *it seemed*), or `"(unknown)"` for an unidentified/indefinite person (`altrui`).
+   - Map each key to its Italian referent ID (which must exist in **Known candidate referents** or be declared in `"new_referents"` with its `"kind"`), or `"(non-person)"` when it refers to an ordinary inanimate/abstract noun or impersonal clause (*it was late*, *it seemed*), even when a figure is the topic of the sentence, or `"(unknown)"` for an unidentified/indefinite person (`altrui`).
    - A `syntax:` line under a slot gives the predicate's other arguments and its governing clause (`obj`, `iobj`, `conj of predicate ... [subj=...]`), with `->` marking referents already fixed. A `conj` clause usually keeps the subject of its governor when person and number agree; an `advcl` or `acl:relcl` clause may change it, so decide from the sense.
    - Never echo a pronoun as its own referent (`"io"` must never resolve to `"io"`).
    - Do not repeat slots already marked as resolved by code.
@@ -40,6 +40,7 @@ Return ONLY a single valid JSON object with keys `"new_referents"`, `"case"`, `"
 3. **Selective role / epithet / species noun phrases (`role_np`)**
    - From the closed `"role_np"` coordinate list (`"line.start-end.head"`), bind ONLY noun phrases that refer to a specific person, deity, creature, soul-group, simile person, or named place (e.g. `'l mio maestro` -> `"Virgilio"`, `una lonza leggera e presta molto` -> `"Lonza"`, `un leone` -> `"Leone"`, `chi per lungo silenzio parea fioco` -> `"Virgilio"`, `una selva oscura` -> `"Selva oscura"`).
    - Every `[MANDATORY VOCATIVE]` NP MUST be included in `"role_np"`.
+   - A group's referent must fit what the phrase itself says of it. Before reusing a known group, check that its condition agrees: souls called sorrowful or punished are not the blessed, even when the blessed were named shortly before. If none fits, declare a new `"class"` from the words of the verse.
    - Omit abstract, inanimate, and negated generic NPs (`la paura`, `persona viva`). Never map a `"role_np"` to `"(non-person)"` or `"(unknown)"`.
 
 4. **Current setting (`setting`)**
@@ -69,8 +70,7 @@ Return ONLY a single valid JSON object with keys `"new_referents"`, `"case"`, `"
     "46.1.0": "Leone"
   },
   "pro_drop": {
-    "46.6": "Leone",
-    "48.3": "(non-person)"
+    "46.6": "Leone"
   },
   "role_np": {
     "45.7-8.8": "Leone"
@@ -112,16 +112,17 @@ Choose `"frame"` from:
 - `"literal"` — directly narrated event, perception, speech act, or conflict happening in the scene.
 - `"reported"` — content of a character's speech or recollection (emit the content relation itself, not a wrapper "says" edge; the asserter is recovered from the quote span).
 - `"prophecy"` — future event foretold or predicted.
-- `"simile"` — figurative comparison linking a tenor referent (`"subj"`) to a `"hypothetical-simile"` vehicle referent (`"obj"`) with `"predicate": "compares"`, anchored on the matrix comparison predicate `[line, token]`, and `"lines": [start_line, end_line]` covering the simile span within the scene.
+- `"simile"` — figurative comparison linking a tenor referent (`"subj"`) to a `"hypothetical-simile"` vehicle referent (`"obj"`) with `"predicate": "compares"`, anchored on the matrix comparison predicate `[line, token]`. Only here add `"lines": [start_line, end_line]`, covering the simile span within the scene.
 
 ## Rules
 
-- Each relation object has `{"skel": [line, token], "predicate": "...", "frame": "...", "subj": "<referent id>", "obj": "<referent id>", "lines": [start_line, end_line]}`.
+- Each relation object has `{"skel": [line, token], "predicate": "...", "frame": "...", "subj": "<referent id>", "obj": "<referent id>"}`, plus `"lines"` for a simile.
 - `"skel"` MUST be one of the `[line, token]` coordinates listed in **Scene predicate skeleton tuples**.
 - Both `"subj"` and `"obj"` MUST come verbatim from **Closed scene referents**, and `"subj" != "obj"` (never emit reflexive self-edges such as `Dante meets Dante`).
 - Predicate arguments show the cited word, its full noun phrase, and `->` its referent. `relative to` gives the noun a relative pronoun stands for, and `&` joins coordinated members: emit one relation per member that takes part.
+- A presentative `ecco` ("behold") brings a figure into someone's view: relate the onlooker to the figure shown (`sees` or `meets`).
 - A predicate marked `NEGATED` did not happen. Do not turn it into the affirmative relation (from "whom you did not know", never emit `recognizes`). Omit it, unless the negated clause itself asserts a relation, such as `opposes` for refusing or not allowing.
-- Places are not figures and are absent from **Closed scene referents**: never relate anyone to a place. Skip intransitive actions, states, copular attributes, and movement to a place.
+- Places are not figures and are absent from **Closed scene referents**: never relate anyone to a place. The one exception is a place listed as `addressed in this scene`: the verse calls upon it like a person, so relate the speaker to it (`addresses`, `rebukes`, `praises`, ...) and let it be a party of what is said of it as a figure. Skip intransitive actions, states, copular attributes, and movement to a place.
 - An empty list `{"relations": []}` is completely valid when no binary relation between two distinct scene referents occurs.
 
 # Relations User Prompt

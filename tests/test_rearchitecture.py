@@ -9,6 +9,7 @@ import unittest
 from pathlib import Path
 
 from dante_corpus.harness import CorpusRunner, RunConfig, StubGenerate, is_log_complete
+from dante_corpus.morph import Violation
 
 from dante_analyze import (
     CantoAdapter,
@@ -25,6 +26,7 @@ from dante_analyze import (
     validate_canto_interpretation,
     write_interpretation,
 )
+from dante_analyze.corpus_adapter import is_impersonal
 from dante_analyze.interpretation import (
     NON_PERSON_REF,
     load_clean_v1_readings,
@@ -515,6 +517,79 @@ class TestRearchitectureCore(unittest.TestCase):
         warned = _negation_warnings(rels, pkt)
         self.assertEqual(len(warned), 1)
         self.assertIn("recognizes", warned[0].detail)
+
+    def test_places_are_figures_only_when_called_upon(self) -> None:
+        def packet(canticle, canto, scene):
+            return CantoAdapter(canticle, canto, load_scenes(canticle, canto)[1]).scene_packet(*scene, "x")
+
+        self.assertEqual(self.adapter.addressed_places, ())
+        pkt = packet("inferno", 26, (1, 12))
+        self.assertEqual(pkt.addressed_places, {"Firenze"})
+        self.assertEqual(packet("purgatorio", 6, (76, 84)).addressed_places, {"Italia"})
+
+        refs = {
+            "Dante": _ref("Dante"),
+            "Firenze": _ref("Firenze", "place", "PLACE"),
+            "Prato": _ref("Prato", "place", "PLACE"),
+        }
+        skel = next(sk.coord for sk in pkt.skel_items if sk.lemma == "godere")
+        rels, probs = _parse_and_filter_relations(
+            {
+                "relations": [
+                    {"skel": list(skel), "predicate": "rebukes", "frame": "literal", "subj": "Dante", "obj": o}
+                    for o in ("Firenze", "Prato")
+                ]
+            },
+            pkt,
+            refs,
+            refs,
+        )
+        self.assertEqual([r["obj"] for r in rels], ["Firenze"])
+        self.assertEqual([p.kind for p in probs], ["obj"])
+
+    def test_relation_lines_follow_the_predicate(self) -> None:
+        pkt = self.adapter.scene_packet(130, 135, "x")
+        refs = {"Dante": _ref("Dante"), "Virgilio": _ref("Virgilio")}
+        base = {"skel": [133, 4], "subj": "Virgilio", "obj": "Dante", "lines": [130, 135]}
+        rels, probs = _parse_and_filter_relations(
+            {
+                "relations": [
+                    {**base, "predicate": "guides", "frame": "reported"},
+                    {**base, "predicate": "compares", "frame": "simile"},
+                ]
+            },
+            pkt,
+            refs,
+            refs,
+        )
+        self.assertEqual(probs, [])
+        self.assertEqual([r["lines"] for r in rels], [[133, 133], [130, 135]])
+
+    def test_impersonal_subjects_are_fixed_by_code(self) -> None:
+        items = self.adapter.pro_drop_by_coord
+        # "parea che l'aere ne tremesse", "quando che sia"
+        self.assertEqual(items[(48, 3)].pre_ref, NON_PERSON_REF)
+        self.assertEqual(items[(120, 3)].pre_ref, NON_PERSON_REF)
+        # "chi per lungo silenzio parea fioco", "contra me venisse"
+        self.assertIsNone(items[(63, 5)].pre_ref)
+        self.assertIsNone(items[(46, 6)].pre_ref)
+
+        self.assertFalse(is_impersonal("essere", "3 sg.", ("subj", "attr", "ccomp"), ()))
+        self.assertFalse(is_impersonal("dire", "3 sg.", ("subj", "ccomp"), ()))
+        self.assertFalse(is_impersonal("parere", "2 sg.", ("subj", "ccomp"), ()))
+
+        _, rec, _ = self._assemble((44, 48), {})
+        slot = next(c for c in rec["coref"] if c["coord"] == [48, 3])
+        self.assertEqual((slot["ref"], slot["source"]), (NON_PERSON_REF, "code"))
+        self.assertNotIn(NON_PERSON_REF, rec["referents"])
+
+    def test_soft_warning_is_given_once(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            state = CorefAdapter(root=Path(tmp)).load_canto("inferno", 1).state
+        warning = Violation(82, "cast_presence", "Lupa")
+        self.assertEqual(state.first_time((82, 90), [warning]), [warning])
+        self.assertEqual(state.first_time((82, 90), [warning]), [])
+        self.assertEqual(state.first_time((91, 99), [warning]), [warning])
 
     def test_presence_warnings(self) -> None:
         def warned(scene, coref, speech=(), prior=None):

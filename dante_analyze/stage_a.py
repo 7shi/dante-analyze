@@ -97,6 +97,16 @@ class _CantoState:
     root: Path
     readings_by_scene: dict[tuple[int, int], str] = field(default_factory=dict)
     records_by_scene: dict[tuple[int, int], dict[str, Any]] = field(default_factory=dict)
+    warned: set[tuple[tuple[int, int], str, str]] = field(default_factory=set)
+
+    def first_time(
+        self, scene: tuple[int, int], warnings: Sequence[Violation]
+    ) -> list[Violation]:
+        """Drop warnings this scene has already been given: a soft warning asks for one more look,
+        and an answer that stands by its reading is final."""
+        new = [w for w in warnings if (scene, w.kind, w.detail) not in self.warned]
+        self.warned.update((scene, w.kind, w.detail) for w in new)
+        return new
 
     def prior_carry_before(
         self, target_s: int, target_e: int
@@ -644,7 +654,7 @@ def _assemble_turn2a(
         if item.pre_ref and item.pre_ref not in referents:
             _normalize_ref_id(item.pre_ref, referents, known_pool)
     for item in packet.pro_drop_items:
-        if item.pre_ref and item.pre_ref not in referents:
+        if item.pre_ref and item.pre_ref not in (*referents, NON_PERSON_REF):
             _normalize_ref_id(item.pre_ref, referents, known_pool)
 
     enclosing_present: list[str] = []
@@ -1276,8 +1286,10 @@ class CorefAdapter:
             prior_speech_by_qid=prior_speech,
             require_relations=False,
         )
-        soft = [] if hard else _presence_warnings(value, pkt, state.adapter, prior_speech)
-        return hard, soft
+        if hard:
+            return hard, []
+        soft = _presence_warnings(value, pkt, state.adapter, prior_speech)
+        return [], state.first_time(pkt.scene, soft)
 
     def save_unit(self, ctx: CantoContext, unit: UnitSpec, result: UnitRunResult) -> None:
         if not result.passed or result.value is None:
@@ -1342,7 +1354,7 @@ def _parse_and_filter_relations(
             )
             continue
         # Look up strictly against the scene's closed referents (snap by fold_key only to existing scene refs).
-        figures = [k for k, entry in referents.items() if is_relation_eligible(entry)]
+        figures = [k for k, entry in referents.items() if is_relation_eligible(entry, packet.addressed_places)]
         raw_subj = norm_label(str(r.get("subj") or ""))
         raw_obj = norm_label(str(r.get("obj") or ""))
         subj = next((k for k in figures if k == raw_subj or fold_key(k) == fold_key(raw_subj)), "")
@@ -1362,7 +1374,11 @@ def _parse_and_filter_relations(
                 Violation(ln, "self_edge", f"{where}: relations[{idx}] self-edge subj == obj == {subj!r} is forbidden")
             )
             continue
-        lines = _clamp_basis(r.get("lines"), s, e) if r.get("lines") else [sk_pos[0], sk_pos[0]]
+        # Only a simile spans more than its predicate; elsewhere models tend to cite the whole scene.
+        if frame == "simile" and r.get("lines"):
+            lines = _clamp_basis(r["lines"], s, e)
+        else:
+            lines = [sk_pos[0], sk_pos[0]]
         key = (sk_pos[0], sk_pos[1], pred, subj, obj)
         if key in seen:
             continue
@@ -1464,7 +1480,10 @@ class RelationsAdapter:
                 continue
 
             # Deterministic zero-edge case (<2 eligible referents or 0 skel tuples).
-            n_figures = sum(is_relation_eligible(r) for r in (rec.get("referents") or {}).values())
+            n_figures = sum(
+                is_relation_eligible(r, pkt.addressed_places)
+                for r in (rec.get("referents") or {}).values()
+            )
             if n_figures < 2 or not pkt.skel_items:
                 if rec.get("relations") != []:
                     rec["relations"] = []
@@ -1498,14 +1517,17 @@ class RelationsAdapter:
 
         def resolve_figure(pos: tuple[int, int], **kw: Any) -> str | None:
             ref = resolve_pos(pos, **kw)
-            return ref if ref in referents and is_relation_eligible(referents[ref]) else None
+            if ref in referents and is_relation_eligible(referents[ref], pkt.addressed_places):
+                return ref
+            return None
 
         ref_lines = [
             f"  - {json.dumps(rid, ensure_ascii=False)} (kind={entry['kind']}"
             + (f", category={entry['category']}" if entry.get("category") else "")
+            + (", addressed in this scene" if rid in pkt.addressed_places else "")
             + ")"
             for rid, entry in referents.items()
-            if is_relation_eligible(entry)
+            if is_relation_eligible(entry, pkt.addressed_places)
         ]
 
         skel_lines: list[str] = []
@@ -1573,7 +1595,9 @@ class RelationsAdapter:
             prior_speech_by_qid=prior_speech,
             require_relations=True,
         )
-        return hard, [] if hard else _negation_warnings(rels, pkt)
+        if hard:
+            return hard, []
+        return [], state.first_time(pkt.scene, _negation_warnings(rels, pkt))
 
     def summarize_value(self, value: tuple[list[dict[str, Any]], list[Violation]]) -> str:  # type: ignore[override]
         return f"{len(value[0])} relation(s)"
