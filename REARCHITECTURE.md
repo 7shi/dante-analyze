@@ -249,8 +249,8 @@ a group is asked once, at the end. Work starts with these three questions:
 - A group appears once, by a noun phrase and its line, even when only a pronoun of it is near.
 - Abstract nouns stay in the list: choosing *la paura* replaces a separate answer "not a person".
 - Agreement is shown, never used to drop an option: *costoro* may take up *quell'anime*.
-- After "none of these" the question is asked once more with the phrases of the whole scene and the figures
-  already met in the canto. If that fails too, the answer is a new figure or an unspecified person.
+- After "none of these" the question is asked once more with the other phrases of the scene and the other
+  figures already met in the canto. If that fails too, the answer is a new figure or an unspecified person.
 - A pronoun with its own relative clause (*color che...*, *chi...*) may introduce a figure, so it opens a
   group of its own; the identity question can still equate it with a known figure.
 
@@ -325,7 +325,7 @@ X1 and X2 vary one thing at a time from the base case (independent calls, no rea
 per condition on *Inferno* 1:82–99, 1:121–135, and 5:88–114, where the first design failed most. The best
 condition is then confirmed on the whole of cantos 1 and 5.
 
-**Answer key**: all 276 slots of *Inferno* 1 and 5 and the speaker and addressee of every quote, in
+**Answer key**: all 274 slots of *Inferno* 1 and 5 and the speaker and addressee of every quote, in
 [`ref/answers/`](ref/answers/README.md), for scoring only and never read by a run. Each entry has the coordinate, the word, the right
 referent, other acceptable answers, the reason, and a confidence. Passages that commentators dispute, such
 as *'l tuo dottore* (5:123), accept more than one answer. The draft is written from the verse; the
@@ -652,8 +652,11 @@ Comparing `corpus_hashes` and `scenes_hash` in `interpretations/<canticle>/NN.js
      wrong, then the link and candidate views. Candidates rely on gender and number, so this comes first.
      **Done**: `Canto.links()` and `Canto.candidates()`.
    - b. Answer key for *Inferno* 1 and 5; score X3 with it. **Drafted** in [`ref/answers/`](ref/answers/README.md),
-     to be confirmed by the maintainer. X3: 35 links right, none wrong.
+     to be confirmed by the maintainer. X3: 38 links right, none wrong.
    - c. The reference, speech, and identity questions, with switches for the reading and the session; X1, X2.
+     **Implemented**, not run yet: `dante_analyze/frame.py`, `questions.py`, `scoring.py`, and
+     [`interpretations/ask.py`](interpretations/README.md#questions-step-2c). With the answers of the key, cantos 1
+     and 5 take about 55 and 95 questions. Until the first design is retired, answers go to a folder of their own.
    - d. The later questions, assembly, the verb table, and the `08-kg` / `14-lock` builders; X4, X5.
    - e. Scale to all 100 cantos once X5 is at least as good as the baseline.
 4. **Step 3 — Full topography, KG, lock, and digest gate**

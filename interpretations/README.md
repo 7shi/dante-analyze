@@ -79,3 +79,24 @@ make -C interpretations export-staging CANTICLE=inferno CANTOS=1 STAGING=tmp/spi
   where the predicate's own argument was read as `(unknown)` (*non lascia altrui passar*).
 - **Parallel-safe across cantos**: each canto writes only `interpretations/<canticle>/NN.jsonl` over
   read-only `dante-corpus` and `01-scenes` inputs (pass a distinct `--log` per worker if fanning out).
+
+## Questions (step 2c)
+
+The design that replaces the passes above: code joins the mentions that syntax settles
+([`frame.py`](../dante_analyze/frame.py)), and the model answers one question per call about the rest
+([`questions.py`](../dante_analyze/questions.py), prompts in [`QUESTIONS.md`](QUESTIONS.md)). It chooses words of the
+verse by letter; only the last kind of question, who a group is, asks for a name.
+
+```bash
+uv run python interpretations/ask.py inferno -c 1 --lines 82-99 --show 3        # look at prompts, no model
+uv run python interpretations/ask.py inferno -c 1 --lines 82-99 --out tmp/try -m MODEL
+make -C interpretations x1x2 MODEL=...      # 3 runs each: base, --reading v1, --session
+make -C interpretations x1x2-score          # no model
+```
+
+- `OUT/runN/<canticle>/NN.jsonl` holds one record per question (options, answer, deciding line, digest of the
+  prompt). A rerun asks only what is missing or whose prompt changed. `run.jsonl` and `requests.jsonl` are logs.
+- `--lines` limits the questions to those verses, plus the parties of the quotes that overlap them.
+- `--reading` shows the prose reading of the scene. `--session` keeps one conversation per canto.
+- `--score` compares with [`ref/answers/`](../ref/answers/README.md): each answer by itself, and the figure
+  each position has after joining. *Open* means that no name or key phrase tells which figure it is.

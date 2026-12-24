@@ -1,0 +1,212 @@
+"""The frame, the questions and their scoring, with scripted answers and no model."""
+from __future__ import annotations
+
+import json
+import re
+import tempfile
+import unittest
+from pathlib import Path
+
+import dante_corpus as dc
+from dante_corpus.harness import CorpusRunner, RunConfig, StubGenerate
+
+from dante_analyze import CantoAdapter, load_scenes
+from dante_analyze.answer_key import AnswerKey
+from dante_analyze.frame import NARRATOR, Frame
+from dante_analyze.questions import (
+    CLAUSE, NONE, QuestionAdapter, Questions, Reply, Session, answers_path, letter, load_answers,
+    parse_reply,
+)
+from dante_analyze.scoring import Scorer, score
+
+
+def adapter(number: int) -> CantoAdapter:
+    return CantoAdapter("inferno", number, load_scenes("inferno", number)[1])
+
+
+def key_reply(q, scorer: Scorer) -> Reply:
+    """The answer the key gives, where the options hold it."""
+    row = scorer.expected(q.id)
+    if q.kind == "Identity":
+        return Reply(row.answer if row else "unknown", q.at[0])
+    if row.accepts("(clause)"):
+        return Reply(CLAUSE, q.at[0])
+    found = [o.node for o in q.options if o.node not in (NONE, CLAUSE)
+             and scorer.accepts(row, {"node": o.node, "members": o.members})]
+    found.sort(key=lambda n: not n.startswith("one:"))      # one speaks for the pair
+    return Reply(found[0] if found else NONE, q.at[0])
+
+
+class FrameTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.frames = {n: Frame(adapter(n)) for n in (1, 5)}
+
+    def same(self, canto: int, a, b) -> bool:
+        frame = self.frames[canto]
+        return frame.root(a) == frame.root(b)
+
+    def test_syntax_joins_mentions(self) -> None:
+        M = dc.Mention
+        self.assertTrue(self.same(1, M(10, 1), NARRATOR))                       # Io, narration
+        self.assertTrue(self.same(1, "speaker:1:65", NARRATOR))                 # gridai a lui
+        self.assertTrue(self.same(1, "speaker:1:93", "speaker:1:91"))           # resumed quote
+        self.assertTrue(self.same(5, "speaker:5:52", "speaker:5:54"))           # inquit on the second part
+        self.assertTrue(self.same(5, M(80, 5), "addressee:5:80"))               # O anime affannate
+        self.assertTrue(self.same(1, "speaker:1:67", M(73, 2, "subj")))         # Poeta fui
+        self.assertEqual([], [c for f in self.frames.values() for c in f.conflicts])
+
+    def test_what_settles_a_group(self) -> None:
+        M = dc.Mention
+        one, five = self.frames[1], self.frames[5]
+        self.assertFalse(one.is_settled("speaker:1:91"))      # tua guida describes the speaker only
+        self.assertTrue(one.is_settled(M(118, 3)))            # color che son contenti
+        self.assertFalse(five.is_settled("speaker:5:88"))     # no inquit
+        self.assertFalse(five.is_settled("addressee:5:112"))  # O lasso calls upon nobody
+        self.assertIn(M(48, 3, "subj"), one.slots)
+
+    def test_names_keep_groups_apart(self) -> None:
+        frame = Frame(self.frames[1].adapter)
+        self.assertFalse(frame.join(dc.Mention(79, 5), dc.Mention(74, 1), "test"))  # Virgilio, Enea
+        self.assertEqual({"Virgilio", "Enea"}, {frame.conflicts[0].a, frame.conflicts[0].b})
+        self.assertTrue(frame.name(dc.Mention(73, 1), "Virgilio"))
+        self.assertEqual(frame.root(dc.Mention(73, 1)), frame.root(dc.Mention(79, 5)))
+
+
+class QuestionTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.scorers = {n: Scorer(AnswerKey("inferno", n)) for n in (1, 5)}
+
+    def run_with_key(self, number: int, lines=None):
+        questions, asked = Questions(adapter(number), lines=lines), {}
+        for q in questions.ask():
+            asked[q.id] = q
+            questions.answer(q, key_reply(q, self.scorers[number]))
+        return questions, asked
+
+    def test_key_answers_settle_every_position(self) -> None:
+        for number, limit in ((1, 65), (5, 105)):
+            questions, asked = self.run_with_key(number)
+            self.assertLess(len(asked), limit)
+            scorer = self.scorers[number]
+            for m in questions.frame.slots:
+                row = scorer.key.mentions[str(m)]
+                state = scorer.figure(questions.frame, m, row, questions.clauses)
+                self.assertIn(state, ("right", "open"), (number, str(m)))
+            self.assertEqual([], questions.frame.conflicts)
+
+    def test_questions_never_ask_what_is_settled(self) -> None:
+        questions, asked = self.run_with_key(1)
+        frame = questions.frame
+        for m, item in frame.slots.items():
+            if item.quote_party or item.pre_ref:
+                self.assertNotIn(f"ref:{m}", asked)
+
+    def test_options(self) -> None:
+        _, asked = self.run_with_key(5, (76, 95))
+        speaker = asked["speaker:5:88"]
+        self.assertIn("one of «cotali» (85)", [o.text for o in speaker.options])
+        we = asked["ref:77.4"]
+        self.assertEqual("both:5:76", we.options[0].node)
+        self.assertEqual(NONE, we.options[-1].node)
+        for q in asked.values():
+            self.assertEqual(len(q.options), len({o.node for o in q.options}), q.id)
+
+    def test_quote_is_shown_whole(self) -> None:
+        _, asked = self.run_with_key(5, (88, 95))
+        self.assertIn("97 ", asked["speaker:5:88"].passage)
+        self.assertGreaterEqual(asked["speaker:5:88"].lines[1], 107)
+
+    def test_answer_key_never_reaches_a_prompt(self) -> None:
+        for module in ("frame", "questions"):
+            text = (Path(__file__).parents[1] / "dante_analyze" / f"{module}.py").read_text(encoding="utf-8")
+            self.assertNotIn("answer_key", text)
+            self.assertIsNone(re.search(r"import.*scoring", text))
+
+    def test_quote_ids_with_a_letter(self) -> None:
+        """Two quotes may start in one line (`34:20A`)."""
+        questions = Questions(adapter(34), lines=(20, 21))
+        for q in questions.ask():
+            self.assertEqual(len(q.options), len({o.node for o in q.options}))
+            questions.answer(q, Reply("unknown" if q.kind == "Identity" else NONE, q.at[0]))
+        self.assertIn("speaker:34:20A", questions._replies | {n: 0 for n in questions.frame._parent})
+
+    def test_reply(self) -> None:
+        _, asked = self.run_with_key(1, (88, 90))
+        q = asked["ref:89.3"]
+        right = letter([o.text for o in q.options].index("«la bestia» (88)"))
+        for text in (f"Answer: {right}\nLine: 88", f"**Answer:** {right}.\n**Line:** 88",
+                     f"Answer: {right}. «la bestia»\nLine: 88"):
+            reply, error = parse_reply(text, q)
+            self.assertEqual(("88.3", 88, ""), (reply.choice, reply.line, error))
+        for text in ("la bestia", f"Answer: {right}", f"Answer: {right}\nLine: 3", "Answer: ZZ\nLine: 88",
+                     "Answer: none\nLine: 88"):
+            self.assertIsNone(parse_reply(text, q)[0], text)
+        self.assertEqual(["A", "Z", "AA", "AZ", "BA"], [letter(i) for i in (0, 25, 26, 51, 52)])
+
+
+class RunTest(unittest.TestCase):
+    """Through `CorpusRunner`: storage, resuming, correction, session and score."""
+
+    LINES = (82, 99)
+
+    def scripted(self, root: Path, *, session: bool = False, spoil: bool = False):
+        scorer, state = Scorer(AnswerKey("inferno", 1)), {"spoil": spoil}
+        live = Questions(adapter(1), lines=self.LINES)
+        stream = live.ask()
+        current = {"q": None}
+
+        def reply(messages: list[dict]) -> str:
+            if state["spoil"]:
+                state["spoil"] = False
+                return "I think it is Virgil."
+            q = current["q"] = next(stream)
+            r = key_reply(q, scorer)
+            live.answer(q, r)
+            letters = {o.node: letter(i) for i, o in enumerate(q.options)}
+            return f"Answer: {letters.get(r.choice, r.choice)}\nLine: {r.line}"
+
+        stub = StubGenerate(reply)
+        talk = Session(stub) if session else None
+        with open("/dev/null", "w") as sink:
+            report = CorpusRunner().run(
+                [("inferno", 1)], adapter=QuestionAdapter(root, lines=self.LINES, session=talk),
+                config=RunConfig(), generate=talk or stub, stream=sink)
+        return stub, report
+
+    def test_run_resume_and_score(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            stub, report = self.scripted(root, spoil=True)
+            self.assertTrue(report.gate_passed)
+            self.assertIn("could not be parsed", stub.calls[1][-1]["content"])
+            path = answers_path(root, "inferno", 1)
+            stored = load_answers(path)
+            self.assertEqual(len(stored), len(stub.calls) - 1)
+            self.assertTrue(all(len(c) == 2 for c in stub.calls))
+
+            again, _ = self.scripted(root)
+            self.assertEqual([], again.calls)
+
+            found = score(path, "inferno", 1)
+            self.assertEqual([], found.wrong)
+            self.assertEqual(0, found.figures["wrong"])
+
+            rows = path.read_text(encoding="utf-8").splitlines()     # drop the last answer
+            path.write_text("\n".join(rows[:-1]) + "\n", encoding="utf-8")
+            self.assertEqual(len(stored) - 1, len(load_answers(path)))
+            changed = json.loads(rows[1])
+            self.assertEqual({"id", "kind", "at", "options", "answer", "line", "digest"}, set(changed))
+
+    def test_session_carries_accepted_answers(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            stub, _ = self.scripted(Path(folder), session=True, spoil=True)
+            sizes = [len(c) for c in stub.calls]
+            self.assertEqual([2, 2] + [2 + 2 * i for i in range(1, len(sizes) - 1)], sizes)
+            self.assertNotIn("I think it is Virgil.", str(stub.calls[-1]))
+            self.assertTrue(any("are shown above" in c[-1]["content"] for c in stub.calls))
+
+
+if __name__ == "__main__":
+    unittest.main()
