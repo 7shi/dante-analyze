@@ -546,6 +546,27 @@ class CantoAdapter:
             return None
         return ClauseLink(row.deprel, self.term(gov), self.skel_item_by_pos.get(gov))
 
+    def relative_clauses(self, pos: tuple[int, int]) -> tuple[SkelItem, ...]:
+        """Predicates of the relative clauses that modify the token at `pos`."""
+        out: list[SkelItem] = []
+        for row in self.kids_idx.get(pos, ()):
+            if row.deprel != "acl:relcl":
+                continue
+            head = (row.line, row.token)
+            # With a copula, the clause hangs on the predicate nominal and the skeleton on the verb.
+            cops = [(k.line, k.token) for k in self.kids_idx.get(head, ()) if k.deprel == "cop"]
+            sk = next((self.skel_item_by_pos[p] for p in (head, *cops) if p in self.skel_item_by_pos), None)
+            if sk is not None:
+                out.append(sk)
+        return tuple(out)
+
+    def adjective_gloss(self, pos: tuple[int, int]) -> str | None:
+        """English gloss of an adjective that has a single sense; `None` for anything else."""
+        senses = [sn for group in self.glossary.token_senses(*pos) for sn in group]
+        if len(senses) == 1 and senses[0].pos == "adjective":
+            return senses[0].gloss_en
+        return None
+
     def argument_uses(self, item: CaseSlotItem) -> tuple[tuple[str, SkelItem], ...]:
         """`(role, predicate)` pairs citing the pronoun slot `item`."""
         pos = item.coord[:2]

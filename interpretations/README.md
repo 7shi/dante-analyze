@@ -29,7 +29,8 @@ coordinate-anchored JSONL store per canto (`interpretations/<canticle>/NN.jsonl`
    `role_np` bindings (mandatory on non-entity vocatives), `setting` (with deterministic glossary
    `en` glosses where attested), `QuoteFrame`-first `speech`, and `cast` (seeding active enclosing
    multi-scene `QuoteSpan` parties). Each residual slot carries a `syntax:` line with its predicate's
-   arguments and governing clause. First and second person singular slots inside a quote are not
+   arguments and governing clause, and what a relative clause says of a pronoun (*color cui tu fai cotanto
+   mesti*). First and second person singular slots inside a quote are not
    asked: they follow its `speech` parties (`source: "speech"`) unless the model names someone else.
    Figures left out of `cast` are entered as `mentioned`. Persists each scene immediately with
    `relations: null`.
@@ -70,7 +71,8 @@ make -C interpretations export-staging CANTICLE=inferno CANTOS=1 STAGING=tmp/spi
 - **Soft warnings** (fed back once per scene for one more look, never blocking; an answer that stands by its
   reading is accepted): `cast_presence` for a `present`
   figure that has never spoken and that no narration in the scene refers to, `cast_filled` for a narrated figure
-  the model left out of `cast`, and `negated` for an
-  affirmative relation anchored on a negated predicate.
+  the model left out of `cast`, `negated` for an
+  affirmative relation anchored on a negated predicate, and `unknown_party` for a relation that names a figure
+  where the predicate's own argument was read as `(unknown)` (*non lascia altrui passar*).
 - **Parallel-safe across cantos**: each canto writes only `interpretations/<canticle>/NN.jsonl` over
   read-only `dante-corpus` and `01-scenes` inputs (pass a distinct `--log` per worker if fanning out).

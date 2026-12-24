@@ -41,6 +41,7 @@ from dante_analyze.stage_a import (
     _parse_and_filter_relations,
     _presence_warnings,
     _pro_drop_syntax,
+    _unknown_party_warnings,
 )
 
 
@@ -517,6 +518,48 @@ class TestRearchitectureCore(unittest.TestCase):
         warned = _negation_warnings(rels, pkt)
         self.assertEqual(len(warned), 1)
         self.assertIn("recognizes", warned[0].detail)
+
+    def test_relations_do_not_name_an_unknown_party(self) -> None:
+        pkt = self.adapter.scene_packet(91, 99, "x")
+        refs = {k: _ref(k) for k in ("Dante", "Virgilio", "Lupa")}
+
+        def slot(kind, coord, ref):
+            return {"slot_type": kind, "coord": coord, "ref": ref}
+
+        def rel(skel, subj, obj, frame="reported"):
+            return {"skel": skel, "predicate": "defeats", "frame": frame, "subj": subj, "obj": obj}
+
+        def warned(rels, killed):
+            coref = [
+                slot("role_np", [94, 2, 3, 3], "Lupa"),
+                slot("case", [94, 7, 0], "Dante"),
+                slot("pro_drop", [96, 7], "Lupa"),
+                slot("case", [96, 6, 0], killed),
+            ]
+            return [w.kind for w in _unknown_party_warnings(rels, pkt, self.adapter, refs, coref)]
+
+        # "tanto lo 'mpedisce che l'uccide": the wolf kills whoever passes, not Dante.
+        kills = [rel([96, 7], "Lupa", "Dante")]
+        self.assertEqual(warned(kills, "(unknown)"), ["unknown_party"])
+        self.assertEqual(warned(kills, "Dante"), [])
+        self.assertEqual(warned([rel([96, 7], "Lupa", "Dante", "simile")], "(unknown)"), [])
+        # A predicate without an unknown argument is not questioned.
+        self.assertEqual(warned([rel([94, 8], "Dante", "Virgilio")], "(unknown)"), [])
+
+    def test_relative_clause_hint(self) -> None:
+        resolve, _, _ = self.adapter.build_token_resolver()
+
+        def hint(coord):
+            return _case_syntax(self.adapter, self.adapter.case_item_by_coord[coord], resolve)
+
+        # "color cui tu fai cotanto mesti"
+        self.assertIn(
+            "relative clause: 135.5 'fai' [subj=135.4(tu), obj=cui (= this slot), "
+            "attr=135.7(mesti) 'sad, sorrowful']",
+            hint((135, 2, 0)),
+        )
+        # "altrui" has none.
+        self.assertNotIn("relative clause", hint((95, 3, 0)))
 
     def test_places_are_figures_only_when_called_upon(self) -> None:
         def packet(canticle, canto, scene):

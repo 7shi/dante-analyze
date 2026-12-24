@@ -402,7 +402,30 @@ def _case_syntax(
         parts.append(
             f"{role} of {sk.coord[0]}.{sk.coord[1]} {sk.word!r}" + (f" [{others}]" if others else "")
         )
+    for sk in adapter.relative_clauses(pos):
+        args = ", ".join(_format_relative_arg(adapter, a, sk, pos, resolve) for a in sk.args)
+        neg = ", NEGATED" if sk.negated else ""
+        parts.append(
+            f"relative clause: {sk.coord[0]}.{sk.coord[1]} {sk.word!r}{neg}" + (f" [{args}]" if args else "")
+        )
     return "; ".join(parts)
+
+
+def _format_relative_arg(
+    adapter: CantoAdapter,
+    arg: SkelArgItem,
+    sk: SkelItem,
+    slot: tuple[int, int],
+    resolve: Callable[..., str | None],
+) -> str:
+    """An argument inside the relative clause of the pronoun at `slot`: the relative pronoun is
+    the slot itself, and an adjective said of it carries its meaning."""
+    if arg.antecedent is not None and (arg.antecedent.line, arg.antecedent.token) == slot:
+        return f"{arg.role}={arg.head.word} (= this slot)"
+    text = _format_arg(arg, sk.coord, resolve)
+    if arg.role == "attr" and (gloss := adapter.adjective_gloss((arg.head.line, arg.head.token))):
+        text += f" '{gloss}'"
+    return text
 
 
 def _figure_anchors(
@@ -1519,6 +1542,65 @@ def _negation_warnings(rels: list[dict[str, Any]], packet: ScenePacket) -> list[
     ]
 
 
+def _unknown_party_warnings(
+    rels: list[dict[str, Any]],
+    packet: ScenePacket,
+    adapter: CantoAdapter,
+    referents: dict[str, dict[str, Any]],
+    coref: list[dict[str, Any]],
+) -> list[Violation]:
+    """Relations that name a figure where the predicate has an argument coref left `(unknown)`.
+
+    "Non lascia altrui passar" blocks people in general: relating the wolf to Dante there
+    contradicts the reading of the pronoun. A figure that another argument of the same predicate
+    refers to is fine, and so is a simile, whose parties stand outside the predicate.
+    """
+    s, e = packet.scene
+    resolve, _, _ = adapter.build_token_resolver(coref)
+    unknown = {
+        (c["slot_type"], tuple(c["coord"][:2])) for c in coref if c["ref"] == "(unknown)"
+    }
+    skels = {sk.coord: sk for sk in packet.skel_items}
+    out: list[Violation] = []
+    for r in rels:
+        if r["frame"] == "simile":
+            continue
+        sk = skels[tuple(r["skel"])]
+        reached: set[str] = set()
+        open_words: list[str] = []
+        for arg in sk.args:
+            pos = (arg.head.line, arg.head.token)
+            want = arg.role in ("iobj", "obl:a")
+            refs = [
+                resolve(pos, for_predicate=sk.coord, want_addressee=want),
+                *(resolve((c.line, c.token)) for c in arg.conjuncts),
+            ]
+            for ref in filter(None, refs):
+                reached.update((ref, *((referents.get(ref) or {}).get("members") or [])))
+            if refs[0] is not None:
+                continue
+            if arg.is_implicit:
+                if ("pro_drop", sk.coord) in unknown:
+                    open_words.append(f"the implicit subject of {sk.word!r}")
+            else:
+                term = arg.antecedent or arg.head
+                if ("case", (term.line, term.token)) in unknown:
+                    open_words.append(f"{arg.role} {term.word!r}")
+        strangers = [who for who in (r["subj"], r["obj"]) if who not in reached]
+        if open_words and strangers:
+            out.append(
+                Violation(
+                    r["skel"][0],
+                    "unknown_party",
+                    f"scene {s}-{e}: {r['subj']!r} {r['predicate']} {r['obj']!r} on {r['skel']} {sk.word!r}: "
+                    f"no argument of the predicate refers to {' or '.join(map(repr, strangers))}, and "
+                    f"{' and '.join(open_words)} was read as an unidentified person. Omit the relation "
+                    "unless the verse itself makes that figure a party",
+                )
+            )
+    return out
+
+
 class RelationsAdapter:
     """Harness `LayerAdapter` for Stage A Pass 2 (skeleton-anchored binary relations)."""
 
@@ -1699,7 +1781,17 @@ class RelationsAdapter:
         )
         if hard:
             return hard, []
-        return [], state.first_time(pkt.scene, _negation_warnings(rels, pkt))
+        soft = [
+            *_negation_warnings(rels, pkt),
+            *_unknown_party_warnings(
+                rels,
+                pkt,
+                state.adapter,
+                candidate["referents"],
+                [*state.coref_before(s, e), *candidate["coref"]],
+            ),
+        ]
+        return [], state.first_time(pkt.scene, soft)
 
     def summarize_value(self, value: tuple[list[dict[str, Any]], list[Violation]]) -> str:  # type: ignore[override]
         return f"{len(value[0])} relation(s)"
