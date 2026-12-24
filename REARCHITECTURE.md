@@ -2,8 +2,9 @@
 
 ## Cold-start checklist (read this first in a fresh session)
 
-This branch (`rearchitecture`) holds the **design specification only**; the working tree still
-contains the completed v1 15-pass pipeline (`01-scenes` through `15-digest`) on all 100 cantos so
+This branch (`rearchitecture`) holds the design, and a **first implementation of Stage A that is closed**
+(measured in [`interpretations/RESULTS.md`](interpretations/RESULTS.md)). Next is Step 2 of the
+[migration plan](#staged-migration--verification-plan). The working tree still contains the completed v1 15-pass pipeline (`01-scenes` through `15-digest`) on all 100 cantos so
 new outputs can be diffed against v1 before cutover.
 
 ### Cross-repository roadmap (no circular dependencies)
@@ -112,34 +113,227 @@ previously entangled in [`README.md`](README.md) ("Premise"):
 
 ---
 
+## Goal, materials, and the logic / interpretation split
+
+**Goal**: settle *who, to whom, where* for every part of the verse, and hand it over in a form that
+translation and graph queries can use.
+
+| Output | Role |
+|---|---|
+| `14-lock/<canticle>/NN.toml` | Main product: identity-and-setting record per scene for `dante-dravidian`. Identity only, never meaning or paraphrase ([`ref/PLAN.md`](ref/PLAN.md)) |
+| `08-kg/<canticle>/{nodes,edges,speech_edges}.jsonl` | Main product: the same facts as a graph over all cantos |
+| `15-digest/` | Verification: can a scene be retold correctly from the lock? |
+
+The graph is the join of two things:
+
+- the **sentence graph** (which word is the subject or object of which predicate), already in
+  `dante-corpus` UD, `skel`, `case`, and `quotes`;
+- the **binding table** (which word stands for which figure or place), whose gaps are the
+  interpretation this repository adds.
+
+| Needed | Logic (from the corpus) | Interpretation (LLM) |
+|---|---|---|
+| Who did what | predicate, arguments, negation, voice, coordination, relative clauses | none |
+| Whom a word refers to | entities, narrator *io*, apposition, predicate nominals, antecedents, inherited subjects | distant pronouns, epithets, known or new figure |
+| Speaker / addressee | quote span, inquit verb and its arguments, resumed quotes | quotes without an inquit |
+| *I* / *you* in a quote | follows speaker / addressee | a call to someone else in mid-speech |
+| Present or mentioned | narrated, or only inside a quote | figures the narration only alludes to |
+| Setting | place entities and place words, carry from the previous scene | where the travellers are, as opposed to a place spoken of |
+| Fact, report, simile, prophecy | inside or outside a quote, *come* / *quale* markers, tense | whether a marked passage is a simile and what it compares; whether it is a prophecy |
+| Output formats | all | none |
+
+Rules for the boundary:
+
+1. Never ask the model for what the corpus already states. Showing it as evidence is fine.
+2. An answer fills a gap; it never changes the sentence structure. When the two disagree, find out
+   whether the answer or the corpus annotation is wrong.
+3. Derive everything that follows from one answer in code (one speaker settles every *I* of the quote).
+4. What logic cannot decide goes to the model. Code does not guess.
+5. Store the model's answers only. Everything derived is rebuilt from them and the corpus.
+6. Grammar and form belong to `dante-corpus`, interpretation to this repository. That the narrator's *io*
+   is Dante is a convention of the work, not grammar, so it stays here.
+
 ## Target architecture
 
-External downstream contracts—the assembled knowledge graph
-(`08-kg/<canticle>/{nodes,edges,speech_edges}.jsonl`), the per-scene translation context lock
-(`14-lock/<canticle>/NN.toml`), and the conformance-checked digest (`15-digest/`)—stay intact.
-Internally, intermediate passes `02` through `13` (including `03-reading/`, whose clean narrative
-prose moves into `interpretations/`) collapse into **one coordinate-anchored interpretation file per
-canto** (`interpretations/<canticle>/NN.jsonl`) plus deterministic code views:
+The fifteen v1 passes become five stages. **Of these, only the questions of stage 2, the region
+boundaries of stage 4, the one-off verb table, and the digest call a model.**
 
 ```text
-dante-corpus (6 reviewed views + quotes + glossary + hashes) ──┐
-                                                               ▼
-01-scenes (1,796 scene ranges) ──> [A] Canto interpretation store (interpretations/<canticle>/NN.jsonl)
-                                         │  1. Code pre-fill from entities / case_slots / skel / quote_frame / glossary
-                                         │  2. Scene-scoped LLM draft (Turn 1 reading → Turn 2a/2b JSON)
-                                         │  3. Validation, partial-accept retry & sparse review patches
-                                         ▼
-                                   [B] Consolidation & KG views (code-first)
-                                         ├── global node table + topography regions (10-topography adapted)
-                                         └── 08-kg/<canticle>/{nodes,edges,speech_edges}.jsonl
-                                         ▼
-                                   [C] Translation context lock (pure code)
-                                         └── 14-lock/<canticle>/NN.toml
-                                         ▼
-                                   [D] Consumers & experiments
-                                         ├── 15-digest/ (adapted off 02-markup; 99.5% lock-conformance gate)
-                                         └── experiments/ (blind / withheld-entity transfer benchmarks)
+dante-corpus ─────────────┐
+01-scenes ────────────────┤
+                          ▼
+[1] Frame (code)          links and candidate phrases from dante-corpus, groups, list of open questions
+                          ▼
+[2] Questions (LLM)       one judgement per call ──► interpretations/<canticle>/NN.jsonl (answers only)
+                          ▼          ▲
+                          └── each answer is propagated by [1] before the next question is built
+[3] Assembly (code)       bindings, speech, cast, cohort, events between figures, frame
+                          ▼
+[4] Views                 10-topography (code + same/new boundary question)
+                          08-kg, 14-lock (code) ◄── verb table (optional labels)
+                          ▼
+[5] Verification          15-digest and its conformance check; comparison with ref/ and v1
 ```
+
+### Where each v1 pass goes
+
+| v1 pass | New home | Model calls |
+|---|---|---|
+| `01-scenes` | kept as input | none (committed) |
+| `02-markup` | [1]: slots and noun phrases by corpus coordinate | none |
+| `03-reading` | dropped from the main flow; a condition of experiment X1 | none unless X1 favours it |
+| `04-tags` | [1] for bindings syntax fixes, [2] for the rest | yes |
+| `05-registry` | [3]: corpus canonicals, plus IDs code builds from the verse for new figures | `kind` and standard name of a new figure |
+| `06-speech`, `12-addressee` | [1] from the inquit; [2] for quotes without one | few |
+| `07-relations` | [3]: events read off `skel`; [2] only for similes and prophecies | few |
+| `08-kg` | [4], new builder | none |
+| `09-location` | [2], only for scenes that contain a place candidate; otherwise carried | some |
+| `10-topography` | [4], adapted | boundary questions, as in v1 |
+| `11-presence` | [3] by rule; [2] for figures the rule cannot place | few |
+| `13-cohort` | [3]; [2] when two or more classes are present | few |
+| `14-lock` | [4], new builder | none |
+| `15-digest` | [5], from the lock and the verse with its bindings instead of `03-reading` | yes |
+
+Replaying `03-reading` into the digest weakened the proof, because the reading supplied identities of
+its own. Without it the digest tests what the lock and graph really carry.
+
+### [1] Frame
+
+Built on every run and never stored. The grammatical part comes from `dante-corpus`, which is to serve
+two new views (design: `../dante-corpus/docs/NOMINALS.md`):
+
+- **Links** between positions that syntax makes co-refer, each with the name of its rule and whether it
+  is fixed or a default.
+- **Candidate phrases** for a position: the noun phrases and pronouns of the same sentence and the nine
+  lines before it, with distance, grammatical role, and whether gender, number, and person agree. The
+  corpus does not judge whether a phrase is a person.
+
+| Link rule | Status |
+|---|---|
+| a pronoun and the noun phrase it heads (*color che son contenti*) | fixed |
+| apposition, and a relative pronoun and its antecedent (*ch'... ciascun* → *spiriti*) | fixed |
+| subject and predicate nominal of an affirmative *essere* (*io sarò tua guida*); noun heads only, no simile | fixed |
+| reflexive *si* / *sé* and the subject of its verb | fixed, once every case has been checked |
+| implicit subject of a `conj` or `advcl` clause that agrees with its governor's subject in person and number | default; an answer may override it |
+
+In run 5 the last rule matches 11 of 12 model answers in cantos 1 and 5. The twelfth is the model's own
+inconsistency: *Lupa* for *ha* (1:99) but `(non-person)` for *empie* (1:98), which shares its subject.
+Clauses of other types (`ccomp`, `xcomp`), and clauses that do not agree, do not inherit.
+
+This repository adds the narrator, the parties of settled quotes, and the answers given so far, and joins
+linked positions into **groups**, the unit that gets an identity.
+
+Of the 137 pronoun and implicit-subject slots of *Inferno* 1, the code of the first design settles 85 (48
+of them through the speech parties), the link rules about 8 more, and about 44 remain. Over the 100 cantos
+6,306 slots are open before the link rules, which reach at most 826 of them. 1,746 of the open slots (28%)
+are plural; in *Inferno* 5 it is 37 of 77.
+
+### [2] Questions
+
+One call asks for one judgement and offers a list of answers, always including "none of these". Calls are
+**independent**: no conversation is carried over, and what earlier answers settled is written into the
+prompt. History is kept only to correct a malformed answer.
+
+The model **chooses words of the verse, not names**. Code joins the choices into groups, and the identity of
+a group is asked once, at the end. Work starts with these three questions:
+
+| Question | Unit | Options |
+|---|---|---|
+| **Reference**: which of these phrases does this pronoun or implicit subject refer to? | open group of links | candidate phrases, one per group |
+| **Speech**: who utters this quote? To whom? (two questions) | quote whose inquit does not settle it | groups on stage or called upon; all members, or one of them |
+| **Identity**: who is this group of phrases? | group | none; one or more names, or "unknown" |
+
+**Options**
+
+- They stand in verse order, so that the right answer has no fixed place.
+- A group appears once, by a noun phrase and its line, even when only a pronoun of it is near.
+- Abstract nouns stay in the list: choosing *la paura* replaces a separate answer "not a person".
+- Agreement is shown, never used to drop an option: *costoro* may take up *quell'anime*.
+- After "none of these" the question is asked once more with the phrases of the whole scene and the figures
+  already met in the canto. If that fails too, the answer is a new figure or an unspecified person.
+- A pronoun with its own relative clause (*color che...*, *chi...*) may introduce a figure, so it opens a
+  group of its own; the identity question can still equate it with a known figure.
+
+In run 5, 94 of the 111 slots of cantos 1 and 5 that the model gave a referent have an earlier mention of
+it within nine lines, counting pronouns; noun phrases alone reach 66. Nine lines hold 13 noun phrases on
+average and 20 at most.
+
+**More than one person**
+
+- A pair or crowd is a group like any other, and may speak, be addressed, and be offered as an option.
+  The first design dropped sets in all three places and gave one couple three IDs (*quei due*, *anime
+  affannate*, *Francesca e Paolo*).
+- The members are asked once, by the identity question, and hold for every phrase of the group.
+- *We* means the speaker and someone else, so it is a question of its own. In the narration Dante and
+  Virgilio are offered as a candidate, not assumed.
+- The one who utters a quote is kept apart from those spoken for: in *Inferno* 5:88–107 Francesca speaks,
+  and *noi* is Francesca and Paolo.
+
+**Prompt and answer**
+
+- The prompt holds the verse, the syntax of the position, and the options, without examples or advice that
+  hint at an answer. A quote is shown **whole**, across scene boundaries, with three lines before and after:
+  the feminine *nata fui* (5:97) lies one scene after the start of its quote. In run 5 the speaker of that
+  quote stayed `(unattributed)`, either for that reason or because code discarded an answer naming the couple.
+- The answer is one letter and the number of the deciding line. No JSON.
+- Names absent from the verse are allowed only in the identity question (*Paolo* never occurs in canto 5).
+- The raw reply is logged.
+
+Questions run in verse order, except that the subject of an inquit comes before the quote it introduces.
+`interpretations/<canticle>/NN.jsonl` holds one record per question (question ID, coordinates, options,
+answer, deciding line, prompt digest). A run resumes at the first unanswered question, and a corpus change
+makes stale only the questions whose coordinates or options changed.
+
+**Later questions**, added once the first three work: the travellers' setting (scenes with a place
+candidate), similes and prophecies (predicates with a marker or a future tense), and presence where the
+rule of [3] cannot decide. Which noun phrases are figures no longer needs a question of its own: it follows
+from the groups and their identities, except for figures that no pronoun takes up, which is still open.
+
+### [3] Assembly
+
+- **Events**: every `skel` predicate with two or more bound figures among its arguments (relatives
+  through their antecedent, coordinations member by member) yields the pairs `(verb, role, figure)`.
+  Negation is kept as a flag rather than by dropping the event.
+- **Frame**: `reported` inside a quote, else `literal`; a later question turns single predicates into `simile` or
+  `prophecy`.
+- **Cast**: present when narrated, pointed at, or speaking or being addressed in the scene; mentioned
+  when only a quote refers to it. On *Inferno* 1 this agrees with 63 of 68 `cast` entries of run 4.
+
+### [4] Graph edges carry the verb
+
+The verb lemma and its syntactic role are the edge; one of the 31 v1 labels is an **optional
+annotation**. Labels come from a table `verb lemma (+ role pattern) → label`, drafted once for all
+100 cantos (1,313 lemmas have two or more candidate arguments) and reused by code. A verb the table
+marks as ambiguous stays unlabelled. The corpus `verb:*` classes are too coarse to serve as the table
+(*motion* covers `chases`, `guides`, and `meets`).
+
+For *Inferno* 1, 36 of the 43 relations the model found in run 4 have both parties among the
+arguments of their predicate. The other seven (such as *altrui* standing for Dante) show what an
+argument-only graph would lose, to be judged in X4.
+
+### Undecided until measured
+
+| # | Experiment | Compared | Measure |
+|---|---|---|---|
+| X1 | Reading as context for the questions | none / v1 reading / v1 reading reviewed against verse and links | correct answers |
+| X2 | Conversation | independent calls / one session | correct answers, thought tokens, time |
+| X3 | Link rules | rule / answer key | wrong links per rule |
+| X4 | Verb edges | verb edges with label table / 31 labels chosen per scene | edges lost or wrong against key and v1 |
+| X5 | Whole flow | new flow / first Stage A design ([`RESULTS.md`](interpretations/RESULTS.md): run 5; relations from run 4) | correct answers, tokens, time, digest conformance |
+
+X1 and X2 vary one thing at a time from the base case (independent calls, no reading). They run three times
+per condition on *Inferno* 1:82–99, 1:121–135, and 5:88–114, where the first design failed most. The best
+condition is then confirmed on the whole of cantos 1 and 5.
+
+**Answer key**: the 129 open slots of *Inferno* 1 and 5 and the speaker and addressee of every quote, in
+`ref/`, for scoring only and never read by a run. Each entry has the coordinate, the word, the right
+referent, other acceptable answers, the reason, and a confidence. Passages that commentators dispute, such
+as *'l tuo dottore* (5:123), accept more than one answer. The draft is written from the verse; the
+maintainer confirms doubtful and disputed entries and a random sample of those that agree with run 5, since
+its answers were known when the draft was made. v1 cannot serve as the key, since it holds errors of its own.
+
+Two scores are kept: each link by itself, and the figure reached after joining. A high first score with a
+low second one means that errors spread along the chains.
 
 ---
 
@@ -167,7 +361,12 @@ splits and 411 mid-quote splits in `dante_analyze/corpus_adapter.py`:
 
 ---
 
-## Stage A — coordinate-anchored interpretation (`interpretations/<canticle>/NN.jsonl`)
+## Stage A — first design (implemented; baseline for X5)
+
+> This section describes the code now in `dante_analyze/stage_a.py`: two scene-wide passes that ask for
+> all facets at once. The questions of [2] replace its passes, and [3] derives `cast`, `relations`, and
+> `frame`. Its canonical naming, `category` × `kind` table, slot classes, and quote handling stay valid.
+> Where it differs from [Target architecture](#target-architecture), the latter wins.
 
 ### JSONL file structure
 
@@ -354,7 +553,9 @@ with `StubGenerate`:
    - `nodes.jsonl`: fold eligible referents globally across all three canticles (`{id, type, members}`).
      Reconcile any cross-canto `kind` disagreement on non-entity `fold_key`s deterministically
      (majority vote with tie-break + stderr audit warning).
-   - `edges.jsonl`: emit directly from `interpretations/` `relations`. Recover `asserter` for
+   - `edges.jsonl`: emit from the assembled events: `verb`, role, and negation, with `predicate`
+     holding the label from the verb table when there is one. Settle with `dante-dravidian` what an
+     unlabelled edge puts in `predicate`. Recover `asserter` for
      `reported`/`prophecy`/`simile` edges via token-accurate `quotes.enclosing_quote(c, tuple(skel))`
      (fixing single-line quote/narration ambiguity). In `subj`/`obj` `{tag, name, node}`, `name`
      carries `subj_surface` (or canonical), `node` carries the resolved node ID, and `tag` carries
@@ -408,13 +609,13 @@ Comparing `corpus_hashes` and `scenes_hash` in `interpretations/<canticle>/NN.js
 | Current path | Fate in re-architecture | Notes for implementer |
 |---|---|---|
 | `01-scenes/` | **Keep as-is** | Authoritative 1,796-scene segmentation (`load_scenes`) |
-| `03-reading/` | **Migrate into `interpretations/` & retire at cutover** | Strip `**Tag Resolutions:**` bullets when seeding `reading` in `NN.jsonl` |
+| `03-reading/` | **Retire at cutover** (unless X1 favours it) | Not part of the main flow; input of experiment X1 |
 | `02-markup/` | **Retire at cutover** | Completely replaced by `dante_corpus` `case_slots`, `np`, `skel`, `entities` |
 | `04-tags/`, `05-registry/`, `06-speech/`, `07-relations/` | **Retire at cutover** | Replaced by `interpretations/` + deterministic `08-kg` exporter (promote `07-relations/measure.py` `CLOSED_VOCAB` into `dante_analyze/`) |
 | `09-location/`, `11-presence/`, `12-addressee/`, `13-cohort/` | **Retire at cutover** | Replaced by `interpretations/` facets + code derivations |
 | `10-topography/` | **Adapt** | Read `setting` from `interpretations/` and canto list from `01-scenes` / `dante_corpus`; keep positional walk & `.clusters.txt` cache |
 | `08-kg/`, `14-lock/` | **Keep output schema & checks; rewrite builders** | Pure-code exporters reading `interpretations/` + topography + `dante_corpus` |
-| `15-digest/` | **Adapt** | Remove `read_markup` / `number_scene` from `digest.py` (build Turn 1 from `dante_corpus` lines + `interpretations/` `reading`); optionally license `WORK` / `foreign.tsv` Latin incipits in `conformance.py`; keep 99.5% conformance gate |
+| `15-digest/` | **Adapt** | Remove `read_markup` / `number_scene` from `digest.py` (build the prompt from the lock and the verse with its bindings, without a reading); optionally license `WORK` / `foreign.tsv` Latin incipits in `conformance.py`; keep 99.5% conformance gate |
 | `ref/` | **Keep** | `ref/inferno-01.toml` evaluation and structural comparison anchor |
 | `dante_analyze/cli.py` | **Redesign freely (no CLI back-compat needed)** | No external CLI consumers exist; drop retired v1 subcommands (`reading`, `tags`, `registry`, `speech`, `relations`, `cohort`) and expose clean subcommands over the new architecture (`scenes`, `interpret`, `topography`, `kg`, `lock`, `digest`, `check`) |
 | `dante_analyze/corpus.py`, `checkpoint.py`, `prompts.py` | **Adapt / slim down** | Switch `available_cantos` off `MARKUP_DIR` to `SCENE_DIR` / `dc.cantos`; replace retired `## Scene` text-pass loaders with `load_interpretations` |
@@ -445,9 +646,14 @@ Comparing `corpus_hashes` and `scenes_hash` in `interpretations/<canticle>/NN.js
      and [`ref/inferno-01.toml`](ref/inferno-01.toml) (specifically verifying the mid-unit split at
      lines `37–43`, the three beasts in `cast`, cross-scene speech continuity at `67–75` / `76–78`,
      and expanded `refer` entries).
-3. **Step 2 — Scale Stage A to all 100 cantos**
-   - Generate `interpretations/<canticle>/NN.jsonl` across all three canticles with Turn 2a/2b
-     partial-accept retry, then resolve flagged residuals with `InterpretationSession` sparse patches.
+   - **Done** with the first Stage A design; runs 1–5 are its record and the baseline for X5.
+3. **Step 2 — Rebuild as frame, questions, and assembly**
+   - a. In `dante-corpus`: inflection of nominals and its checks, correction of the annotations it finds
+     wrong, then the link and candidate views. Candidates rely on gender and number, so this comes first.
+   - b. Answer key for *Inferno* 1 and 5; score X3 with it.
+   - c. The reference, speech, and identity questions, with switches for the reading and the session; X1, X2.
+   - d. The later questions, assembly, the verb table, and the `08-kg` / `14-lock` builders; X4, X5.
+   - e. Scale to all 100 cantos once X5 is at least as good as the baseline.
 4. **Step 3 — Full topography, KG, lock, and digest gate**
    - Adapt `10-topography` and `15-digest` off `02-markup` / `03-reading`, export `08-kg` and
      `14-lock` across all 100 cantos, and run `make -C 15-digest check` (must hold or beat 99.5%
