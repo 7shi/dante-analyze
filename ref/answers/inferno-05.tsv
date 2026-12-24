@@ -1,0 +1,212 @@
+kind	coord	word	answer	also	confidence	reason
+subject	1.2:subj	discesi	Dante		high	first person of the narration
+phrase	4.2	Minòs	Minosse		high	
+subject	6.6:subj	avvinghia	Minosse		high	the judge named at 4
+subject	7.1:subj	Dico	Dante		high	first person of the narration
+phrase	7.5	anima	anima mal nata		high	
+pronoun	8.1	li	Minosse		high	the judge named at 4
+phrase	9.3	conoscitor	Minosse		high	
+pronoun	10.8	essa	anima mal nata		high	the soul that confesses (7)
+subject	12.7:subj	messa	anima mal nata		high	the soul that confesses (7)
+pronoun	13.4	lui	Minosse		high	the judge named at 4
+pronoun	13.7	molte	anime davanti a Minosse		high	molte resumes the soul of 7 in the plural
+pronoun	14.4	ciascuna	anime davanti a Minosse		high	molte resumes the soul of 7 in the plural
+pronoun	16.2	tu	Dante		high	Minosse speaks to him (disse a me)
+phrase	17.2	Minòs	Minosse		high	
+pronoun	17.4	me	Dante		high	first person of the narration
+pronoun	17.6	mi	Dante		high	first person of the narration
+subject	17.7:subj	vide	Minosse		high	the judge named at 4
+subject	19.1:subj	guarda	Dante		high	Minosse speaks to him (disse a me)
+subject	19.3:subj	entri	Dante		high	Minosse speaks to him (disse a me)
+pronoun	19.6	cui	Virgilio	(question)	medium	indirect question: the guide he trusts (Serravalle: see if you have a good leader)
+pronoun	19.7	tu	Dante		high	Minosse speaks to him (disse a me)
+pronoun	20.2	t'	Dante		high	Minosse speaks to him (disse a me)
+phrase	21.3	duca	Virgilio		high	
+pronoun	21.6	lui	Minosse		high	the judge named at 4
+subject	21.9:subj	gride	Minosse		high	the judge named at 4
+pronoun	26.2:0	farmisi	Dante		high	first person of the narration
+subject	26.6:subj	venuto	Dante		high	first person of the narration
+pronoun	27.5	mi	Dante		high	first person of the narration
+pronoun	28.1	Io	Dante		high	first person of the narration
+phrase	29.5	mar	mare		high	
+subject	30.6:subj	combattuto	mare		high	the sea of the simile
+phrase	32.3	spirti	lussuriosi		high	
+pronoun	33.4	li	lussuriosi		high	li spirti carried by the storm (32)
+subject	34.2:subj	giungon	lussuriosi		high	li spirti carried by the storm (32)
+subject	36.1:subj	bestemmian	lussuriosi		high	li spirti carried by the storm (32)
+subject	37.1:subj	Intesi	Dante		high	first person of the narration
+phrase	38.4	peccator	lussuriosi		high	
+phrase	42.5	spiriti	lussuriosi		high	
+pronoun	43.9	li	lussuriosi		high	li spirti carried by the storm (32)
+pronoun	44.3	li	lussuriosi		high	li spirti carried by the storm (32)
+phrase	46.4	gru	gru		high	
+pronoun	47.5	sé	gru		high	the cranes of the simile
+pronoun	48.3	io	Dante		high	first person of the narration
+phrase	49.1	ombre	ombre in fila		high	
+pronoun	50.3	i'	Dante		high	first person of the narration
+phrase	50.5	Maestro	Virgilio		high	
+pronoun	50.6	chi	ombre in fila	lussuriosi	high	the people Dante points at, the shades of 49
+phrase	51.1	genti	ombre in fila		high	
+phrase	52.2	prima	Semiramide		high	
+pronoun	52.4	color	ombre in fila	lussuriosi	high	those about whom Dante asked
+pronoun	53.1	tu	Dante		high	Virgilio answers him
+pronoun	53.4	mi	Dante		high	first person of the narration
+pronoun	53.6	quelli	Virgilio		high	the master who names the shades
+phrase	54.2	imperadrice	Semiramide		high	
+subject	55.7:subj	rotta	Semiramide		high	la prima (52), named at 58
+subject	56.3:subj	fé	Semiramide		high	la prima (52), named at 58
+subject	57.8:subj	condotta	Semiramide		high	la prima (52), named at 58
+pronoun	58.1	Ell'	Semiramide		high	la prima (52), named at 58
+phrase	58.3	Semiramìs	Semiramide		high	
+subject	59.2:subj	succedette	Semiramide		high	la prima (52), named at 58
+subject	59.6:subj	fu	Semiramide		high	la prima (52), named at 58
+phrase	59.8	sposa	Semiramide		high	
+phrase	61.2	altra	Didone		high	
+pronoun	61.4	colei	Didone		high	broke faith with Sicheo's ashes; named at 85
+pronoun	61.6	s'	Didone		high	broke faith with Sicheo's ashes; named at 85
+phrase	63.3	Cleopatràs	Cleopatra		high	
+phrase	64.1	Elena	Elena		high	
+subject	64.2:subj	vedi	Dante		high	Virgilio answers him
+subject	65.5:subj	vedi	Dante		high	Virgilio answers him
+subject	67.1:subj	Vedi	Dante		high	Virgilio answers him
+phrase	67.5	più	più di mille ombre		high	
+phrase	68.1	ombre	più di mille ombre		high	
+pronoun	68.2:0	mostrommi	Dante		high	first person of the narration
+subject	68.2:subj	mostrommi	Virgilio		high	the master who names the shades
+pronoun	68.4:0	nominommi	Dante		high	first person of the narration
+subject	68.4:subj	nominommi	Virgilio		high	the master who names the shades
+pronoun	69.6:0	dipartille	più di mille ombre	ombre in fila	high	the shades just shown
+pronoun	70.3	io	Dante		high	first person of the narration
+phrase	70.7	dottore	Virgilio		high	
+pronoun	72.2	mi	Dante		high	first person of the narration
+subject	72.5:subj	fui	Dante		high	first person of the narration
+pronoun	73.1	I'	Dante		high	first person of the narration
+phrase	73.3	Poeta	Virgilio		high	
+subject	74.1:subj	parlerei	Dante		high	the speaker (I' cominciai)
+phrase	74.4	due	Francesca e Paolo		high	
+pronoun	76.2	elli	Virgilio		high	answers Poeta (73)
+pronoun	76.4	me	Dante		high	first person of the narration
+subject	76.5:subj	Vedrai	Dante		high	Virgilio speaks to him
+subject	76.7:subj	saranno	Francesca e Paolo		high	quei due (74), then called as anime affannate
+pronoun	77.4	noi	Dante e Virgilio	Dante	medium	the two travellers
+pronoun	77.6	tu	Dante		high	Virgilio speaks to him
+pronoun	77.8	li	Francesca e Paolo		high	quei due (74), then called as anime affannate
+pronoun	78.5	i	Francesca e Paolo		high	quei due (74), then called as anime affannate
+pronoun	78.8	ei	Francesca e Paolo		high	quei due (74), then called as anime affannate
+pronoun	79.7	noi	Dante e Virgilio	Dante	medium	the two travellers
+pronoun	79.8	li	Francesca e Paolo		high	quei due (74), then called as anime affannate
+subject	80.1:subj	mossi	Dante		high	first person of the narration
+phrase	80.5	anime	Francesca e Paolo		high	
+subject	81.1:subj	venite	Francesca e Paolo		high	quei due (74), then called as anime affannate
+pronoun	81.3	noi	Dante e Virgilio	Dante	medium	the two travellers
+pronoun	81.6	altri	Dio	chiunque	disputed	altri = a higher power (Carlyle, citing Inf. 26:141 and Purg. 1:133); anyone or anything (Serravalle, Musurus)
+pronoun	81.7:0	nol	(clause)		high	that they come and speak
+phrase	85.1	cotali	Francesca e Paolo		high	
+phrase	85.8	Dido	Didone		high	
+pronoun	86.2	noi	Dante e Virgilio	Dante	medium	the two travellers
+phrase	88.2	animal	Dante		high	
+pronoun	90.1	noi	Francesca e Paolo	lussuriosi	high	us: the pair called at 80, one speaking for both (Serravalle nos duo)
+phrase	91.5	re	Dio		high	
+pronoun	92.1	noi	Francesca e Paolo	lussuriosi	high	us: the pair called at 80, one speaking for both (Serravalle nos duo)
+pronoun	92.3	lui	Dio		high	il re de l'universo (91)
+pronoun	93.2	c'	(not a pronoun)		high	c' is che: poi che hai pietà
+subject	93.3:subj	hai	Dante		high	animal grazïoso (88)
+pronoun	94.8	vi	Dante e Virgilio	Dante	medium	plural address to the pair who called; other texts read ti (Carlyle, Oelsner)
+pronoun	95.1	noi	Francesca e Paolo	lussuriosi	high	us: the pair called at 80, one speaking for both (Serravalle nos duo)
+pronoun	95.6	voi	Dante e Virgilio	Dante	medium	plural address to the pair who called
+pronoun	96.7	ci	Francesca e Paolo	(place);Dante e Virgilio	disputed	for us who speak (Serravalle nos quietat, Oelsner [for us]); others read si tace, or ci = here
+subject	97.5:subj	nata	Francesca da Rimini		high	I of the speaker, feminine (nata)
+phrase	100.1	Amor	Amore		high	
+pronoun	101.2	costui	Paolo		high	the one beside her; Love took him
+pronoun	102.2	mi	Francesca da Rimini		high	I of the speaker, feminine (nata)
+pronoun	102.9	m'	Francesca da Rimini		high	I of the speaker, feminine (nata)
+phrase	103.1	Amor	Amore		high	
+pronoun	104.1	mi	Francesca da Rimini		high	I of the speaker, feminine (nata)
+pronoun	104.4	costui	Paolo		high	the one beside her; Love took him
+phrase	104.5	piacer	il piacere		high	
+subject	105.3:subj	vedi	Dante		high	as you see: the one she addresses
+pronoun	105.6	m'	Francesca da Rimini		high	I of the speaker, feminine (nata)
+subject	105.7:subj	abbandona	Amore	il piacere	disputed	Love, subject of prese (Serravalle, Musurus); the delight in him (Carlyle)
+phrase	106.1	Amor	Amore		high	
+pronoun	106.3	noi	Francesca e Paolo		high	the lovers who died together
+pronoun	107.3	chi	Gianciotto		high	the husband who killed them (Serravalle, Oelsner); not named in the poem
+pronoun	107.6	ci	Francesca e Paolo		high	the lovers who died together
+phrase	108.2	parole	le parole di Francesca		high	
+pronoun	108.4	lor	Francesca e Paolo		high	the lovers who died together
+pronoun	108.5	ci	Dante e Virgilio	Dante	medium	the words reached the two who listen
+pronoun	109.2	io	Dante		high	first person of the narration
+phrase	109.5	anime	Francesca e Paolo		high	
+subject	110.1:subj	china'	Dante		high	first person of the narration
+phrase	110.3	viso	il viso		high	
+pronoun	110.6	il	il viso		high	the face just mentioned
+subject	110.7:subj	tenni	Dante		high	first person of the narration
+phrase	111.4	poeta	Virgilio		high	
+pronoun	111.5	mi	Dante		high	first person of the narration
+subject	111.8:subj	pense	Dante		high	Virgilio asks him
+subject	112.2:subj	rispuosi	Dante		high	first person of the narration
+subject	112.3:subj	cominciai	Dante		high	first person of the narration
+pronoun	114.2	costoro	Francesca e Paolo		high	the two whom love led to death
+subject	115.3:subj	rivolsi	Dante		high	first person of the narration
+pronoun	115.5	loro	Francesca e Paolo		high	the two whom love led to death
+pronoun	115.8	io	Dante		high	first person of the narration
+subject	116.2:subj	cominciai	Dante		high	first person of the narration
+phrase	116.3	Francesca	Francesca da Rimini		high	
+pronoun	117.3	mi	Dante		high	the speaker (e cominciai, 116)
+pronoun	118.2:0	dimmi	Dante		high	the speaker (e cominciai, 116)
+subject	118.2:subj	dimmi	Francesca da Rimini		high	called by name at 116, she answers
+subject	120.2:subj	conosceste	Francesca e Paolo		high	the two whom love led to death
+pronoun	121.2	quella	Francesca da Rimini		high	called by name at 116, she answers
+pronoun	121.4	me	Dante		high	first person of the narration
+phrase	123.8	dottore	Virgilio	Boezio	disputed	Virgilio (Serravalle, Carlyle, Oelsner); some think of Boethius, whose words these are
+pronoun	125.4	tu	Dante		high	she speaks to the one who asked
+subject	126.1:subj	dirò	Francesca da Rimini		high	called by name at 116, she answers
+pronoun	126.3	colui	chi piange e dice	Francesca da Rimini	medium	figure of the comparison
+pronoun	127.1	Noi	Francesca e Paolo		high	the two who read together
+phrase	128.2	Lancialotto	Lancillotto		high	
+pronoun	128.5	lo	Lancillotto		high	Love bound him (128)
+pronoun	130.6	ci	Francesca e Paolo		high	the two who read together
+pronoun	131.4:0	scolorocci	Francesca e Paolo		high	the two who read together
+pronoun	132.8	ci	Francesca e Paolo		high	the two who read together
+subject	133.2:subj	leggemmo	Francesca e Paolo		high	the two who read together
+phrase	134.5	amante	Lancillotto		high	
+pronoun	135.1	questi	Paolo		high	the one never divided from her, who kissed her
+pronoun	135.5	me	Francesca da Rimini		high	I of the speaker
+pronoun	136.3	mi	Francesca da Rimini		high	I of the speaker
+phrase	137.4	libro	il libro		high	
+pronoun	137.6	chi	autore del libro		high	who wrote it
+pronoun	137.7	lo	il libro		high	the book (137)
+subject	138.6:subj	leggemmo	Francesca e Paolo		high	the two who read together
+phrase	139.5	spirto	Francesca da Rimini		high	the one who spoke (Serravalle scilicet Francisce)
+pronoun	139.6	questo	le parole di Francesca		high	this = what was just said
+pronoun	140.2	altro	Paolo		high	l'altro beside l'uno spirto, who spoke (Serravalle scilicet Paulus)
+pronoun	141.1	io	Dante		high	first person of the narration
+pronoun	141.6	io	Dante		high	first person of the narration
+subject	142.2:subj	caddi	Dante		high	first person of the narration
+speaker	5:16		Minosse		high	disse Minòs a me
+addressee	5:16		Dante		high	disse Minòs a me
+speaker	5:19		Minosse		high	resumes 16
+addressee	5:19		Dante		high	resumes 16
+speaker	5:21		Virgilio		high	E 'l duca mio a lui
+addressee	5:21		Minosse		high	E 'l duca mio a lui
+speaker	5:50		Dante		high	i' dissi: Maestro
+addressee	5:50		Virgilio		high	i' dissi: Maestro
+speaker	5:52		Virgilio		high	mi disse quelli
+addressee	5:52		Dante		high	mi disse quelli
+speaker	5:54		Virgilio		high	resumes 52
+addressee	5:54		Dante		high	resumes 52
+speaker	5:73		Dante		high	I' cominciai: Poeta
+addressee	5:73		Virgilio		high	I' cominciai: Poeta
+speaker	5:76		Virgilio		high	Ed elli a me
+addressee	5:76		Dante		high	Ed elli a me
+speaker	5:80		Dante		high	mossi la voce: O anime
+addressee	5:80		Francesca e Paolo		high	mossi la voce: O anime
+speaker	5:88		Francesca da Rimini	Francesca e Paolo	medium	no inquit; the speaker is feminine (97) and named at 116, but 108 says da lor
+addressee	5:88		Dante	Dante e Virgilio	medium	animal is singular, voi plural
+speaker	5:111		Virgilio		high	'l poeta mi disse
+addressee	5:111		Dante		high	'l poeta mi disse
+speaker	5:112		Dante		medium	answers Virgilio, half to himself
+addressee	5:112		Virgilio	Dante	medium	answers Virgilio, half to himself (Serravalle: heu michi)
+speaker	5:116		Dante		high	called by name
+addressee	5:116		Francesca da Rimini		high	called by name
+speaker	5:121		Francesca da Rimini		high	E quella a me
+addressee	5:121		Dante		high	E quella a me
