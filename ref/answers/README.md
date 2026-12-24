@@ -43,5 +43,5 @@ uv run python -m unittest tests.test_answer_key
 ```
 
 **X3 (2026-12-25)**: of the links with both ends in the key, 38 are right and none is wrong:
-28 shared subjects, 8 predicate nouns, 1 apposition, 1 reflexive. The 63 relatives are not
+28 shared subjects, 8 predicate nouns, 1 apposition, 1 reflexive. The 64 relatives are not
 scored, since the key relies on them. Another 15 links have an end outside the key.
