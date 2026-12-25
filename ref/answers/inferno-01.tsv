@@ -17,7 +17,7 @@ pronoun	15.2	m'	Dante		high	first person of the narration
 subject	16.1:subj	guardai	Dante		high	first person of the narration
 subject	16.5:subj	vidi	Dante		high	first person of the narration
 phrase	17.6	pianeta	sole		high	
-pronoun	18.4	altrui	gli uomini		high	altrui = people in general, guided by the sun
+pronoun	18.4	altrui	gli uomini	(anyone)	high	altrui = people in general, guided by the sun
 pronoun	20.6	m'	Dante		high	first person of the narration
 pronoun	21.4	i'	Dante		high	first person of the narration
 pronoun	22.3	quei	il naufrago		high	figure of the simile, not in the scene
@@ -151,7 +151,7 @@ pronoun	125.2	i'	Virgilio		high	the speaker, who offers to guide
 pronoun	126.8	me	Virgilio		high	the speaker, who offers to guide
 subject	127.4:subj	impera	Dio		high	quello imperador (124)
 subject	127.7:subj	regge	Dio		high	quello imperador (124)
-pronoun	129.3	colui	l'eletto	(anyone)	high	whoever God chooses; no one in particular
+pronoun	129.3	colui	l'eletto		high	whoever God chooses; no one in particular
 subject	129.6:subj	elegge	Dio		high	quello imperador (124)
 pronoun	130.2	io	Dante		high	first person of the narration
 pronoun	130.4	lui	Virgilio		high	Poeta (130), the guide

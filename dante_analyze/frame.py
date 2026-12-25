@@ -74,6 +74,8 @@ class Frame:
             if isinstance(x, CaseSlotItem) and not m.part and x.person not in ("1", "2")
             and (x.lemma == "chi" or x.lemma not in _PERSONAL_LEMMAS and m.pos in heads)}
 
+        self.similes = {m for m in self.openers if self._in_simile(m.pos)}
+
         self.name(NARRATOR, "Dante")
         for pos, entity in adapter.entity_head_ref.items():
             mention = dc.Mention(*pos)
@@ -91,6 +93,16 @@ class Frame:
                 self.join(m, f"{x.quote_party}:{x.enclosing_quote_id}", "party of the quote")
         self._join_quotes()
 
+    def _in_simile(self, pos: tuple[int, int]) -> bool:
+        """*come colui che*, *qual è quei che*: someone a figure is compared with."""
+        dep, morph = self.adapter.dep_idx, self.adapter.morph_idx
+        if any(k.deprel == "case" and morph[k.line, k.token].lemma in ("come", "quasi")
+               for k in self.adapter.kids_idx.get(pos, ())):
+            return True
+        head = dep[pos].head_line, dep[pos].head_token
+        return (dep[pos].deprel == "nsubj" and head in morph and morph[head].lemma == "quale"
+                and dep[head].deprel != "ccomp")        # *Pensa qual fu colui che*: a question
+
     # --- Groups ----------------------------------------------------------------------
 
     def root(self, node: Node) -> Node:
@@ -104,13 +116,16 @@ class Frame:
         self._parent.setdefault(root, root)
         return root
 
-    def name(self, node: Node, name: str) -> bool:
-        """Name a group. Groups of one name are one group."""
+    def name(self, node: Node, name: str, *, merge: bool = True) -> bool:
+        """Name a group. Groups of one name are one group, unless the name only describes
+        (*i peccatori carnali* are all the lustful, or those in one flock)."""
         root = self.add(node)
         if self.names.get(root, name) != name:
             self.conflicts.append(Conflict(self.names[root], name, "name"))
             return False
         self.names[root] = name
+        if not merge:
+            return True
         twin = next((r for r, n in self.names.items() if n == name and r != root), None)
         return twin is None or self.join(twin, root, "same name")
 
@@ -139,6 +154,9 @@ class Frame:
         for node in self._parent:
             found[self.root(node)].append(node)
         return found
+
+    def nodes(self) -> list[Node]:
+        return list(self._parent)
 
     def members(self, node: Node) -> list[Node]:
         root = self.root(node)

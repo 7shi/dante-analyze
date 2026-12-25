@@ -177,7 +177,7 @@ pronoun	137.6	chi	autore del libro		high	who wrote it
 pronoun	137.7	lo	il libro		high	the book (137)
 subject	138.6:subj	leggemmo	Francesca e Paolo		high	the two who read together
 phrase	139.5	spirto	Francesca da Rimini		high	the one who spoke (Serravalle scilicet Francisce)
-pronoun	139.6	questo	le parole di Francesca		high	this = what was just said
+pronoun	139.6	questo	le parole di Francesca	(clause)	high	this = what was just said
 pronoun	140.2	altro	Paolo		high	l'altro beside l'uno spirto, who spoke (Serravalle scilicet Paulus)
 pronoun	141.1	io	Dante		high	first person of the narration
 pronoun	141.6	io	Dante		high	first person of the narration

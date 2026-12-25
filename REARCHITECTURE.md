@@ -247,7 +247,7 @@ a group is asked once, at the end. Work starts with these three questions:
 |---|---|---|
 | **Reference**: which of these phrases does this pronoun or implicit subject refer to? | open group of links | candidate phrases, one per group |
 | **Speech**: who utters this quote? To whom? (two questions) | quote whose inquit does not settle it | groups on stage or called upon; all members, or one of them |
-| **Identity**: who is this group of phrases? | group | none; one or more names, "anyone", or "unknown" |
+| **Identity**: who is this group of phrases? | group | none; one or more names, or "unknown" |
 
 **Options**
 
@@ -260,12 +260,14 @@ a group is asked once, at the end. Work starts with these three questions:
   (or 18 lines of narration), the figures of the canto, and those that later verses brought in. The options
   turned down before are offered again among the new ones, since a refusal can be a mistake (*noi*, 5:106);
   with nothing new, the question is not repeated. If that fails too, it stays a figure of its own.
-- "Anyone: no one in particular" stands for a generic pronoun (*altrui*, 1:95), which needs no identity. The
-  identity question accepts "anyone" too, for *colui cu' ivi elegge* (1:129).
+- "Anyone: no one in particular" stands for a generic pronoun (*altrui*, 1:95), which needs no identity.
+  Nor does someone a figure is compared with (*come colui che piange e dice*, 5:126), which syntax shows.
 - Names that differ only in order or length (*Paolo e Francesca*, *Francesca da Rimini e Paolo Malatesta*)
   are one group. A single name is matched this way only with a person the corpus names in the canto.
+  A description never makes two groups one: *i peccatori carnali* may be all of them or one flock.
 - A quote with a singular *io* has one speaker, so only "one of" a group is offered. That speaker is shown
-  as "the speaker of lines 88–107, one of ...", and the group itself is always an option for *we*.
+  as "the speaker of lines 88–107, one of ...", and the group itself is always an option for *we*, also in
+  later quotes, whose speaker may not be known yet to be the same (*noi*, 5:127).
 - A pronoun with its own relative clause (*color che...*, *chi...*) may introduce a figure, so it opens a
   group of its own; the identity question can still equate it with a known figure.
 
@@ -707,7 +709,10 @@ Comparing `corpus_hashes` in `interpretations/<canticle>/NN.jsonl` against
      and both conditions run again: of 282 figures over three runs, each had 279 right and the same 3 wrong
      (*colui*, 1:129). `base` found Paolo, Francesca, and Gianciotto without being told; the reading made
      the run a fifth shorter (78 against 95 minutes) but has to be written and reviewed first. The options were
-     corrected on these same verses, so the whole of cantos 1 and 5 is still to confirm the result.
+     corrected on these same verses, so the whole of cantos 1 and 5 was then asked once: 301 of 318 figures
+     right. Nine of the 17 wrong came from joining groups by a shared description, and four from naming the
+     *colui che* of a simile; both are now left to code. The same answers then give 316, two of them because
+     the key was too narrow (1:18, 5:139).
      Code: `dante_analyze/frame.py`, `questions.py`, `scoring.py`, and
      [`interpretations/ask.py`](interpretations/README.md#questions-step-2c). With the answers of the key, cantos 1
      and 5 take about 55 and 95 questions. Until the first design is retired, answers go to a folder of their own.

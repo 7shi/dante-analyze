@@ -33,7 +33,6 @@ SCHEMA = "answers-v1"
 CONTEXT, MARGIN = 9, 3
 NONE, CLAUSE, ANYONE = "(none)", "(clause)", "(anyone)"
 UNKNOWN_NAMES = frozenset({"unknown", "sconosciuto", "sconosciuta", "ignoto", "ignota"})
-ANYONE_NAMES = frozenset({"anyone", "no one in particular"})
 
 _FIXED_OPTIONS = {
     NONE: "the answer is not in this list",
@@ -105,6 +104,9 @@ def letter(index: int) -> str:
 
 def _node(text: str) -> Node:
     return parse_mention(text) if text[0].isdigit() else text
+
+
+_ARTICLE = re.compile(r"^(?:(?:il|lo|la|i|gli|le)\s+|l['’]\s*)", re.I)
 
 
 def _name_parts(name: str) -> list[str]:
@@ -222,11 +224,13 @@ class Questions:
         self._replies[question.id] = reply
         frame = self.frame
         if question.kind == "Identity":
-            if reply.choice == ANYONE:
-                self.anyone.add(question.node)
-            elif fold_key(reply.choice) not in UNKNOWN_NAMES:
+            if fold_key(reply.choice) in UNKNOWN_NAMES:
+                pass
+            elif self._is_proper(reply.choice):
                 persons = (m.canonical for m in self.adapter.entities if m.category == "PERSON")
                 frame.name(question.node, same_name(reply.choice, frame.names.values(), persons))
+            else:
+                frame.name(question.node, reply.choice, merge=False)
         elif reply.choice == CLAUSE:
             self.clauses.add(question.node)
             frame.decide(question.node)
@@ -235,6 +239,18 @@ class Questions:
             frame.decide(question.node)
         elif reply.choice != NONE:
             frame.join(question.node, _node(reply.choice), question.id)
+
+    def _is_proper(self, name: str) -> bool:
+        """Whether a name stands for one figure and not for a kind: every part is a figure of the
+        corpus other than a group, or is written with capitals."""
+        groups = {fold_key(m.canonical) for m in self.adapter.entities if m.category == "GROUP"}
+        single = {fold_key(m.canonical) for m in self.adapter.entities} - groups
+        for part in _name_parts(name):
+            words = _ARTICLE.sub("", part).split()
+            if fold_key(part) in groups or fold_key(part) not in single and not (
+                    words and words[0][:1].isupper() and words[-1][:1].isupper()):
+                return False
+        return True
 
     # --- Options ---------------------------------------------------------------------
 
@@ -360,12 +376,21 @@ class Questions:
                                     tuple(str(m) for m in frame.mentions(node))))
         if qid:     # those one of whom speaks or is spoken to, however far back they were named
             role, words = ("speaker", "the speaker") if person == "1" else ("addressee", "the one spoken to")
-            for n in frame.members(f"{role}:{qid}"):
-                if isinstance(n, str) and n.startswith("one:"):
-                    o = self._option(parse_mention(n[4:]), near)[1]
-                    if o.node not in {x.node for x in found}:
-                        found.append(Option(o.node, f"{o.text}, of whom {words} is one", o.members))
+            own = frame.root(f"{role}:{qid}")
+            ones = [n for n in frame.nodes() if isinstance(n, str) and n.startswith("one:")]
+            for n in sorted(ones, key=lambda n: (frame.root(n) != own, parse_mention(n[4:]))):
+                o = self._option(parse_mention(n[4:]), near)[1]
+                who = words if frame.root(n) == own else self._speaker_of(n)
+                if who and o.node not in {x.node for x in found}:
+                    found.append(Option(o.node, f"{o.text}, of whom {who} is one", o.members))
         return found
+
+    def _speaker_of(self, node: Node) -> str:
+        """The party of an earlier quote, who may be the one of this quote under another name."""
+        spans = sorted((self.contexts[n.partition(":")[2]].span.start_line,
+                        self.contexts[n.partition(":")[2]].span.end_line)
+                       for n in self.frame.members(node) if isinstance(n, str) and n.startswith("speaker:"))
+        return "the speaker of lines {}–{}".format(*spans[-1]) if spans else ""
 
     @staticmethod
     def _features(item: CaseSlotItem | ProDropItem) -> tuple[str, str, str]:
@@ -462,7 +487,8 @@ class Questions:
             fixed = [n for n in frame.members(node) if isinstance(n, str)
                      and (n in (NARRATOR, TRAVELLERS) or n.startswith(("both:", "with:")))]
             if (root in wanted or root in frame.names or fixed or not frame.is_settled(root)
-                    or set(mentions) & (self.clauses | self.anyone | frame.impersonal)):
+                    or set(mentions) & (self.clauses | self.anyone | frame.impersonal)
+                    or set(mentions) & frame.similes and not any(map(frame.is_noun, mentions))):
                 continue
             own = [m for m in mentions if m in frame.slots or m in frame.phrases]
             wanted[root] = own[0] if own else node
@@ -567,8 +593,7 @@ def parse_reply(text: str, question: Question) -> tuple[Reply | None, str]:
     if not question.lines[0] <= line <= question.lines[1]:
         return None, f"Line {line} is not among the verses {question.lines[0]}–{question.lines[1]}."
     if question.kind == "Identity":
-        name = answers[-1].strip()
-        return Reply(ANYONE if fold_key(name) in ANYONE_NAMES else name, line), ""
+        return Reply(answers[-1].strip(), line), ""
     found = re.match(r"([A-Za-z]{1,2})(?![A-Za-zÀ-ÿ])", answers[-1])
     letters = {letter(i): o.node for i, o in enumerate(question.options)}
     if not found or found[1].upper() not in letters:

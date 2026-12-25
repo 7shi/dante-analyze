@@ -172,18 +172,35 @@ class QuestionTest(unittest.TestCase):
         two = ["Guido Cavalcanti", "Guido Guinizzelli"]
         self.assertEqual("Guido", same_name("Guido", two, two))
 
-    def test_identity_can_be_anyone(self) -> None:
+    def test_a_description_does_not_join_groups(self) -> None:
         questions = Questions(adapter(1), lines=(121, 135))
         for q in questions.ask():
-            reply = key_reply(q, self.scorers[1])
-            if q.id == "who:129.3":
-                reply, _ = parse_reply("Answer: anyone\nLine: 129", q)
-                self.assertEqual(ANYONE, reply.choice)
+            reply = Reply("i beati", 129) if q.id == "who:129.3" else key_reply(q, self.scorers[1])
             questions.answer(q, reply)
-        M, scorer = dc.Mention(129, 3), self.scorers[1]
-        self.assertNotIn(questions.frame.root(M), questions.frame.names)
-        self.assertEqual("right", scorer.figure(questions.frame, M, scorer.key.mentions["129.3"],
-                                                questions.clauses, questions.anyone))
+        frame, M = questions.frame, dc.Mention
+        self.assertEqual("i beati", frame.names[frame.root(M(129, 3))])
+        self.assertNotEqual(frame.root(M(120, 7)), frame.root(M(129, 3)))       # le beate genti
+        for name in ("Virgilio", "la lupa", "Francesca da Rimini e Paolo Malatesta"):
+            self.assertTrue(questions._is_proper(name), name)
+        for name in ("i beati", "Beati", "I peccatori carnali", "l'eletto", "Virgilio e le anime"):
+            self.assertFalse(questions._is_proper(name), name)
+
+    def test_a_simile_is_not_named(self) -> None:
+        for number, found in ((1, {"22.3", "55.4"}), (5, {"126.3"})):
+            questions, asked = self.run_with_key(number)
+            self.assertEqual(found, {str(m) for m in questions.frame.similes})
+            self.assertFalse({f"who:{m}" for m in found} & set(asked))
+
+    def test_an_indirect_question_is_no_simile(self) -> None:
+        paradiso = CantoAdapter("paradiso", 11, load_scenes("paradiso", 11)[1])
+        self.assertNotIn(dc.Mention(118, 5), Frame(paradiso).similes)       # qual fu colui: Domenico
+
+    def test_we_of_a_later_quote(self) -> None:
+        """5:127: Francesca's name is not yet joined to the speaker of 88-107."""
+        _, asked = self.run_with_key(5, (88, 138))
+        self.assertIn("«anime affannate» (80), of whom the speaker of lines 88–107 is one",
+                      [o.text for o in asked["ref:127.1"].options])
+        self.assertNotIn("ref:127.1:wide", asked)
 
     def test_anyone(self) -> None:
         questions, asked = self.run_with_key(1, (93, 99))

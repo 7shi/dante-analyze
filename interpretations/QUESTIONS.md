@@ -83,6 +83,6 @@ Question: who or what is meant by the following words, which all refer to the sa
 
 {target}
 
-Reply in this form. Give the usual Italian name, whether or not the canto names it. For more than one person, join the names with " e ". For a crowd or a figure without a name, give a short Italian description. For a thing or a part of a body, name the thing itself and not its owner. If the words mean whoever fits them and no one in particular, write "anyone". If it cannot be known, write "unknown". The line is the one that decides it:
+Reply in this form. Give the usual Italian name, whether or not the canto names it. For more than one person, join the names with " e ". For a crowd or a figure without a name, give a short Italian description. For a thing or a part of a body, name the thing itself and not its owner. If it cannot be known, write "unknown". The line is the one that decides it:
 Answer: <name>
 Line: <number>
