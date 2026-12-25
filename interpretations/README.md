@@ -113,6 +113,13 @@ uv run python interpretations/assemble.py inferno -c 5 --answers tmp/try --doubt
 [`assembly.py`](../dante_analyze/assembly.py) reads figures, events, speech and presence off the corpus and the
 stored answers. No model is called, and nothing it makes is a source.
 
+Two tables, drafted once for all 100 cantos and edited by hand, serve the assembly:
+
+- `tables/nouns.tsv`: nouns for a `person` or a `creature`, and those for `either` a figure or a thing (*anima*,
+  *luce*, *fiamma*). A noun that is not listed is a thing, and takes no part in events or presence.
+- `tables/verbs.tsv`: the relation label of a verb for its object (`obj`), indirect object (`to`), or companion
+  (`con`). A verb that has more than one meaning (*prendere*, *fare*) is not listed, and its relation has no label.
+
 The answers need to be about 95% right, not perfect: they are checked against the commentaries in
 `../dante-la-el/texts/` and corrected in `corrections/<canticle>/NN.tsv`, which wins over the answers and outlives
 a rerun. Answers themselves are never edited.

@@ -41,8 +41,10 @@ def print_all(a: Assembly) -> None:
     for e in a.events:
         args = "; ".join(f"{r} {' + '.join(f.id for f in found)}" for r, found in e.args)
         flags = "".join(f" [{x}]" for x in ("not" if e.negated else "", e.voice if e.voice == "passive" else "",
+                                            e.mood if e.mood == "imperative" else "",
                                             f"in {e.quote_id}" if e.quote_id else "") if x)
-        print(f"  {e.at[0]}  {e.lemma}: {args}{flags}")
+        labels = ", ".join(f"{x.subj.id} {x.label} {x.obj.id}" for x in e.relations() if x.label)
+        print(f"  {e.at[0]}  {e.lemma}: {args}{flags}" + (f"  => {labels}" if labels else ""))
     print("Presence")
     for p in a.presence:
         print(f"  {p.figure.id}: shown {spans(p.shown) or '-'}; mentioned {spans(p.mentioned) or '-'}")

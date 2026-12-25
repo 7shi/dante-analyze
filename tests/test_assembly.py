@@ -9,7 +9,8 @@ from pathlib import Path
 import dante_corpus as dc
 
 from dante_analyze.answer_key import AnswerKey
-from dante_analyze.assembly import Assembly, Correction, guide, load_corrections
+from dante_analyze.assembly import Assembly, Correction, guide, load_corrections, noun_kinds, verb_labels
+from dante_analyze.interpretation import CLOSED_VOCAB
 from dante_analyze.questions import Questions, Reply, record
 from dante_analyze.scoring import Scorer
 
@@ -59,6 +60,30 @@ class AssemblyTest(unittest.TestCase):
         stays = next(e for e in self.done[5].events if e.at[0] == 105)
         self.assertTrue(stays.negated)
         self.assertEqual("5:88", stays.quote_id)
+
+    def test_relations(self) -> None:
+        def found(number: int, line: int) -> set:
+            return {(x.subj.name, x.label, x.obj.name) for e in self.done[number].events if e.at[0] == line
+                    for x in e.relations()}
+        self.assertIn(("Paolo", "touches", "Francesca da Rimini"), found(5, 136))
+        self.assertIn(("Virgilio", "guides", "Dante"), found(1, 133))
+        self.assertIn(("Francesca e Paolo", "gives", "Dante e Virgilio"), found(5, 108))   # passive, da lor
+        self.assertIn(("Amore", None, "Paolo"), found(5, 101))              # prendere has many meanings
+        plea = next(e for e in self.done[1].events if e.at[0] == 89 and e.lemma == "aiutare")
+        self.assertEqual("imperative", plea.mood)
+
+    def test_kinds(self) -> None:
+        kinds = {f.name: f.kind for n in (1, 5) for f in self.done[n].figures}
+        self.assertEqual(("creature", "thing", "place", "person"),
+                         (kinds["Lupa"], kinds["il viso"], kinds["Ravenna"], kinds["Paolo"]))
+        five = {p.figure.name for p in self.done[5].presence}
+        self.assertFalse({"il viso", "mare", "Ravenna"} & five)
+        self.assertIn("32.2", {d.coord for d in self.done[1].doubts() if "Lonza" in d.reason})
+
+    def test_tables(self) -> None:
+        self.assertLessEqual(set(verb_labels().values()), set(CLOSED_VOCAB))
+        self.assertLessEqual({role for _, role in verb_labels()}, {"obj", "to", "con"})
+        self.assertEqual({"person", "creature", "either"}, set(noun_kinds().values()))
 
     def test_speech(self) -> None:
         found = {s.quote_id: s for s in self.done[5].speeches}

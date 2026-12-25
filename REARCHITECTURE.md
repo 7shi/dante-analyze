@@ -725,8 +725,9 @@ Comparing `corpus_hashes` in `interpretations/<canticle>/NN.jsonl` against
      and 5 take about 55 and 95 questions. Until the first design is retired, answers go to a folder of their own.
    - d. Try one canto not seen so far (*Inferno* 13) and check it against the commentaries, without a key.
      Corrections and assembly: **implemented** in `dante_analyze/assembly.py`
-     ([`interpretations/assemble.py`](interpretations/README.md#assembly-and-corrections)). A noun table that
-     tells persons from things, as the verb table does for relations. The later questions, the verb table, and the `08-kg` / `14-lock` builders; X4, X5.
+     ([`interpretations/assemble.py`](interpretations/README.md#assembly-and-corrections)). The noun table,
+     which tells persons and creatures from things, and the verb table are **drafted** in `interpretations/tables/`.
+     Still to do: X4, the later questions, the `08-kg` / `14-lock` builders, X5.
    - e. Scenes derived from the graph, and the lock cut by them; X6.
    - f. Scale to all 100 cantos once X5 is at least as good as the baseline.
 4. **Step 3 — Full topography, KG, lock, and digest gate**

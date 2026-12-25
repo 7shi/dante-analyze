@@ -9,6 +9,7 @@ from __future__ import annotations
 import csv
 from collections import defaultdict
 from dataclasses import dataclass, field
+from functools import cache
 from pathlib import Path
 from typing import Iterable
 
@@ -23,9 +24,28 @@ from .questions import (
 )
 
 CORRECTIONS_DIR = INTERPRETATIONS_DIR / "corrections"
+TABLES_DIR = INTERPRETATIONS_DIR / "tables"
 _FIELDS = ("kind", "coord", "word", "answer", "source", "note")
 _GOD = "Dio"                                       # narration that names God does not show God
-_PERSONS = frozenset({"PERSON", "DEITY", "CREATURE", "GROUP"})
+_KINDS = {"PERSON": "person", "DEITY": "person", "GROUP": "person", "CREATURE": "creature", "PLACE": "place"}
+_TARGETS = {"obj": "obj", "iobj": "to", "obl:a": "to", "obl:con": "con"}      # roles of the verb table
+
+
+@cache
+def noun_kinds() -> dict[str, str]:
+    """Noun lemma -> person | creature | either. A noun that is not listed is a thing."""
+    return {row["lemma"]: row["kind"] for row in _table("nouns")}
+
+
+@cache
+def verb_labels() -> dict[tuple[str, str], str]:
+    """(verb lemma, obj | to | con) -> one of the 31 relation labels, for verbs that have one meaning."""
+    return {(row["lemma"], row["role"]): row["label"] for row in _table("verbs")}
+
+
+def _table(name: str) -> list[dict[str, str]]:
+    with (TABLES_DIR / f"{name}.tsv").open(encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE))
 
 
 def guide(canticle: str, canto: int) -> str:
@@ -73,7 +93,7 @@ class Figure:
     id: str                                         # its name, or `name@line` for a description
     name: str
     line: int                                       # where it first occurs
-    kind: str                                       # person | place | "" (nothing tells yet)
+    kind: str                                       # person | creature | place | thing | "" (either)
     nodes: list[Node] = field(default_factory=list)
     parts: list["Figure"] = field(default_factory=list)     # who a pair or group is known to hold
 
@@ -90,11 +110,33 @@ class Event:
     args: tuple[tuple[str, tuple[Figure, ...]], ...]        # (role, figures; several if coordinated)
     negated: bool
     voice: str
+    mood: str                                       # an imperative asks for it and does not tell it
     quote_id: str | None
 
     @property
     def figures(self) -> set[Figure]:
         return {f for _, found in self.args for f in found}
+
+    def relations(self) -> list["Relation"]:
+        """Who does it, and to whom, for each pair. In the passive the subject undergoes it."""
+        passive = self.voice == "passive"
+        does, others = [], []
+        for role, found in self.args:
+            if role == ("obl:da" if passive else "subj"):
+                does += found
+            elif role != "attr":
+                others += [("obj" if passive and role == "subj" else role, f) for f in found]
+        return [Relation(a, verb_labels().get((self.lemma, _TARGETS.get(role, role))), role, b, self)
+                for a in does for role, b in others if a is not b]
+
+
+@dataclass(frozen=True)
+class Relation:
+    subj: Figure
+    label: str | None                               # None: the verb table has none for this verb and role
+    role: str
+    obj: Figure
+    event: Event
 
 
 @dataclass(frozen=True)
@@ -275,14 +317,18 @@ class Assembly:
 
     def _kind(self, f: Figure) -> str:
         category = self._categories.get(f.name)
-        if category in _PERSONS:
-            return "person"
         if category is not None:
-            return "place" if category == "PLACE" else ""
+            return _KINDS.get(category, "thing")
         slots = (self.frame.slots.get(n) for n in f.nodes if isinstance(n, dc.Mention))
         if any(isinstance(n, str) for n in f.nodes) or any(x is not None and x.quote_party for x in slots):
             return "person"                         # it speaks, is spoken to, or holds someone who does
-        return "person" if self.questions.is_proper(f.name) else ""
+        if self.questions.is_proper(f.name):
+            return "person"
+        nouns = [self.adapter.morph_idx[m.pos] for m in f.mentions if self.frame.is_noun(m)]
+        kinds = {noun_kinds().get(r.lemma) or noun_kinds().get(r.lemma.split("+")[0])
+                 or ("thing" if "noun" in r.pos else "either") for r in nouns}
+        found = next((k for k in ("person", "creature", "either", "thing") if k in kinds), "either")
+        return "" if found == "either" else found
 
     def figure(self, node: Node) -> Figure | None:
         """The figure of a position; None for a clause, anyone, or a position of no group."""
@@ -305,8 +351,8 @@ class Assembly:
         return [dc.Mention(*pos), *(dc.Mention(t.line, t.token) for t in arg.conjuncts)]
 
     def is_actor(self, f: Figure) -> bool:
-        """A person, or something nothing classifies yet but a pronoun or a subject takes up."""
-        return f.kind == "person" or not f.kind and any(n in self.frame.slots for n in f.nodes)
+        """A person or creature, or what may be one and is taken up by a pronoun or a subject."""
+        return f.kind in ("person", "creature") or not f.kind and any(n in self.frame.slots for n in f.nodes)
 
     def _build_events(self) -> list[Event]:
         """Predicates that hold two figures or more."""
@@ -318,7 +364,7 @@ class Assembly:
                 if found:
                     args.append((arg.role, tuple(dict.fromkeys(found))))
             event = Event(item.coord, item.word, item.lemma, tuple(args), item.negated, item.voice,
-                          item.enclosing_quote_id)
+                          item.mood, item.enclosing_quote_id)
             if len(event.figures) > 1:
                 out.append(event)
         return out
@@ -398,6 +444,12 @@ class Assembly:
             for f in found[1:]:
                 add(f.nodes[0] if not f.mentions else f.mentions[0],
                     f"same description as line {found[0].line}", f.name)
+        named = {fold_key(f.name): f for f in self.figures if self.questions.is_proper(f.name)}
+        for f in self.figures:                      # *una lonza* (1:32) and the *Lonza* of 1:42
+            for m in f.mentions if f.id not in self._categories else ():
+                twin = named.get(fold_key(self.adapter.morph_idx[m.pos].lemma)) if self.frame.is_noun(m) else None
+                if twin is not None and twin is not f:
+                    add(m, f"may be {twin.id} of line {twin.line}", f.name)
         for conflict in self.frame.conflicts:
             out.append(Doubt("", 0, f"two names for one group ({conflict.why})", f"{conflict.a} / {conflict.b}"))
         return sorted(out, key=lambda d: (d.line, d.coord))
