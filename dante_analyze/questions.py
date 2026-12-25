@@ -109,7 +109,7 @@ def _node(text: str) -> Node:
 _ARTICLE = re.compile(r"^(?:(?:il|lo|la|i|gli|le)\s+|l['’]\s*)", re.I)
 
 
-def _name_parts(name: str) -> list[str]:
+def name_parts(name: str) -> list[str]:
     return [p for p in re.split(r"\s*,\s*|\s+ed?\s+", name.strip()) if p]
 
 
@@ -129,9 +129,9 @@ def same_name(name: str, known: Iterable[str], persons: Iterable[str] = ()) -> s
     known, persons = list(dict.fromkeys(known)), set(persons)
     if same := next((k for k in known if fold_key(k) == fold_key(name)), None):
         return same
-    parts, fits = _name_parts(name), []
+    parts, fits = name_parts(name), []
     for k in known:
-        others = _name_parts(k)
+        others = name_parts(k)
         if len(parts) != len(others) or len(parts) == 1 and k not in persons:
             continue
         for p in parts:
@@ -226,7 +226,7 @@ class Questions:
         if question.kind == "Identity":
             if fold_key(reply.choice) in UNKNOWN_NAMES:
                 pass
-            elif self._is_proper(reply.choice):
+            elif self.is_proper(reply.choice):
                 persons = (m.canonical for m in self.adapter.entities if m.category == "PERSON")
                 frame.name(question.node, same_name(reply.choice, frame.names.values(), persons))
             else:
@@ -240,12 +240,12 @@ class Questions:
         elif reply.choice != NONE:
             frame.join(question.node, _node(reply.choice), question.id)
 
-    def _is_proper(self, name: str) -> bool:
+    def is_proper(self, name: str) -> bool:
         """Whether a name stands for one figure and not for a kind: every part is a figure of the
         corpus other than a group, or is written with capitals."""
         groups = {fold_key(m.canonical) for m in self.adapter.entities if m.category == "GROUP"}
         single = {fold_key(m.canonical) for m in self.adapter.entities} - groups
-        for part in _name_parts(name):
+        for part in name_parts(name):
             words = _ARTICLE.sub("", part).split()
             if fold_key(part) in groups or fold_key(part) not in single and not (
                     words and words[0][:1].isupper() and words[-1][:1].isupper()):

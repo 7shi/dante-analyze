@@ -181,9 +181,9 @@ class QuestionTest(unittest.TestCase):
         self.assertEqual("i beati", frame.names[frame.root(M(129, 3))])
         self.assertNotEqual(frame.root(M(120, 7)), frame.root(M(129, 3)))       # le beate genti
         for name in ("Virgilio", "la lupa", "Francesca da Rimini e Paolo Malatesta"):
-            self.assertTrue(questions._is_proper(name), name)
+            self.assertTrue(questions.is_proper(name), name)
         for name in ("i beati", "Beati", "I peccatori carnali", "l'eletto", "Virgilio e le anime"):
-            self.assertFalse(questions._is_proper(name), name)
+            self.assertFalse(questions.is_proper(name), name)
 
     def test_a_simile_is_not_named(self) -> None:
         for number, found in ((1, {"22.3", "55.4"}), (5, {"126.3"})):

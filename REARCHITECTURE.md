@@ -308,6 +308,13 @@ from the groups and their identities, except for figures that no pronoun takes u
 
 ### [3] Assembly
 
+- **Corrections**: the answers need to be about 95% right, since they are checked afterwards against the
+  commentaries in `../dante-la-el/texts/`. What the check changes is kept in
+  `interpretations/corrections/<canticle>/NN.tsv` with its source, apart from the answers. It wins over them
+  and outlives a rerun. Answers that show a sign of trouble are listed first; a sample of the others is read
+  too.
+- **Companies**: the travellers, a speaker with the one spoken to, and a pair named as such are figures that
+  hold others. Descriptions such as *i peccatori carnali* stay separate groups until a check joins them.
 - **Events**: every `skel` predicate with two or more bound figures among its arguments (relatives
   through their antecedent, coordinations member by member) yields the pairs `(verb, role, figure)`.
   Negation is kept as a flag rather than by dropping the event.
@@ -716,7 +723,10 @@ Comparing `corpus_hashes` in `interpretations/<canticle>/NN.jsonl` against
      Code: `dante_analyze/frame.py`, `questions.py`, `scoring.py`, and
      [`interpretations/ask.py`](interpretations/README.md#questions-step-2c). With the answers of the key, cantos 1
      and 5 take about 55 and 95 questions. Until the first design is retired, answers go to a folder of their own.
-   - d. The later questions, assembly, the verb table, and the `08-kg` / `14-lock` builders; X4, X5.
+   - d. Try one canto not seen so far (*Inferno* 13) and check it against the commentaries, without a key.
+     Corrections and assembly: **implemented** in `dante_analyze/assembly.py`
+     ([`interpretations/assemble.py`](interpretations/README.md#assembly-and-corrections)). A noun table that
+     tells persons from things, as the verb table does for relations. The later questions, the verb table, and the `08-kg` / `14-lock` builders; X4, X5.
    - e. Scenes derived from the graph, and the lock cut by them; X6.
    - f. Scale to all 100 cantos once X5 is at least as good as the baseline.
 4. **Step 3 — Full topography, KG, lock, and digest gate**

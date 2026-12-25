@@ -102,3 +102,30 @@ make -C interpretations x1x2-score               # no model
 - `--reading` shows the prose reading of the scene. `--session` keeps one conversation per canto.
 - `--score` compares with [`ref/answers/`](../ref/answers/README.md): each answer by itself, and the figure
   each position has after joining. *Open* means that no name or key phrase tells which figure it is.
+
+## Assembly and corrections
+
+```bash
+uv run python interpretations/assemble.py inferno -c 5 --answers tmp/try            # figures, speech, events, presence
+uv run python interpretations/assemble.py inferno -c 5 --answers tmp/try --doubts   # what to check first
+```
+
+[`assembly.py`](../dante_analyze/assembly.py) reads figures, events, speech and presence off the corpus and the
+stored answers. No model is called, and nothing it makes is a source.
+
+The answers need to be about 95% right, not perfect: they are checked against the commentaries in
+`../dante-la-el/texts/` and corrected in `corrections/<canticle>/NN.tsv`, which wins over the answers and outlives
+a rerun. Answers themselves are never edited.
+
+| Column | Content |
+|---|---|
+| `kind` | `position` (this place alone) or `figure` (everything joined with it) |
+| `coord` | a mention (`13.7`, `7.2:subj`, `59.2:0`) or a party of a quote (`speaker:5:88`) |
+| `word` | the word there, so that a change of the corpus is noticed; empty for a party |
+| `answer` | a name, `=74.4` (the figure of that position), `(anyone)`, or `(clause)` |
+| `source` | what it rests on, such as `Serravalle 13:58` |
+| `note` | optional |
+
+`--doubts` lists answers with a sign that something is off: no option fitted, the choice differs in number or
+gender, nobody known, or one description for several groups, which may or may not be the same people. A
+confident mistake shows no such sign, so a sample of the other positions has to be read too.
