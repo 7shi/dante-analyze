@@ -32,7 +32,7 @@ lexicon checks, and diff-only markup storage—are **superseded upstream** by `d
    entrances and exits, scenes.
 4. Rules derive presence, relations and contradictions, and `08-kg` and `14-lock` are written out from the result.
 
-First comes a trial on *Inferno* 13, 1 and 5. Blind runs that withhold the entities of the corpus, as a benchmark
+First the `coref` layer is finished; then comes a trial on *Inferno* 13, 1 and 5. Blind runs that withhold the entities of the corpus, as a benchmark
 for obscure works, may follow after cutover.
 
 ## Optional digest follow-ups (after cutover)

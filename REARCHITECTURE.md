@@ -167,11 +167,12 @@ agree, it can be written with coordinates or a closed list, and more than one pr
 
 ### Order of work
 
-1. Stage A on *Inferno* 13, from its `coref` table. Settle the notation. Then *Inferno* 1 and 5.
-2. Stages B and C on the same three cantos, up to the lock. This shows early what `coref` lacks, before it is
-   generated for 100 cantos.
-3. `dante-corpus`: the `coref` layer for all cantos (on hold; next is *Inferno* 10).
-4. All cantos here; `15-digest`.
+1. `dante-corpus`: the `coref` layer for all cantos, in its branch `coref`
+   ([plan](../dante-corpus/coref/PLAN.md)). Nothing is built here until it is merged, except the trial on
+   *Inferno* 1, 5 and 13 that is one of its conditions.
+2. Stage A on *Inferno* 13. Settle the notation. Then *Inferno* 1 and 5.
+3. Stages B and C on the same three cantos, up to the lock.
+4. All cantos; `15-digest`.
 5. Cutover: v1 passes `01`–`07`, `09`, `11`–`13` and their code go. Then `dante-dravidian`.
 
 ### How it is judged
