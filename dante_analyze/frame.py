@@ -272,7 +272,13 @@ class Frame:
                 role, _, rest = n.partition(":")
                 again = seen | {root}
                 if role == "one":
-                    return "one of " + self.describe(parse_mention(rest), near, seen=again) + name
+                    text = "one of " + self.describe(parse_mention(rest), near, seen=again) + name
+                    spans = [self.adapter.quote_by_id[x.partition(":")[2]].span for x in members
+                             if isinstance(x, str) and x.startswith("speaker:")]
+                    if not spans:
+                        return text
+                    span = min(spans, key=lambda s: (not s.start_line <= near <= s.end_line, s.start_line))
+                    return f"the speaker of lines {span.start_line}–{span.end_line}, {text}"
                 if role == "with":
                     return self.describe(f"addressee:{rest}", near, seen=again) + ", and those with them"
                 if role == "both":

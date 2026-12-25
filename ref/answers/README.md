@@ -16,6 +16,7 @@ One tab-separated file per canto:
 | `reason` | what in the verse decides it |
 
 - `(clause)`: impersonal, or the referent is what a clause says.
+- `(anyone)`: no one in particular.
 - Relative pronouns have no row: they take that of their antecedent.
 - All positions are listed, not only those that code leaves open, so the key does not
   depend on how much code settles.

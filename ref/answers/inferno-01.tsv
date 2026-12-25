@@ -108,9 +108,9 @@ subject	93.3:subj	campar	Dante		high	Virgilio speaks to him
 phrase	93.6	loco	selva		high	
 phrase	94.3	bestia	lupa		high	
 pronoun	94.7	tu	Dante		high	Virgilio speaks to him
-pronoun	95.3	altrui	chiunque passa		high	altrui = anyone, and lo, l' resume it (Serravalle aliquem, Musurus τοὺς ἄλλους)
-pronoun	96.3	lo	chiunque passa		high	altrui = anyone, and lo, l' resume it (Serravalle aliquem, Musurus τοὺς ἄλλους)
-pronoun	96.6	l'	chiunque passa		high	altrui = anyone, and lo, l' resume it (Serravalle aliquem, Musurus τοὺς ἄλλους)
+pronoun	95.3	altrui	chiunque passa	(anyone)	high	altrui = anyone, and lo, l' resume it (Serravalle aliquem, Musurus τοὺς ἄλλους)
+pronoun	96.3	lo	chiunque passa	(anyone)	high	altrui = anyone, and lo, l' resume it (Serravalle aliquem, Musurus τοὺς ἄλλους)
+pronoun	96.6	l'	chiunque passa	(anyone)	high	altrui = anyone, and lo, l' resume it (Serravalle aliquem, Musurus τοὺς ἄλλους)
 subject	96.7:subj	uccide	lupa		high	questa bestia (94)
 subject	98.4:subj	empie	lupa		high	questa bestia (94)
 subject	99.5:subj	ha	lupa		high	questa bestia (94)

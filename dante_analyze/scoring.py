@@ -17,7 +17,7 @@ from .answer_key import Answer, AnswerKey
 from .corpus import load_scenes
 from .corpus_adapter import CantoAdapter
 from .frame import NARRATOR, TRAVELLERS, Frame, Node, parse_mention
-from .questions import CLAUSE, NONE, Questions, Reply, load_answers
+from .questions import ANYONE, CLAUSE, NONE, Questions, Reply, load_answers
 
 _PAIR = "Dante e Virgilio"
 
@@ -59,7 +59,9 @@ class Scorer:
             return {_PAIR}
         if role in ("speaker", "addressee"):
             row = getattr(self.key, role + "s").get(rest)
-            return {row.answer} if row else set()
+            named = [self.key.at(m) for x in members if (m := parse_mention(x)) and not m.part]
+            named = [r.answer for r in named if r and r.kind == "phrase"][:1]   # a whole group speaks
+            return set(named) or ({row.answer} if row else set())
         if role == "both":
             pair = {self.key.speakers[rest].answer, self.key.addressees[rest].answer}
             return {" e ".join(sorted(p.split()[0] for p in pair))}
@@ -91,19 +93,24 @@ class Scorer:
         if rec["kind"] == "Identity":
             verdicts = [name_matches(rec["answer"], x) for x in (row.answer, *row.also)]
             return True if True in verdicts else None if None in verdicts else False
-        offered = [o for o in rec["options"] if o["node"] not in (NONE, CLAUSE)]
-        if rec["answer"] == CLAUSE:
-            return row.accepts("(clause)")
+        offered = [o for o in rec["options"] if o["node"] not in (NONE, CLAUSE, ANYONE)]
+        if rec["answer"] in (CLAUSE, ANYONE):
+            return row.accepts(rec["answer"])
         if rec["answer"] == NONE:
-            return not any(self.accepts(row, o) for o in offered) and not row.accepts("(clause)")
+            return not any(self.accepts(row, o) for o in offered) and not any(
+                row.accepts(o["node"]) for o in rec["options"] if o["node"] in (CLAUSE, ANYONE))
         return self.accepts(row, next(o for o in offered if o["node"] == rec["answer"]))
 
-    def figure(self, frame: Frame, node: Node, row: Answer, clauses: set) -> str:
-        """right | wrong | open, for the group a position ended in."""
+    def figure(self, frame: Frame, node: Node, row: Answer, clauses: set,
+               anyone: set = frozenset()) -> str:
+        """right | wrong | open, for the group a position ended in. A group is what most of its
+        noun phrases are by the key, unless it was given the name of someone else."""
         root = frame.root(node)
         members = frame.members(node)
         if set(members) & (clauses | frame.impersonal):
-            return "right" if row.accepts("(clause)") else "wrong"
+            return "right" if row.accepts(CLAUSE) else "wrong"
+        if set(members) & anyone:
+            return "right" if row.accepts(ANYONE) else "wrong"
         if not frame.is_settled(node):
             return "open"
         found: Counter = Counter()
@@ -113,13 +120,11 @@ class Scorer:
                     found.update({a.answer} if (a := self.key.at(n)) else ())
             elif n in (NARRATOR, TRAVELLERS) or n.startswith(("both:", "with:")):
                 found.update(self.labels(n))
-        if found:
-            most = max(found.values())
-            return "right" if any(row.accepts(x) for x, n in found.items() if n == most) else "wrong"
         name = frame.names.get(root)
-        if name is None:
-            return "open"
-        verdicts = [name_matches(name, x) for x in (row.answer, *row.also)]
+        verdicts = [name_matches(name, x) for x in (row.answer, *row.also)] if name else [None]
+        if found:
+            right = sum(n for x, n in found.items() if row.accepts(x))
+            return "right" if right * 2 > found.total() and set(verdicts) != {False} else "wrong"
         return "right" if True in verdicts else "open" if None in verdicts else "wrong"
 
 
@@ -152,7 +157,7 @@ def score(path: Path, canticle: str, canto: int) -> Score:
                      (f"addressee:{qid}", scorer.key.addressees.get(qid))]
     for node, row in rows:
         if row:
-            out.figures[scorer.figure(frame, node, row, questions.clauses)] += 1
+            out.figures[scorer.figure(frame, node, row, questions.clauses, questions.anyone)] += 1
     return out
 
 

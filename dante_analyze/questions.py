@@ -2,7 +2,8 @@
 
 `Questions.ask()` yields the questions of a canto in reading order. Each is built from what the
 answers before it settled, so the caller must `answer()` one before taking the next. A question
-left unanswered leaves its group open.
+left unanswered leaves its group open. One answered "not in this list" is put off: its group counts
+as a figure of its own until the rest of the range is read, and is then asked about once more.
 
 `QuestionAdapter` plugs this into `dante_corpus.harness.CorpusRunner`; `Session` carries the
 conversation from question to question (experiment X2).
@@ -29,11 +30,12 @@ from .labels import fold_key
 PROMPTS = load_prompts(ROOT_DIR / "interpretations" / "QUESTIONS.md")
 SCHEMA = "answers-v1"
 CONTEXT, MARGIN = 9, 3
-NONE, CLAUSE = "(none)", "(clause)"
+NONE, CLAUSE, ANYONE = "(none)", "(clause)", "(anyone)"
 UNKNOWN_NAMES = frozenset({"unknown", "sconosciuto", "sconosciuta", "ignoto", "ignota"})
 
 _FIXED_OPTIONS = {
-    NONE: "none of these",
+    NONE: "the answer is not in this list",
+    ANYONE: "anyone: no one in particular",
     CLAUSE: "no figure or thing: what a whole clause says, or nothing (impersonal)",
 }
 _ROLES = {"subj": "subject", "obj": "object", "iobj": "indirect object", "attr": "predicate"}
@@ -114,6 +116,7 @@ class Questions:
         self.last = last
         self.readings = readings or {}
         self.clauses: set[dc.Mention] = set()
+        self.anyone: set[dc.Mention] = set()
         self.contexts = {qc.span.quote_id: qc for qc in adapter.quote_contexts}
         self._first = {qid: self.canto.quote_tokens(qc.span)[0] for qid, qc in self.contexts.items()}
         self._replies: dict[str, Reply] = {}
@@ -139,26 +142,28 @@ class Questions:
             items[(*first, 1, qid)] = "speaker", f"speaker:{qid}"
             items[(*first, 2, qid)] = "addressee", f"addressee:{qid}"
         asked: set[Node] = set()
+        put_off: list[tuple[Callable, Node, dict[str, tuple[str, ...]]]] = []
         for _, (kind, node) in sorted(items.items(), key=lambda x: x[0]):
             if node in asked or self.frame.is_settled(node):
                 continue
             asked.add(node)
             build = {"slot": self._slot_question, "speaker": self._speech_question,
                      "addressee": self._speech_question}[kind]
-            shown: set[Node] = set()
-            for wide in (False, True):
-                question = build(node, wide, shown)
-                if question is None:
-                    break
-                yield question
-                reply = self._replies.get(question.id)
-                if reply is None or reply.choice != NONE:
-                    break
-                shown |= {self.frame.root(_node(o.node)) for o in question.options
-                          if o.node not in _FIXED_OPTIONS}
-            if (reply := self._replies.get(self._id(kind, node))) and reply.choice == NONE \
-                    and not self.frame.is_settled(node):
+            question = build(node, False)
+            if question is None:
+                continue
+            yield question
+            reply = self._replies.get(question.id)
+            if reply and reply.choice == NONE:
                 self.frame.decide(node)
+                put_off.append((build, node, {o.node: o.members for o in question.options}))
+        again: set[Node] = set()
+        for build, node, shown in put_off:
+            if self.frame.root(node) in again:      # one answer serves the whole group
+                continue
+            if question := build(node, True, shown):
+                yield question
+            again.add(self.frame.root(node))
         yield from self._identities()
 
     def _id(self, kind: str, node: Node) -> str:
@@ -186,6 +191,9 @@ class Questions:
         elif reply.choice == CLAUSE:
             self.clauses.add(question.node)
             frame.decide(question.node)
+        elif reply.choice == ANYONE:
+            self.anyone.add(question.node)
+            frame.decide(question.node)
         elif reply.choice != NONE:
             frame.join(question.node, _node(reply.choice), question.id)
 
@@ -202,29 +210,30 @@ class Questions:
         return order, Option(str(key), frame.describe(node, near) + note,
                              tuple(str(m) for m in frame.mentions(node)))
 
-    def _options(self, found: dict[Node, str], near: int, *first: Option, clause: bool = False
+    def _options(self, found: dict[Node, str], near: int, *first: Option, extra: tuple[str, ...] = ()
                  ) -> tuple[Option, ...]:
         """Options in verse order, so that the right one has no fixed place."""
         ranked = sorted((self._option(node, near, note) for node, note in found.items()),
                         key=lambda x: x[0])
         given = {o.node for o in first}
-        fixed = (NONE, CLAUSE) if clause else (NONE,)
         return (*first, *(o for _, o in ranked if o.node not in given),
-                *(Option(k, _FIXED_OPTIONS[k]) for k in fixed))
+                *(Option(k, _FIXED_OPTIONS[k]) for k in (*extra, NONE)))
 
-    def _candidate_groups(self, mention: dc.Mention, wide: bool, shown: set[Node],
+    def _candidate_groups(self, mention: dc.Mention, wide: bool,
+                          shown: dict[str, tuple[str, ...]],
                           skip: Callable[[dc.Mention], bool] = lambda m: False) -> dict[Node, str]:
         """Settled groups with a phrase near `mention`, each with the features no phrase of it
-        shares. Wide: the whole scene, and any figure of the canto met so far."""
+        shares. Wide: also the whole quote, and any figure met in the canto up to the end of the
+        passage, but no option `shown` before that has not grown since."""
         frame = self.frame
-        own, shown = frame.root(mention), {frame.root(n) for n in shown}
-        start = next((s for s, e, _ in self.adapter.scenes if s <= mention.line <= e), mention.line)
-        near = range(min(start, mention.line - CONTEXT) if wide else mention.line - CONTEXT,
+        own = frame.root(mention)
+        first, end = self._passage_lines(mention.line, mention.line)
+        near = range(min(first, mention.line - 2 * CONTEXT) if wide else mention.line - CONTEXT,
                      self.last + 1)
         differs: dict[Node, set[str]] = {}
         for c in self.canto.candidates(mention, lines=mention.line if wide else CONTEXT):
             root = frame.root(c.mention)
-            if root == own or root in shown or skip(c.mention) or not frame.is_settled(root):
+            if root == own or self._was_shown(root, shown) or skip(c.mention) or not frame.is_settled(root):
                 continue
             if c.mention in frame.impersonal or set(frame.mentions(root)) & self.clauses:
                 continue
@@ -232,8 +241,21 @@ class Questions:
                 continue
             wrong = {k for k, same in c.agreement.items() if same is False}
             differs[root] = differs[root] & wrong if root in differs else wrong
+        for m in frame.slots if wide else ():       # a figure that only later verses bring in
+            root = frame.root(m)
+            if (mention.line <= m.line <= end and root != own and root not in differs and not skip(m)
+                    and frame.is_settled(root) and not self._was_shown(root, shown)
+                    and not set(frame.mentions(root)) & (self.clauses | frame.impersonal)):
+                differs[root] = set()
         return {root: f" [differs in {', '.join(sorted(x))}]" if x else ""
                 for root, x in differs.items()}
+
+    def _was_shown(self, node: Node, shown: dict[str, tuple[str, ...]]) -> bool:
+        """Whether an earlier list had this group with all it holds now."""
+        now = {str(m) for m in self.frame.mentions(node)}
+        root = self.frame.root(node)
+        return any(k not in _FIXED_OPTIONS and self.frame.root(_node(k)) == root and now <= set(members)
+                   for k, members in shown.items())
 
     def _is_figure(self, node: Node) -> bool:
         """Named, taken up by a pronoun, or a party of a quote."""
@@ -243,7 +265,7 @@ class Questions:
 
     # --- Reference -------------------------------------------------------------------
 
-    def _slot_question(self, mention: dc.Mention, wide: bool, shown: set[Node]) -> Question | None:
+    def _slot_question(self, mention: dc.Mention, wide: bool, shown={}) -> Question | None:
         frame = self.frame
         item = frame.slots[mention]
         person, number, gender = self._features(item)
@@ -267,7 +289,8 @@ class Questions:
             self._id("slot", mention) + (":wide" if wide else ""), kind, mention, lines,
             (mention.line, mention.line),
             self._options(found, mention.line, *first,
-                          clause=kind == "Reference" and number != "pl."),
+                          extra=() if kind != "Reference" else (ANYONE,) if number == "pl."
+                          else (ANYONE, CLAUSE)),
             target=self._target(mention, item), line=mention.line, mark=mention.pos,
             syntax=self._syntax(mention, item, (person, number, gender)))
 
@@ -294,6 +317,13 @@ class Questions:
                 frame.add(node)
                 found.append(Option(node, frame.describe(node, near),
                                     tuple(str(m) for m in frame.mentions(node))))
+        if qid:     # those one of whom speaks or is spoken to, however far back they were named
+            role, words = ("speaker", "the speaker") if person == "1" else ("addressee", "the one spoken to")
+            for n in frame.members(f"{role}:{qid}"):
+                if isinstance(n, str) and n.startswith("one:"):
+                    o = self._option(parse_mention(n[4:]), near)[1]
+                    if o.node not in {x.node for x in found}:
+                        found.append(Option(o.node, f"{o.text}, of whom {words} is one", o.members))
         return found
 
     @staticmethod
@@ -336,7 +366,7 @@ class Questions:
 
     # --- Speech ----------------------------------------------------------------------
 
-    def _speech_question(self, node: str, wide: bool, shown: set[Node]) -> Question | None:
+    def _speech_question(self, node: str, wide: bool, shown={}) -> Question | None:
         frame = self.frame
         role, _, qid = node.partition(":")
         span = self.contexts[qid].span
@@ -359,11 +389,14 @@ class Questions:
         if not found and wide:
             return None
         options = list(self._options(found, span.start_line))
+        alone = any(x.quote_party == role and self._features(x)[1] == "sg." for m in frame.mentions(node)
+                    if (x := frame.slots.get(m)))   # an *io* or *tu* in the quote: not a whole group
         for i in range(len(options) - 2, -1, -1):  # one member of a group, after the whole group
             o = options[i]
             if (o.node[0].isdigit() and frame.is_plural(_node(o.node))
                     and f"one:{o.node}" not in {x.node for x in options}):
-                options.insert(i + 1, Option(f"one:{o.node}", "one of " + o.text, o.members))
+                options[i:i + 1] = ([] if alone else [o]) + [
+                    Option(f"one:{o.node}", "one of " + o.text, o.members)]
         if role == "addressee" and not wide and frame.is_settled(speaker):
             extra = [Option(f"speaker:{qid}", "the speaker, talking to themselves",
                             tuple(str(m) for m in frame.mentions(speaker)))]
@@ -389,7 +422,7 @@ class Questions:
             fixed = [n for n in frame.members(node) if isinstance(n, str)
                      and (n in (NARRATOR, TRAVELLERS) or n.startswith(("both:", "with:")))]
             if (root in wanted or root in frame.names or fixed or not frame.is_settled(root)
-                    or set(mentions) & (self.clauses | frame.impersonal)):
+                    or set(mentions) & (self.clauses | self.anyone | frame.impersonal)):
                 continue
             own = [m for m in mentions if m in frame.slots or m in frame.phrases]
             wanted[root] = own[0] if own else node
@@ -462,8 +495,10 @@ class Questions:
                 continue
             for role, verb in (("speaker", "spoken by"), ("addressee", "spoken to")):
                 if frame.is_settled(f"{role}:{qid}"):
-                    rows.append(f"- the quote of lines {qc.span.start_line}–{qc.span.end_line} is {verb} "
-                                + frame.describe(f"{role}:{qid}", at[0]))
+                    who = frame.describe(f"{role}:{qid}", at[0])
+                    if role == "speaker":
+                        who = re.sub(r"^the speaker of lines [^,]+, (?=one of)", "", who)
+                    rows.append(f"- the quote of lines {qc.span.start_line}–{qc.span.end_line} is {verb} {who}")
         groups: dict[Node, list[dc.Mention]] = {}
         for m in sorted(frame.slots):
             root = frame.root(m)
@@ -573,7 +608,7 @@ class QuestionAdapter:
                     if self.session:
                         self.session.add(q, reply)
                 else:
-                    self._announce(f"\n=== {canticle} {canto}:{q.at[0]} [{q.kind}{', wider' if q.id.endswith(':wide') else ''}] "
+                    self._announce(f"\n=== {canticle} {canto}:{q.at[0]} [{q.kind}{', asked again' if q.id.endswith(':wide') else ''}] "
                                    f"{questions.canto.line(q.at[0]).text}\n{q.heading()}\n")
                 yield unit
 

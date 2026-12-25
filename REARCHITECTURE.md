@@ -236,7 +236,7 @@ are plural; in *Inferno* 5 it is 37 of 77.
 
 ### [2] Questions
 
-One call asks for one judgement and offers a list of answers, always including "none of these". Calls are
+One call asks for one judgement and offers a list of answers, always including "the answer is not in this list". Calls are
 **independent**: no conversation is carried over, and what earlier answers settled is written into the
 prompt. History is kept only to correct a malformed answer.
 
@@ -255,10 +255,13 @@ a group is asked once, at the end. Work starts with these three questions:
 - A group appears once, by a noun phrase and its line, even when only a pronoun of it is near.
 - Abstract nouns stay in the list: choosing *la paura* replaces a separate answer "not a person".
 - Agreement is shown, never used to drop an option: *costoro* may take up *quell'anime*.
-- After "none of these" the question is asked once more with a wider range of verses and the other
-  figures already met in the canto. The range is the whole quote, or a fixed number of lines in the narration;
-  the code still uses the v1 scene, to be replaced before X5. If that fails too, the answer is a new figure
-  or an unspecified person.
+- "The answer is not in this list" puts the question off. Until then the position counts as a figure of its
+  own, which later questions can choose. Once the range is read, it is asked about again with the whole quote
+  (or 18 lines of narration), the figures of the canto, and those that later verses brought in, less the
+  options already turned down. If that fails too, it stays a figure of its own.
+- "Anyone: no one in particular" stands for a generic pronoun (*altrui*, 1:95), which needs no identity.
+- A quote with a singular *io* has one speaker, so only "one of" a group is offered. That speaker is shown
+  as "the speaker of lines 88–107, one of ...", and the group itself is always an option for *we*.
 - A pronoun with its own relative clause (*color che...*, *chi...*) may introduce a figure, so it opens a
   group of its own; the identity question can still equate it with a known figure.
 
@@ -697,11 +700,14 @@ Comparing `corpus_hashes` in `interpretations/<canticle>/NN.jsonl` against
    - b. Answer key for *Inferno* 1 and 5; score X3 with it. **Drafted** in [`ref/answers/`](ref/answers/README.md),
      to be confirmed by the maintainer. X3: 38 links right, none wrong.
    - c. The reference, speech, and identity questions, with switches for the reading and the session; X1, X2.
-     **Implemented**, not run yet: `dante_analyze/frame.py`, `questions.py`, `scoring.py`, and
+     **Implemented**; first run on 2026-12-25 with `google:gemma-4-31b-it`. X2: independent calls, since the
+     session called the couple of *Inferno* 5 "the lustful" in all three runs and its input grew to 18,000
+     tokens within 27 verses. X1 stays open: the right option was often missing (*noi*, 5:90) or worded
+     ambiguously, so the options were corrected and `base` and `reading` are to be run again.
+     Code: `dante_analyze/frame.py`, `questions.py`, `scoring.py`, and
      [`interpretations/ask.py`](interpretations/README.md#questions-step-2c). With the answers of the key, cantos 1
      and 5 take about 55 and 95 questions. Until the first design is retired, answers go to a folder of their own.
-   - d. The later questions, assembly, the verb table, and the `08-kg` / `14-lock` builders; X4, X5. Take the
-     v1 scene out of the wide question.
+   - d. The later questions, assembly, the verb table, and the `08-kg` / `14-lock` builders; X4, X5.
    - e. Scenes derived from the graph, and the lock cut by them; X6.
    - f. Scale to all 100 cantos once X5 is at least as good as the baseline.
 4. **Step 3 — Full topography, KG, lock, and digest gate**

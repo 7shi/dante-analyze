@@ -90,7 +90,7 @@ verse by letter; only the last kind of question, who a group is, asks for a name
 ```bash
 uv run python interpretations/ask.py inferno -c 1 --lines 82-99 --show 3        # look at prompts, no model
 uv run python interpretations/ask.py inferno -c 1 --lines 82-99 --out tmp/try -m MODEL
-make -C interpretations x1x2 CANTO=1 MODEL=...   # 3 runs each: base, --reading v1, --session
+make -C interpretations x1x2 CANTO=1 MODEL=...   # 3 runs each: base, --reading v1
 make -C interpretations x1x2 CANTO=5 MODEL=...   # can run beside the other canto
 make -C interpretations x1x2 CANTO=5 CONDS=session RUNS=1 MODEL=...
 make -C interpretations x1x2-score               # no model

@@ -14,7 +14,7 @@ from dante_analyze import CantoAdapter, load_scenes
 from dante_analyze.answer_key import AnswerKey
 from dante_analyze.frame import NARRATOR, Frame
 from dante_analyze.questions import (
-    CLAUSE, NONE, QuestionAdapter, Questions, Reply, Session, answers_path, letter, load_answers,
+    ANYONE, CLAUSE, NONE, QuestionAdapter, Questions, Reply, Session, answers_path, letter, load_answers,
     parse_reply,
 )
 from dante_analyze.scoring import Scorer, score
@@ -31,9 +31,11 @@ def key_reply(q, scorer: Scorer) -> Reply:
         return Reply(row.answer if row else "unknown", q.at[0])
     if row.accepts("(clause)"):
         return Reply(CLAUSE, q.at[0])
-    found = [o.node for o in q.options if o.node not in (NONE, CLAUSE)
+    found = [o.node for o in q.options if o.node not in (NONE, CLAUSE, ANYONE)
              and scorer.accepts(row, {"node": o.node, "members": o.members})]
     found.sort(key=lambda n: not n.startswith("one:"))      # one speaks for the pair
+    if not found and row.confidence != "disputed" and row.accepts(ANYONE) and any(o.node == ANYONE for o in q.options):
+        return Reply(ANYONE, q.at[0])
     return Reply(found[0] if found else NONE, q.at[0])
 
 
@@ -92,7 +94,7 @@ class QuestionTest(unittest.TestCase):
             scorer = self.scorers[number]
             for m in questions.frame.slots:
                 row = scorer.key.mentions[str(m)]
-                state = scorer.figure(questions.frame, m, row, questions.clauses)
+                state = scorer.figure(questions.frame, m, row, questions.clauses, questions.anyone)
                 self.assertIn(state, ("right", "open"), (number, str(m)))
             self.assertEqual([], questions.frame.conflicts)
 
@@ -112,6 +114,52 @@ class QuestionTest(unittest.TestCase):
         self.assertEqual(NONE, we.options[-1].node)
         for q in asked.values():
             self.assertEqual(len(q.options), len({o.node for o in q.options}), q.id)
+
+    def test_speaker_is_one_and_the_group_is_offered(self) -> None:
+        """Francesca says *io*, so one of the pair speaks; *noi* is the pair, ten lines back."""
+        questions = Questions(adapter(5), lines=(88, 104))
+        for q in questions.ask():
+            texts = {o.node: o.text for o in q.options}
+            if q.id == "speaker:5:88":
+                self.assertNotIn("80.5", texts)
+                questions.answer(q, Reply("one:80.5", 108))
+            elif q.id == "ref:90.1":
+                self.assertEqual("«anime affannate» (80), of whom the speaker is one", texts["80.5"])
+                self.assertIn("the quote of lines 88–107 is spoken by one of «anime affannate» (80)", q.prompt())
+                questions.answer(q, Reply("80.5", 90))
+            elif q.id == "ref:101.2":
+                self.assertIn("the speaker of lines 88–107, one of «anime affannate» (80) [differs in person]",
+                              texts.values())
+                break
+
+    def test_answer_not_in_the_list_is_put_off(self) -> None:
+        """Later questions may point to the open figure, and it is asked about again after them."""
+        questions, order = Questions(adapter(5), lines=(97, 107)), []
+        for q in questions.ask():
+            order.append(q.id)
+            if q.kind == "Identity":
+                break
+            if q.id == "ref:101.2":
+                self.assertEqual("the answer is not in this list", q.options[-1].text)
+            offered = {o.node for o in q.options}
+            questions.answer(q, Reply("101.2" if q.id == "ref:104.4" and "101.2" in offered else NONE, q.at[0]))
+        self.assertLess(order.index("ref:104.4"), order.index("ref:101.2:wide"))
+        self.assertNotIn("ref:104.4:wide", order)
+        self.assertEqual(questions.frame.root(dc.Mention(101, 2)), questions.frame.root(dc.Mention(104, 4)))
+
+    def test_anyone(self) -> None:
+        questions, asked = self.run_with_key(1, (93, 99))
+        self.assertIn(dc.Mention(95, 3), questions.anyone)
+        self.assertIn("95.3", {o.node for o in asked["ref:96.3"].options})
+        self.assertFalse([i for i in asked if i.startswith("who:9") and i != "who:94.3"])
+
+    def test_figure_needs_a_group_that_is_not_mixed(self) -> None:
+        questions, scorer = Questions(adapter(5)), self.scorers[5]
+        frame, M = questions.frame, dc.Mention
+        state = lambda: scorer.figure(frame, M(80, 5), scorer.key.mentions["80.5"], set())
+        self.assertEqual("right", state())
+        frame.join(M(85, 5), M(80, 5), "test")
+        self.assertEqual("wrong", state())
 
     def test_quote_is_shown_whole(self) -> None:
         _, asked = self.run_with_key(5, (88, 95))

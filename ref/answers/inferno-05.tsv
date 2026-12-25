@@ -99,9 +99,10 @@ subject	80.1:subj	mossi	Dante		high	first person of the narration
 phrase	80.5	anime	Francesca e Paolo		high	
 subject	81.1:subj	venite	Francesca e Paolo		high	quei due (74), then called as anime affannate
 pronoun	81.3	noi	Dante e Virgilio	Dante	medium	the two travellers
-pronoun	81.6	altri	Dio	chiunque	disputed	altri = a higher power (Carlyle, citing Inf. 26:141 and Purg. 1:133); anyone or anything (Serravalle, Musurus)
+pronoun	81.6	altri	Dio	chiunque;(anyone)	disputed	altri = a higher power (Carlyle, citing Inf. 26:141 and Purg. 1:133); anyone or anything (Serravalle, Musurus)
 pronoun	81.7:0	nol	(clause)		high	that they come and speak
 phrase	85.1	cotali	Francesca e Paolo		high	
+phrase	85.5	schiera	lussuriosi	ombre in fila	high	the flock the pair leaves
 phrase	85.8	Dido	Didone		high	
 pronoun	86.2	noi	Dante e Virgilio	Dante	medium	the two travellers
 phrase	88.2	animal	Dante		high	
@@ -128,7 +129,7 @@ pronoun	105.6	m'	Francesca da Rimini		high	I of the speaker, feminine (nata)
 subject	105.7:subj	abbandona	Amore	il piacere	disputed	Love, subject of prese (Serravalle, Musurus); the delight in him (Carlyle)
 phrase	106.1	Amor	Amore		high	
 pronoun	106.3	noi	Francesca e Paolo		high	the lovers who died together
-pronoun	107.3	chi	Gianciotto		high	the husband who killed them (Serravalle, Oelsner); not named in the poem
+pronoun	107.3	chi	Gianciotto	Giovanni Malatesta	high	the husband who killed them (Serravalle, Oelsner); not named in the poem
 pronoun	107.6	ci	Francesca e Paolo		high	the lovers who died together
 phrase	108.2	parole	le parole di Francesca		high	
 pronoun	108.4	lor	Francesca e Paolo		high	the lovers who died together
