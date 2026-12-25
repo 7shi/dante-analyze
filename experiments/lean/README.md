@@ -6,7 +6,7 @@ implementation. Figures and contexts were written by hand.
 
 ```bash
 cd experiments/lean
-lean -o Dsl.olean Dsl.lean      # Lean 4.37.0 (`lean-toolchain`); prints the relation derived from 13:11
+lean -o Dsl.olean Dsl.lean      # Lean 4.37.1 (`lean-toolchain`); prints the relation derived from 13:11
 LEAN_PATH=. lean Bad.lean       # has to fail with three errors
 ```
 
