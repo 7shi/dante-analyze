@@ -9,7 +9,6 @@ from __future__ import annotations
 import csv
 from collections import defaultdict
 from dataclasses import dataclass, field
-from functools import cache
 from pathlib import Path
 from typing import Iterable
 
@@ -22,30 +21,13 @@ from .labels import fold_key
 from .questions import (
     ANYONE, CLAUSE, NONE, UNKNOWN_NAMES, Question, Questions, Reply, load_answers, name_parts, same_name,
 )
+from .tables import noun_kinds, verb_labels
 
 CORRECTIONS_DIR = INTERPRETATIONS_DIR / "corrections"
-TABLES_DIR = INTERPRETATIONS_DIR / "tables"
 _FIELDS = ("kind", "coord", "word", "answer", "source", "note")
 _GOD = "Dio"                                       # narration that names God does not show God
 _KINDS = {"PERSON": "person", "DEITY": "person", "GROUP": "person", "CREATURE": "creature", "PLACE": "place"}
 _TARGETS = {"obj": "obj", "iobj": "to", "obl:a": "to", "obl:con": "con"}      # roles of the verb table
-
-
-@cache
-def noun_kinds() -> dict[str, str]:
-    """Noun lemma -> person | creature | either. A noun that is not listed is a thing."""
-    return {row["lemma"]: row["kind"] for row in _table("nouns")}
-
-
-@cache
-def verb_labels() -> dict[tuple[str, str], str]:
-    """(verb lemma, obj | to | con) -> one of the 31 relation labels, for verbs that have one meaning."""
-    return {(row["lemma"], row["role"]): row["label"] for row in _table("verbs")}
-
-
-def _table(name: str) -> list[dict[str, str]]:
-    with (TABLES_DIR / f"{name}.tsv").open(encoding="utf-8", newline="") as f:
-        return list(csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE))
 
 
 def guide(canticle: str, canto: int) -> str:
@@ -253,6 +235,8 @@ class Assembly:
 
     def _correct(self, c: Correction) -> None:
         node: Node = parse_mention(c.coord) if c.coord[0].isdigit() else c.coord
+        if node not in self._of and (node in self.frame.phrases or node in self.frame.slots):
+            self._of[node] = None                   # not asked about, as *l'om* (13:85), or not answered yet
         if node not in self._of:
             raise ValueError(f"correction of {c.coord}: no such position")
         if isinstance(node, dc.Mention) and self.canto.line(node.line).tokens[node.token - 1] != c.word:

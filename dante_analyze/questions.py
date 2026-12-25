@@ -27,6 +27,7 @@ from .corpus import load_scenes
 from .corpus_adapter import CantoAdapter, CaseSlotItem, ProDropItem
 from .frame import NARRATOR, TRAVELLERS, Frame, Node, parse_mention
 from .labels import fold_key
+from .tables import noun_kinds
 
 PROMPTS = load_prompts(ROOT_DIR / "interpretations" / "QUESTIONS.md")
 SCHEMA = "answers-v1"
@@ -42,6 +43,8 @@ _FIXED_OPTIONS = {
 _ROLES = {"subj": "subject", "obj": "object", "iobj": "indirect object", "attr": "predicate"}
 _NUMBER = {"sg.": "singular", "pl.": "plural"}
 _GENDER = {"m.": "masculine", "f.": "feminine"}
+_SINGLING = frozenset({"quello", "questo", "alcuno", "uno", "altro"})      # one out of several
+_DEFINITE = frozenset({"il", "questo", "quello", "mio", "tuo", "suo", "nostro", "vostro", "loro"})
 _PERSON = {"1": "1st person", "2": "2nd person", "3": "3rd person"}
 
 
@@ -203,6 +206,7 @@ class Questions:
             if question := build(node, True, shown):
                 yield question
             again.add(self.frame.root(node))
+        self.frame.join_parties()
         yield from self._identities()
 
     def _id(self, kind: str, node: Node) -> str:
@@ -342,14 +346,25 @@ class Questions:
         if kind != "Reference":     # a noun never agrees in person with we or you
             found = dict.fromkeys(found, "")
         lines = self._passage_lines(mention.line, mention.line)
+        options = self._options(found, mention.line, *first,
+                                extra=() if kind != "Reference" else (ANYONE,) if number == "pl."
+                                else (ANYONE, CLAUSE))
+        if kind == "Reference" and number == "sg." and getattr(item, "lemma", "") in _SINGLING:
+            options = self._singled(options)
         return self._question(
             self._id("slot", mention) + (":wide" if wide else ""), kind, mention, lines,
-            (mention.line, mention.line),
-            self._options(found, mention.line, *first,
-                          extra=() if kind != "Reference" else (ANYONE,) if number == "pl."
-                          else (ANYONE, CLAUSE)),
+            (mention.line, mention.line), options,
             target=self._target(mention, item), line=mention.line, mark=mention.pos,
             syntax=self._syntax(mention, item, (person, number, gender)))
+
+    def _singled(self, options: tuple[Option, ...]) -> tuple[Option, ...]:
+        """*Quel dinanzi* is one of the two, not the two. A group gives one such member only,
+        since the first and the other would be joined."""
+        taken = {o.node for o in options} | set(self.frame.nodes())
+        return tuple(
+            Option(f"one:{o.node}", "one of " + o.text.partition(" [differs in ")[0], o.members)
+            if o.node[0].isdigit() and self.frame.is_plural(_node(o.node)) and f"one:{o.node}" not in taken
+            and not o.node.partition(":")[2] else o for o in options)
 
     def _plural_options(self, person: str, qid: str | None, near: int) -> list[Option]:
         frame = self.frame
@@ -358,13 +373,12 @@ class Questions:
                 return []
             nodes = [TRAVELLERS, NARRATOR]
         elif person == "1":
-            nodes = [f"both:{qid}", f"speaker:{qid}"]
+            nodes = [f"both:{qid}", f"speaker:{qid}", TRAVELLERS]     # Virgilio speaks for Dante too
         else:
             nodes = [f"addressee:{qid}"]
-            others = f"with:{qid}"
-            if frame.root(nodes[0]) == frame.root(NARRATOR):
-                others = TRAVELLERS
-            nodes.append(others)
+            if frame.root(nodes[0]) != frame.root(NARRATOR):
+                nodes.append(f"with:{qid}")
+            nodes.append(TRAVELLERS)
         found = []
         for node in nodes:
             role, _, rest = node.partition(":")
@@ -481,6 +495,7 @@ class Questions:
         nodes = [m for m in sorted(frame.slots) if self._in_range(m.line, m.line)]
         nodes += [f"{r}:{q}" for q, c in self.contexts.items() for r in ("speaker", "addressee")
                   if self._in_range(c.span.start_line, c.span.end_line)]
+        nodes += [m for m in frame.phrases if self._in_range(m.line, m.line) and self._is_someone(m)]
         for node in nodes:
             root = frame.root(node)
             mentions = frame.mentions(node)
@@ -496,6 +511,14 @@ class Questions:
             if frame.root(node) in frame.names:
                 continue
             yield self._identity_question(node)
+
+    def _is_someone(self, m: dc.Mention) -> bool:
+        """A definite person whom no pronoun takes up: *al mio segnor*, *quel che s'appiattò*."""
+        frame, row = self.frame, self.adapter.morph_idx[m.pos]
+        if m.part or not frame.is_noun(m) or m in frame.descriptions or frame.in_simile(m.pos):
+            return False
+        kids = {self.adapter.morph_idx[k.line, k.token].lemma for k in self.adapter.kids_idx.get(m.pos, ())}
+        return "RELCL_HEAD" in row.note or noun_kinds().get(row.lemma) == "person" and bool(kids & _DEFINITE)
 
     def _identity_question(self, node: Node) -> Question:
         frame = self.frame
@@ -545,6 +568,9 @@ class Questions:
         title = f"{self.adapter.canticle.capitalize()}, canto {self.adapter.number}"
         passage = f"{title}, lines {lines[0]}–{lines[1]}:\n\n" + "\n".join(verse)
         reading = [body for (s, e), body in sorted(self.readings.items()) if s <= at[0] <= e]
+        for g in self.adapter.glossary.foreign(*lines):
+            if g.use == "own":
+                passage += f"\n\nLine {g.line} is not in Italian: «{g.text}» means \"{g.gloss_en}\"."
         if reading:
             passage += "\n\nA prose reading of the scene, which may contain mistakes:\n\n" + reading[0]
         facts = "" if kind == "Identity" else self._facts(lines, at, node)
@@ -630,6 +656,7 @@ class _State:
     questions: Questions
     path: Path
     records: list[dict] = field(default_factory=list)
+    hashes: dict = field(default_factory=dict)      # of the corpus as it was read at the start
 
 
 class QuestionAdapter:
@@ -656,7 +683,7 @@ class QuestionAdapter:
             readings=self.readings(canticle, canto) if self.readings else None)
         path = answers_path(self.root, canticle, canto)
         stored = {} if force else load_answers(path)
-        state = _State(questions, path)
+        state = _State(questions, path, hashes=questions.canto.hashes())
         ctx = CantoContext(canticle, canto, list(range(questions.range[0], questions.range[1] + 1)),
                            [], state=state)
         if self.session:
@@ -711,7 +738,7 @@ class QuestionAdapter:
             self.session.add(q, result.value)
         state.path.parent.mkdir(parents=True, exist_ok=True)
         rows = [{"schema": SCHEMA, "canticle": ctx.canticle, "canto": ctx.canto,
-                 "lines": list(state.questions.range), "corpus_hashes": state.questions.canto.hashes()},
+                 "lines": list(state.questions.range), "corpus_hashes": state.hashes},
                 *state.records]
         temp = state.path.with_suffix(".tmp")
         temp.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")

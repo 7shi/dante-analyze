@@ -220,6 +220,9 @@ class CantoAdapter:
         }
         self.entities = self.canto.entities()
         self.glossary = self.canto.glossary()
+        # Foreign words that are the speaker's own are read like Italian; a quotation is not.
+        self.own_foreign = {(g.line, t) for g in self.glossary.foreign() if g.use == "own"
+                            for t in range(g.start_token, g.end_token + 1)}
         self.entity_gloss_by_key = {g.key: g for g in self.glossary.entities()}
 
         # Index entity mentions and syntactic heads of entity spans.
@@ -295,7 +298,7 @@ class CantoAdapter:
         for sk in self.skel_tuples:
             pos = (sk.line, sk.token)
             mr = self.morph_idx[pos]
-            if dc_glossary.is_foreign(mr):
+            if self._is_unread(pos):
                 continue
             kind = dc_skel.implicit_subject_kind(
                 sk, self.dep_idx, self.kids_idx, self.morph_idx, self.case_idx
@@ -387,10 +390,11 @@ class CantoAdapter:
             return False
         if slot.lemma in NON_REF_PRONOUN_LEMMAS:
             return False
-        mr = self.morph_idx[(slot.line, slot.token)]
-        if dc_glossary.is_foreign(mr):
-            return False
-        return True
+        return not self._is_unread((slot.line, slot.token))
+
+    def _is_unread(self, pos: tuple[int, int]) -> bool:
+        """A foreign word of a quotation or of no language: its *I* is nobody of the canto."""
+        return dc_glossary.is_foreign(self.morph_idx[pos]) and pos not in self.own_foreign
 
     def _verb_lemma(self, mr: dc.MorphRow) -> str:
         for lm, pos in dc_glossary.content_lemmas(mr):

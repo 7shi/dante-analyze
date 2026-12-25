@@ -208,6 +208,57 @@ class QuestionTest(unittest.TestCase):
         self.assertIn("95.3", {o.node for o in asked["ref:96.3"].options})
         self.assertFalse([i for i in asked if i.startswith("who:9") and i != "who:94.3"])
 
+    def test_travellers_are_offered_inside_a_quote(self) -> None:
+        """13:88 *dirne*: the guide says *we* to a spirit, and means Dante and himself."""
+        questions, seen = Questions(adapter(13), lines=(82, 93)), {}
+        for q in questions.ask():
+            seen[q.id] = [o.node for o in q.options]
+            questions.answer(q, Reply("unknown" if q.kind == "Identity" else NONE, q.at[0]))
+        self.assertIn("travellers", seen["ref:88.2:0"])
+        self.assertIn("travellers", seen["ref:93.5"])
+
+    def test_one_of_two(self) -> None:
+        """13:118 *Quel dinanzi* is one of the two; a second *one* of them would be the same figure."""
+        questions = Questions(adapter(13), lines=(115, 118))
+        q = next(q for q in questions.ask() if q.id == "ref:118.1")
+        texts = {o.node: o.text for o in q.options}
+        self.assertEqual("one of «due da la sinistra costa» (115)", texts["one:115.3"])
+        self.assertNotIn("115.3", texts)
+        questions.answer(q, Reply("one:115.3", 118))
+        self.assertNotIn("one:115.3", {o.node for o in questions._singled(
+            tuple(o for o in q.options if o.node != "one:115.3"))})
+
+    def test_who_are_you(self) -> None:
+        """13:137 *Chi fosti* and 13:139 *O anime che giunte* are the ones spoken to."""
+        questions, M = Questions(adapter(13), lines=(130, 142)), dc.Mention
+        for q in questions.ask():
+            choice = {"addressee:13:137": "131.4", "ref:139.4": "travellers"}.get(q.id, NONE)
+            questions.answer(q, Reply("unknown" if q.kind == "Identity" else choice, q.at[0]))
+        frame = questions.frame
+        self.assertEqual(frame.root(M(131, 4)), frame.root(M(137, 2)))
+        self.assertEqual(frame.root("travellers"), frame.root(M(139, 6)))
+
+    def test_persons_no_pronoun_takes_up_are_named(self) -> None:
+        questions = Questions(adapter(13), lines=(73, 78))
+        asked = []
+        for q in questions.ask():
+            asked.append(q.id)
+            questions.answer(q, Reply("unknown" if q.kind == "Identity" else NONE, q.at[0]))
+        self.assertIn("who:75.3", asked)                    # al mio segnor
+        self.assertTrue(questions._is_someone(dc.Mention(127, 2)))      # quel che s'appiattò
+        self.assertFalse(questions._is_someone(dc.Mention(45, 6)))      # come l'uom che teme
+
+    def test_foreign_words(self) -> None:
+        """Arnaut's own words are read (*Purg.* 26:140); the *me* of a psalm is nobody here."""
+        purgatorio = lambda n: CantoAdapter("purgatorio", n, load_scenes("purgatorio", n)[1])
+        questions = Questions(purgatorio(26), lines=(139, 148))
+        frame = questions.frame
+        self.assertEqual(frame.root("speaker:26:140"), frame.root(dc.Mention(142, 1)))       # Ieu
+        q = next(q for q in questions.ask() if q.id == "addressee:26:140")
+        self.assertIn('Line 142 is not in Italian: «Ieu sui Arnaut, que plor e vau cantan» means '
+                      '"I am Arnaut, who weep and go singing".', q.prompt())
+        self.assertFalse([m for m in Frame(purgatorio(33)).slots if m.line in (10, 11, 12)])  # Modicum
+
     def test_figure_needs_a_group_that_is_not_mixed(self) -> None:
         questions, scorer = Questions(adapter(5)), self.scorers[5]
         frame, M = questions.frame, dc.Mention

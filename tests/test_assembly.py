@@ -113,6 +113,10 @@ class AssemblyTest(unittest.TestCase):
         speech = next(s for s in a.speeches if s.quote_id == "5:52")
         self.assertEqual(("Minosse", "correction"), (speech.speaker.id, speech.source["speaker"]))
 
+    def test_correction_of_a_noun_nobody_asked_about(self) -> None:
+        a = self.corrected(Correction("position", "134.5", "amante", "Lancillotto", "test"))
+        self.assertEqual("Lancillotto", a.figure(M(134, 5)).name)
+
     def test_corrections_that_do_not_fit(self) -> None:
         for row in (Correction("position", "104.4", "colui", "Paolo", "test"),
                     Correction("position", "104.1:9", "mi", "Paolo", "test")):

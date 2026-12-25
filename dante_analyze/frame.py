@@ -28,6 +28,7 @@ NARRATOR, TRAVELLERS = "narrator", "travellers"
 _PERSONAL_LEMMAS = frozenset({"egli", "ello", "ella", "elli", "esso", "essa", "lui", "lei", "loro",
                               "lo", "la", "li", "le", "gli", "si", "sé"})
 _MAX_WORDS = 9
+_OPENING = 4                    # words within which a call opens a quote
 
 
 @dataclass(frozen=True)
@@ -74,7 +75,7 @@ class Frame:
             if isinstance(x, CaseSlotItem) and not m.part and x.person not in ("1", "2")
             and (x.lemma == "chi" or x.lemma not in _PERSONAL_LEMMAS and m.pos in heads)}
 
-        self.similes = {m for m in self.openers if self._in_simile(m.pos)}
+        self.similes = {m for m in self.openers if self.in_simile(m.pos)}
 
         self.name(NARRATOR, "Dante")
         for pos, entity in adapter.entity_head_ref.items():
@@ -93,7 +94,7 @@ class Frame:
                 self.join(m, f"{x.quote_party}:{x.enclosing_quote_id}", "party of the quote")
         self._join_quotes()
 
-    def _in_simile(self, pos: tuple[int, int]) -> bool:
+    def in_simile(self, pos: tuple[int, int]) -> bool:
         """*come colui che*, *qual è quei che*: someone a figure is compared with."""
         dep, morph = self.adapter.dep_idx, self.adapter.morph_idx
         if any(k.deprel == "case" and morph[k.line, k.token].lemma in ("come", "quasi")
@@ -242,6 +243,37 @@ class Frame:
                   and self.adapter.morph_idx[p].pos in ("noun", "proper noun")}
         if len(called) == 1 and self.names.get(next(iter(called))) not in places:
             self.join(next(iter(called)), role, "vocative")
+
+    def join_parties(self) -> None:
+        """Once the parties of the quotes are known: *Chi fosti* is the one spoken to, and so are the
+        words that open a quote and call upon as many as it is spoken to (*O anime che giunte*).
+        Joined earlier, they would answer for a party who is still to be found."""
+        for m, x in self.slots.items():
+            if isinstance(x, CaseSlotItem) and x.lemma == "chi" and x.enclosing_quote_id:
+                role = {"1": "speaker", "2": "addressee"}.get(self._copula_person(m.pos))
+                if role and self.is_settled(party := f"{role}:{x.enclosing_quote_id}"):
+                    self._join_unnamed(m, party, "who are you")
+        for qc in self.adapter.quote_contexts:
+            role = f"addressee:{qc.span.quote_id}"
+            opening = self.canto.quote_tokens(qc.span)[:_OPENING]
+            for m in (dc.Mention(*p) for p in qc.frame.vocatives if p in opening):
+                if (self.is_noun(m) and self.is_settled(role)
+                        and self.adapter.morph_idx[m.pos].pos in ("noun", "proper noun")
+                        and self.is_plural(m) == self.is_plural(role)):
+                    self._join_unnamed(m, role, "vocative")
+
+    def _copula_person(self, pos: tuple[int, int]) -> str:
+        """The person of the *essere* that *chi* is the subject or the predicate of."""
+        dep, morph = self.adapter.dep_idx, self.adapter.morph_idx
+        near = [(k.line, k.token) for k in self.adapter.kids_idx.get(pos, ()) if k.deprel == "cop"]
+        if dep[pos].deprel == "nsubj":
+            near.append((dep[pos].head_line, dep[pos].head_token))
+        return next((morph[p].person for p in near if p in morph and morph[p].lemma == "essere"), "")
+
+    def _join_unnamed(self, mention: dc.Mention, party: str, why: str) -> None:
+        names = {self.names.get(self.root(n)) for n in (mention, party)} - {None}
+        if len(names) < 2:
+            self.join(mention, party, why)
 
     # --- What a group is called --------------------------------------------------------
 
