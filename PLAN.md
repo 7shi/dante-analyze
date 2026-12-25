@@ -34,8 +34,8 @@ translation. In short:
 4. Rules in Lean derive presence, relations and contradictions, and `08-kg` and `14-lock` are written out from the
    result.
 
-First the `coref` layer is finished; then comes a trial on *Inferno* 13, 1 and 5, and one of
-translating a few verses into Lojban by rule, to find what is missing. Blind runs that withhold the entities of the corpus, as a benchmark
+First the `coref` layer is finished. Then the design is reviewed, and whether its first stage is built is decided
+there. Proposed are a trial on *Inferno* 13, 1 and 5, and one of translating a few verses into Lojban by rule. Blind runs that withhold the entities of the corpus, as a benchmark
 for obscure works, may follow after cutover.
 
 ## Optional digest follow-ups (after cutover)

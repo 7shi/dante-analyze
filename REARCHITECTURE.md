@@ -1,8 +1,39 @@
 # Re-architecture: a formal account of the poem over `dante-corpus`
 
-**Status (2026-12-25)**: design. The v1 pipeline (`01-scenes` to `15-digest`) is complete and stays until the new
+**Status (2026-12-25)**: a design on hold. It is reviewed as a whole once the `coref` layer of `dante-corpus` is
+complete, and only then is it decided whether and how to go on, stage A included. Until then nothing is built here.
+[Coming back](#coming-back-after-coref) says how.
+
+The v1 pipeline (`01-scenes` to `15-digest`) is complete and stays until the new
 flow replaces it. The first redesign (two scene-wide model calls) is closed and removed; its results are in
 [`interpretations/RESULTS.md`](interpretations/RESULTS.md), its code and the long design document in commit `3020d9b`.
+
+## Coming back after `coref`
+
+**Start**
+
+1. In `../dante-corpus`, see that the pull request of the branch `coref` is merged, and work with its `main`.
+   `coref/PLAN.md`, or what became of it in `docs/`, says what the layer holds, how right it is, and how it is read.
+2. Here, `git switch rearchitecture && uv sync`. Read this document, then
+   [`experiments/lean/`](experiments/lean/README.md) and [`14-lock/README.md`](14-lock/README.md).
+3. Expect that `tests/test_assembly.py` fails: the assembly reads the answer files of the generator, which may have moved.
+
+**Working rules**: model runs are started by the maintainer, who gets the full command; commits only when told, without a
+`Co-Authored-By` line; pushes likewise. `../dante-la-el` is only read.
+
+**To decide, before anything is built**
+
+| Question | What speaks for doubt |
+|---|---|
+| Is a fact base needed at all? | With `coref` in the corpus, `skel` and an API that joins them already say who does what to whom. What remains is contexts, the journey and rules |
+| Where does stage A go? | It is a join of two layers of the corpus, so it may belong there, or be no more than a function |
+| Is Lean worth its cost? | It adds a toolchain and a second language. Its gain lies in the rules and checks, so it depends on how many there are |
+| What does a translation need? | It is the main purpose. The [translation trial](#translation-trial) could come first and show it, before a format is chosen |
+| Which outputs stay? | `08-kg`, `14-lock` and `15-digest` were shaped by v1. A translation that reads the corpus directly may need less |
+| Which parts of the journey are worth having? | Each needs questions and correction for 100 cantos |
+| What happens to the present assembly? | Its input format ends with `coref`; its rules for presence and companies may still be of use |
+
+The rest of this document is the proposal to be reviewed.
 
 ## Goal
 
@@ -85,7 +116,7 @@ The notation is a draft, to be settled by the trial on *Inferno* 13.
 ### Why Lean
 
 Written with a syntax of our own, the facts read like a DSL, and Lean supplies what we would otherwise have to build: parser,
-checker, and a language for the rules. In a trial:
+checker, and a language for the rules. In a [trial](experiments/lean/README.md):
 
 - a misspelt figure, an unknown role and a context put together wrongly did not compile, and the message named the place;
 - a rule in the same language gave *Arpie chases Troiani* with its verse;
@@ -236,9 +267,8 @@ agree, it can be written with coordinates or a closed list, and more than one pr
 
 ### Order of work
 
-1. `dante-corpus`: the `coref` layer for all cantos, in its branch `coref`
-   ([plan](../dante-corpus/coref/PLAN.md)). Nothing is built here until it is merged, except the trial on
-   *Inferno* 1, 5 and 13 that is one of its conditions.
+1. `dante-corpus`: the `coref` layer for all cantos, in its branch `coref` ([plan](../dante-corpus/coref/PLAN.md)).
+   **Then this document is reviewed.** The steps below are the present proposal, not a decision.
 2. Stage A on *Inferno* 13. Settle the notation in Lean. Then *Inferno* 1 and 5.
 3. Stages B and C on the same three cantos, up to the lock.
 4. The [translation trial](#translation-trial), and what it shows to be missing.
@@ -271,6 +301,7 @@ the region boundaries cache model output, by the content they were given. This s
 | `interpretations/tables/verbs.tsv` | relation labels, a draft |
 | `interpretations/corrections/inferno/13.tsv` | used by the present assembly; its content is in the `coref` table |
 | `interpretations/inferno/01.jsonl` | run 1 of the first redesign; nothing reads it |
+| `experiments/lean/` | trial of the DSL |
 | numbered directories | v1, untouched until cutover |
 
 ## Settled by experiment

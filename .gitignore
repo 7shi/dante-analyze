@@ -11,3 +11,6 @@ wheels/
 
 # Scratch / run logs
 tmp/
+
+# Lean
+*.olean
