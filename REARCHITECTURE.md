@@ -3,8 +3,9 @@
 ## Cold-start checklist (read this first in a fresh session)
 
 This branch (`rearchitecture`) holds the design, and a **first implementation of Stage A that is closed**
-(measured in [`interpretations/RESULTS.md`](interpretations/RESULTS.md)). Next is Step 2 of the
-[migration plan](#staged-migration--verification-plan). The working tree still contains the completed v1 15-pass pipeline (`01-scenes` through `15-digest`) on all 100 cantos so
+(measured in [`interpretations/RESULTS.md`](interpretations/RESULTS.md)). Step 2 of the
+[migration plan](#staged-migration--verification-plan) is on hold: coreference
+[moves to `dante-corpus`](#decided-on-2026-12-25-coreference-moves-to-dante-corpus) first. The working tree still contains the completed v1 15-pass pipeline (`01-scenes` through `15-digest`) on all 100 cantos so
 new outputs can be diffed against v1 before cutover.
 
 ### Cross-repository roadmap (no circular dependencies)
@@ -55,6 +56,70 @@ Phase 4: dante-analyze (this document)
    [Staged migration & verification plan](#staged-migration--verification-plan) below. Do **not**
    delete `02-markup`..`13-cohort` until the new `interpretations/` store reproduces or beats v1 on
    `08-kg`, `14-lock`, and `15-digest` conformance (99.5%).
+
+---
+
+## Decided on 2026-12-25: coreference moves to `dante-corpus`
+
+This section wins over the rest of the document where they differ. The rest describes the code as it is, and is
+rewritten once the new layer exists.
+
+Who a pronoun, an unexpressed subject or *'l maestro* stands for, and who speaks to whom, becomes a layer of
+`dante-corpus`: drafted by the rules and questions written here, then corrected, like the grammar. The design is
+in [`../dante-corpus/coref/README.md`](../dante-corpus/coref/README.md). Until that layer is generated and checked for all 100
+cantos, nothing is built here on top of the present answers.
+
+### What is left here
+
+The design below was made to fill the gaps of the **binding table**. When the corpus has no such gaps, stages [1]
+and [2] go, and with them the answers and corrections of coreference. This repository starts from two finished
+tables, the sentence graph and the bindings:
+
+```text
+dante-corpus              sentence graph, bindings, speakers, names
+                          ▼
+[1] Assembly (code)       events between figures, presence by verse range
+                          ▼
+[2] Questions (LLM)       only what is not coreference: where the travellers are, similes and prophecies,
+                          presence the rule cannot decide
+                          ▼
+[3] Graph                 10-topography, 08-kg ◄── verb table
+                          ▼
+[4] Scenes and lock       boundaries and titles, 14-lock
+                          ▼
+[5] Verification          15-digest
+```
+
+To be worked out again: the names of figures without a canonical (*un suicida fiorentino*), which the graph and
+the lock need and the corpus does not give; what is stored in `interpretations/`; which stale answers a corpus change
+causes. X1–X3 are settled and go with the questions. X4–X6 remain.
+
+### What else might move
+
+Something belongs in `dante-corpus` if all four hold: it can be checked in the verse or a commentary, readers would
+mostly agree, it can be written with coordinates or a closed list, and more than one project needs it. It stays here
+if it depends on what the graph or the lock is for.
+
+| Item | Proposal | Reason |
+|---|---|---|
+| Rules and questions of coreference, answer key, noun table | **moves now** | part of the layer |
+| Quote parties, impersonal verbs, calls, similes that syntax marks | **moves now** | grammar and form |
+| Who guides Dante, by canto (`guide()`) | **moves now** | *the travellers* needs it, though it is a convention of the work |
+| `skel` arguments with their figures filled in | likely moves | a join of two layers of the corpus; useful to any reader |
+| Other helpers of `corpus_adapter.py` | likely moves, or is dropped | most serve the first design |
+| Where the travellers are, by verse range | open | commentaries agree, translation needs it; but it is narrative, not a property of words |
+| Which stretch is a simile, a prophecy, a report | open | markers are syntax; the extent and prophecy are readings |
+| Presence by verse range | stays, to be reviewed | the rule for leaving the stage is an assumption |
+| Relation labels of verbs | stays | the 31 labels were made for the graph |
+| Topography, graph, scenes, lock, digest | stays | products of this repository |
+
+The open items are decided after the coreference layer is done, with its data at hand.
+
+### Order
+
+1. `dante-corpus`: move the generator, generate and check the layer (steps 1–5 there).
+2. Both: how the layers fit together (step 6 there), and the items above that are likely or open.
+3. Here: rewrite this document on that basis, then the assembly, X4, and the builders.
 
 ---
 
@@ -152,7 +217,8 @@ Rules for the boundary:
 3. Derive everything that follows from one answer in code (one speaker settles every *I* of the quote).
 4. What logic cannot decide goes to the model. Code does not guess.
 5. Store the model's answers only. Everything derived is rebuilt from them and the corpus.
-6. Grammar and form belong to `dante-corpus`, interpretation to this repository. That the narrator's *io*
+6. Grammar and form belong to `dante-corpus`, and so does coreference
+   ([decided later](#decided-on-2026-12-25-coreference-moves-to-dante-corpus)); interpretation to this repository. That the narrator's *io*
    is Dante is a convention of the work, not grammar, so it stays here.
 
 ## Target architecture
@@ -270,6 +336,8 @@ a group is asked once, at the end. Work starts with these three questions:
   later quotes, whose speaker may not be known yet to be the same (*noi*, 5:127).
 - A pronoun with its own relative clause (*color che...*, *chi...*) may introduce a figure, so it opens a
   group of its own; the identity question can still equate it with a known figure.
+- A singular *quello*, *questo*, *alcuno*, *uno* or *altro* is offered "one of" a group and not the group
+  (*Quel dinanzi* of the two, 13:118).
 
 In run 5, 94 of the 111 slots of cantos 1 and 5 that the model gave a referent have an earlier mention of
 it within nine lines, counting pronouns; noun phrases alone reach 66. Nine lines hold 13 noun phrases on
@@ -282,7 +350,14 @@ average and 20 at most.
   affannate*, *Francesca e Paolo*).
 - The members are asked once, by the identity question, and hold for every phrase of the group.
 - *We* means the speaker and someone else, so it is a question of its own. In the narration Dante and
-  Virgilio are offered as a candidate, not assumed.
+  Virgilio are offered as a candidate, not assumed. So they are inside every quote, for *we* and *you*: the
+  guide says *dirne* to a spirit (13:88) before his name is known to be Virgilio's.
+- *Chi fosti* and the call that opens a quote (*O anime che giunte*) are the one spoken to. Code joins them
+  after the questions, since joined earlier they would answer for a party who is still to be found.
+- A definite person or *quel che* that no pronoun takes up (*al mio segnor*, 13:75; *quel che s'appiattò*,
+  13:127) gets the identity question too, about seven to ten more in a canto.
+- Foreign words that `foreign.tsv` marks `own` are read like Italian, and the question gives their English
+  gloss (Arnaut, *Purg.* 26:140). The *I* of a quotation is not linked to a figure.
 - The one who utters a quote is kept apart from those spoken for: in *Inferno* 5:88–107 Francesca speaks,
   and *noi* is Francesca and Paolo.
 
@@ -724,7 +799,12 @@ Comparing `corpus_hashes` in `interpretations/<canticle>/NN.jsonl` against
      [`interpretations/ask.py`](interpretations/README.md#questions-step-2c). With the answers of the key, cantos 1
      and 5 take about 55 and 95 questions. Until the first design is retired, answers go to a folder of their own.
    - d. Try one canto not seen so far (*Inferno* 13) and check it against the commentaries, without a key.
-     Corrections and assembly: **implemented** in `dante_analyze/assembly.py`
+     **Done** on 2026-12-25: 108 answers, about 40 of 205 positions wrong (80% right; 88% up to line 108, 63%
+     after it), so the 95% of cantos 1 and 5 does not carry over. *L'altro* (13:119) was left unknown and
+     twelve positions of Iacopo da Santo Andrea went to Lano or stayed unnamed; the *nere cagne* were named
+     Arpie. Missing options, missing questions and wrong annotations were part of it and have been corrected.
+     To be measured on another unseen canto. Corrections: `interpretations/corrections/inferno/13.tsv`.
+     Assembly: **implemented** in `dante_analyze/assembly.py`
      ([`interpretations/assemble.py`](interpretations/README.md#assembly-and-corrections)). The noun table,
      which tells persons and creatures from things, and the verb table are **drafted** in `interpretations/tables/`.
      Still to do: X4, the later questions, the `08-kg` / `14-lock` builders, X5.
