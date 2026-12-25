@@ -93,10 +93,9 @@ passes turn it into a knowledge graph of the poem (entities + who-does-what + re
 joining on the `04-tags` `[n]` tag numbers. All four are **complete and committed for all three
 canticles (100 cantos)**; per-pass design and measured results are in each subdir's `README.md`.
 See [KG-en.md](KG-en.md) / [KG-ja.md](KG-ja.md) for a walkthrough of the full ladder, and
-[KG-PROBLEM.md](KG-PROBLEM.md) for a known limitation (parked). The planned redesign over the
-completed six-layer `dante-corpus`—replacing intermediate text passes with a reviewable,
-coordinate-anchored `interpretations/` JSONL store while separating blind obscure-work transfer
-benchmarks into `experiments/`—is specified in [REARCHITECTURE.md](REARCHITECTURE.md).
+[KG-PROBLEM.md](KG-PROBLEM.md) for a known limitation (parked). The planned redesign over
+`dante-corpus`, which states the events of the poem as formal facts and derives graph and lock from them, is in
+[REARCHITECTURE.md](REARCHITECTURE.md).
 
 1. **Registry** (`05-registry/`, pure code) — one canonical, source-spelled node per figure across
    the work, with closed-vocabulary node typing (the LLM typing runs upstream in

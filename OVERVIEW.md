@@ -159,8 +159,6 @@ granular-invalidation problem are tracked in [`KG-PROBLEM.md`](KG-PROBLEM.md).
 
 Complete and committed for all three canticles (100 cantos) through 15-digest; the digest stays
 within the lock vocabulary 99.5% of the time, with every residual non-name material. Next priorities
-are listed in [`PLAN.md`](PLAN.md). The planned re-architecture over the completed six-layer
-`dante-corpus`—anchoring coreference, speech, setting, and predicate frames directly to corpus
-coordinates in a reviewable per-canto JSONL store, driving granular invalidation from corpus view
-hashes, and separating blind transfer experiments into `experiments/`—is specified in
+are listed in [`PLAN.md`](PLAN.md). The planned re-architecture over
+`dante-corpus`, which states the events of the poem as formal facts and derives graph and lock from them, is in
 [`REARCHITECTURE.md`](REARCHITECTURE.md).

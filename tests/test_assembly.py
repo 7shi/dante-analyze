@@ -12,16 +12,16 @@ from dante_corpus.coref.answer_key import AnswerKey
 from dante_corpus.coref.questions import Questions, Reply, record
 from dante_corpus.coref.scoring import Scorer, key_reply
 
-from dante_analyze import CantoAdapter, load_scenes
+from dante_analyze import CantoAdapter
 from dante_analyze.assembly import Assembly, Correction, load_corrections, verb_labels
-from dante_analyze.interpretation import CLOSED_VOCAB
+from dante_analyze.tables import LABELS
 
 M = dc.Mention
 
 
 @cache
 def adapter(number: int) -> CantoAdapter:
-    return CantoAdapter("inferno", number, load_scenes("inferno", number)[1])
+    return CantoAdapter("inferno", number)
 
 
 def answers(number: int, change: dict[str, str] | None = None) -> dict[str, dict]:
@@ -85,7 +85,7 @@ class AssemblyTest(unittest.TestCase):
         self.assertIn("32.2", {d.coord for d in self.done[1].doubts() if "Lonza" in d.reason})
 
     def test_tables(self) -> None:
-        self.assertLessEqual(set(verb_labels().values()), set(CLOSED_VOCAB))
+        self.assertLessEqual(set(verb_labels().values()), LABELS)
         self.assertLessEqual({role for _, role in verb_labels()}, {"obj", "to", "con"})
 
     def test_speech(self) -> None:

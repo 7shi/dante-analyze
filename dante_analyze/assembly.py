@@ -14,6 +14,7 @@ from typing import Iterable
 
 import dante_corpus as dc
 from dante_corpus.coref.frame import TRAVELLERS, Node, parse_mention, slot_mention
+from dante_corpus.coref.index import SkelArgItem, SkelItem
 from dante_corpus.coref.names import fold_key, name_parts, same_name
 from dante_corpus.coref.questions import (
     ANYONE, CLAUSE, NONE, UNKNOWN_NAMES, Question, Questions, Reply, load_answers,
@@ -21,7 +22,7 @@ from dante_corpus.coref.questions import (
 from dante_corpus.coref.tables import guide, noun_kinds
 
 from ._paths import INTERPRETATIONS_DIR
-from .corpus_adapter import CantoAdapter, SkelArgItem, SkelItem
+from .corpus_adapter import CantoAdapter
 from .tables import verb_labels
 
 CORRECTIONS_DIR = INTERPRETATIONS_DIR / "corrections"

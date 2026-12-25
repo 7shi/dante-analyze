@@ -4,6 +4,8 @@
 [`REARCHITECTURE.md`](../REARCHITECTURE.md). No output has been adopted: `inferno/01.jsonl` is still
 run 1, which the current `--check` rejects. This file records what the design achieved, as a baseline.
 
+The code was removed on 2026-12-25; the last commit that has it is `3020d9b`.
+
 Design under test: two calls per scene, each asking for all facets at once (`interpret_coref`, then
 `interpret_relations`), with the v1 `03-reading` prose as context. Model: `google:gemma-4-31b-it`.
 Errors were judged by reading the verse; there is no confirmed answer key.

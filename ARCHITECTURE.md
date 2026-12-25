@@ -382,10 +382,10 @@ The redesign ([`REARCHITECTURE.md`](REARCHITECTURE.md)) works from corpus coordi
 these modules:
 
 - `corpus_adapter.CantoAdapter`: one canto of `dante-corpus`, indexed by position (a `CantoIndex` of
-  `dante_corpus.coref`, with what the scenes of the first design need);
+  `dante_corpus.coref` that also tells what a speaker points at);
 - `assembly.Assembly`: figures, events, speech and presence from the answers, and the corrections
   (`load_corrections`) that win over them;
-- `tables`: the relation labels of verbs.
+- `tables`: the relation labels, and which verb has which.
 
 Who is meant (`Frame`, `Questions`, the comparison of names, the answer key) is decided in `dante_corpus.coref`.
 

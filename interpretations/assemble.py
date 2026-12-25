@@ -12,7 +12,7 @@ from pathlib import Path
 from dante_corpus import api as dc_api
 from dante_corpus.coref.questions import answers_path
 
-from dante_analyze import CantoAdapter, load_scenes
+from dante_analyze import CantoAdapter
 from dante_analyze.assembly import Assembly, assemble
 
 
@@ -63,7 +63,7 @@ def main() -> int:
         path = answers_path(args.answers, args.canticle, number)
         if not path.exists():
             ap.error(f"no answers: {path}")
-        a = assemble(CantoAdapter(args.canticle, number, load_scenes(args.canticle, number)[1]), path)
+        a = assemble(CantoAdapter(args.canticle, number), path)
         print(f"=== {args.canticle} {number}: {len(a.asked)} answers, {len(a.missing)} missing, "
               f"{len(a.stale)} to questions that read differently now, {len(a._corrected)} positions corrected")
         if args.doubts:

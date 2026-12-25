@@ -8,10 +8,17 @@ from ._paths import INTERPRETATIONS_DIR
 
 TABLES_DIR = INTERPRETATIONS_DIR / "tables"
 
+# The relation labels of v1 (`07-relations/measure.py`), without the residual `relates-to`.
+LABELS = frozenset({
+    "speaks-to", "addresses", "asks", "answers", "tells", "commands", "warns", "rebukes", "praises", "prophesies",
+    "calls", "pleads-with", "names", "sees", "hears", "meets", "recognizes", "guides", "follows", "brings", "sends",
+    "gives", "shows", "touches", "strikes", "defeats", "chases", "punishes", "protects", "compares", "opposes",
+})
+
 
 @cache
 def verb_labels() -> dict[tuple[str, str], str]:
-    """(verb lemma, obj | to | con) -> one of the 31 relation labels, for verbs that have one meaning."""
+    """(verb lemma, obj | to | con) -> one of `LABELS`, for verbs that have one meaning."""
     return {(row["lemma"], row["role"]): row["label"] for row in _table("verbs")}
 
 
