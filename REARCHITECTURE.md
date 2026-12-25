@@ -595,13 +595,12 @@ with `StubGenerate`:
      Reconcile any cross-canto `kind` disagreement on non-entity `fold_key`s deterministically
      (majority vote with tie-break + stderr audit warning).
    - `edges.jsonl`: emit from the assembled events: `verb`, role, and negation, with `predicate`
-     holding the label from the verb table when there is one. Settle with `dante-dravidian` what an
-     unlabelled edge puts in `predicate`. Recover `asserter` for
+     holding the label from the verb table when there is one, else `null`
+     (provisional until Step 4). Recover `asserter` for
      `reported`/`prophecy`/`simile` edges via token-accurate `quotes.enclosing_quote(c, tuple(skel))`
      (fixing single-line quote/narration ambiguity). In `subj`/`obj` `{tag, name, node}`, `name`
      carries `subj_surface` (or canonical), `node` carries the resolved node ID, and `tag` carries
-     the formatted coordinate string `"line.token"` (or `null` if consumers ignore `tag`; verify
-     against `dante-dravidian` at Step 1).
+     the formatted coordinate string `"line.token"` (provisional until Step 4).
    - `speech_edges.jsonl`: emit one record per `c.quotes()` span in depth-first `walk_quotes` order,
      deriving `signal` (`"strong"` / `"weak"` / `"inquit"` / `"llm"` / `"none"`) and `flags`
      (v1's `["cross-scene"]` depends on the partition and moves to the lock) from `quote_frame` and
@@ -678,8 +677,6 @@ Comparing `corpus_hashes` in `interpretations/<canticle>/NN.jsonl` against
    - Cross-check `CLOSED_VOCAB` (`07-relations/measure.py`) against `c.skel()` Italian verb lemmas
      (and `lexicon.tsv` `verb:*` classes) and codify the deterministic `category × kind` mapping
      table in `dante_analyze/`.
-   - Confirm whether `dante-dravidian` reads `14-lock` only or also `08-kg/edges.jsonl` `subj.tag`, and whether
-     anything there is keyed to the v1 scene ranges. This must be known before the lock changes its ranges.
 2. **Step 1 — Core modules & *Inferno* 1 spike**
    - Implement `dante_analyze/corpus_adapter.py` (scene ↔ `enclosing_unit_range` & scoped
      `bracketed`, canto-wide + in-scene `entities()` & `glossary()` pre-fill, `case_slots` /
@@ -718,3 +715,6 @@ Comparing `corpus_hashes` in `interpretations/<canticle>/NN.jsonl` against
    - Remove retired `01–07`, `09`, `11–13` directories, `marks.py`, and `quotespans.py` (preserved in
      Git history), update `Makefile`, `README.md`, `OVERVIEW.md`, `ARCHITECTURE.md`, `PLAN.md`, and
      `KG-PROBLEM.md`, and extract blind transfer evaluation into `experiments/`.
+   - Once the rebuild is complete, check the connection to `dante-dravidian`: whether it reads `14-lock` only or
+     also `08-kg/edges.jsonl`, whether `null` in `predicate` and the coordinate in `tag` suit it, and whether
+     anything there is keyed to the v1 scene ranges. Until then it does not constrain the formats.

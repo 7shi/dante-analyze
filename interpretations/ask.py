@@ -75,6 +75,8 @@ def ask(args, targets) -> bool:
         root = args.out / f"run{index}"
         args.log_path = str(root / "run.jsonl")
         config = config_from_args(args, prompt_digest=PROMPTS.digest())
+        step, steps = args.step or (1, 1)      # each command of the Makefile makes `--runs` runs
+        config.step = (step - 1) * args.runs + index, steps * args.runs
         status = HarnessStatusLine(run_started_at=config.started_at) if HarnessStatusLine else None
         with JsonlLog(root / "requests.jsonl", append=config.log_append) as requests:
             generate = llm7shi_generate(

@@ -31,15 +31,17 @@ CONDS ?= base reading
 PARTS_1 = 82-99:01-082 121-135:01-121
 PARTS_5 = 88-114:05-088
 PARTS = $(PARTS_$(CANTO))
+STEPS = $(words $(foreach c,$(CONDS),$(PARTS)))
 ASK = uv run python interpretations/ask.py inferno -c $(CANTO) --runs $(RUNS) -m "$(MODEL)"
 
 x1x2:
 	@test -n "$(PARTS)" || { echo "usage: make x1x2 CANTO=1|5 [CONDS='base reading'] [RUNS=3] [MODEL=...]"; exit 2; }
-	cd .. && for cond in $(CONDS); do \
+	cd .. && step=0 && for cond in $(CONDS); do \
 	  case $$cond in base) opt="";; reading) opt="--reading v1";; session) opt="--session";; \
 	    *) echo "unknown condition: $$cond"; exit 2;; esac; \
 	  for part in $(PARTS); do \
-	    $(ASK) --lines $${part%:*} $$opt --out $(OUT)/$$cond/$${part#*:} || [ $$? = 3 ] || exit 1; \
+	    step=$$((step + 1)); \
+	    $(ASK) --step $$step/$(STEPS) --lines $${part%:*} $$opt --out $(OUT)/$$cond/$${part#*:} || [ $$? = 3 ] || exit 1; \
 	  done; \
 	done
 
