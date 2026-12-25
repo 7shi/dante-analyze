@@ -6,7 +6,11 @@ flow replaces it. The first redesign (two scene-wide model calls) is closed and 
 
 ## Goal
 
-Say in a formal language *who did what to whom, where, and on whose word*, for all 100 cantos, and derive
+**Translation is the main purpose** of `dante-corpus` and this repository together: whoever translates the poem, by hand, by
+rule or with a model, should find settled what the Italian leaves to the reader. The graph and other uses come from the same
+data.
+
+To that end, say in a formal language *who did what to whom, where, and on whose word*, for all 100 cantos, and derive
 from it what others use. The language is a small DSL embedded in
 [Lean](https://lean-lang.org/) ([below](#facts)): the poem is written down as facts, and what follows from them as rules.
 
@@ -25,6 +29,10 @@ event 11/2 "cacciare" (subj: Arpie, obj: Troiani) in narration
 `dante-corpus` stops short of AMR and UNL and offers `skel` with `skel.proposition()` (tense, mood, voice, polarity,
 clause links) as a light formalization. Of what is missing there, coreference becomes its `coref` layer.
 This repository adds contexts, the course of the journey, and rules of inference.
+
+**The facts alone are not enough to translate from.** They hold events and figures, not adjectives, adverbs, the modifiers of
+nouns or the order of words. A translation gets the syntax of the corpus and the facts together, joined by verse coordinates.
+The facts do not repeat what the corpus has.
 
 ## Flow
 
@@ -136,7 +144,8 @@ these reasons:
   them conflict. Lojban rests on predicate logic and can express rules, but has no standard tool that runs or checks them, so
   it would have to be translated into something like Lean anyway. Rules and checks are the use of a formal account here.
 
-They remain possible as export formats, if someone needs them, once senses have been chosen (stage D).
+They remain possible as export formats, if someone needs them, once senses have been chosen (stage D). Lojban has a use of its
+own, as a [language to translate into](#translation-trial).
 
 ## Journey
 
@@ -182,6 +191,24 @@ may be the poem, the corpus or the rule that is odd.
 - `15-digest` gets the lock and the verse. It no longer gets the v1 reading, which supplied identities of its own and
   so weakened the proof.
 
+### Translation trial
+
+A few verses are translated into Lojban **by rule**, from the corpus and the facts, as a model case for other languages. It
+is not a store of meaning here but a target, and a strict one:
+
+- A parser (`camxes`) decides whether a sentence is well-formed, so nobody has to judge the grammar.
+- There is no inflection or agreement, so the trial shows whether the structure gets across and nothing else.
+- Speech, denial, clauses of content and pronouns each have a fixed expression, to be compared with the contexts and `coref`.
+- *We* with and without the listener are different words, as in Dravidian languages. `coref` has to supply the difference.
+
+**The result is the list of places where the rules could not choose**: what is missing in the corpus, in `coref` or here. The
+translation itself matters less, and the whole poem is not the aim. *Inf.* 1:1–3 is one of the passages, since a translation
+of it made with a model exists to compare with; the others come from *Inf.* 13, with speech, denial and *we*.
+
+It needs a table from lemmas to Lojban words for these verses. Where a verb has several meanings, the sense has to be chosen,
+which is the first real use of stage D. The trial says nothing about agreement, politeness, natural order, style or metre;
+those are left to `dante-dravidian`.
+
 What `dante-dravidian` reads, and whether these formats suit it, is checked once the new flow is complete.
 
 ## What belongs to `dante-corpus`
@@ -214,8 +241,9 @@ agree, it can be written with coordinates or a closed list, and more than one pr
    *Inferno* 1, 5 and 13 that is one of its conditions.
 2. Stage A on *Inferno* 13. Settle the notation in Lean. Then *Inferno* 1 and 5.
 3. Stages B and C on the same three cantos, up to the lock.
-4. All cantos; `15-digest`.
-5. Cutover: v1 passes `01`–`07`, `09`, `11`–`13` and their code go. Then `dante-dravidian`.
+4. The [translation trial](#translation-trial), and what it shows to be missing.
+5. All cantos; `15-digest`.
+6. Cutover: v1 passes `01`–`07`, `09`, `11`–`13` and their code go. Then `dante-dravidian`.
 
 ### How it is judged
 
@@ -224,6 +252,7 @@ agree, it can be written with coordinates or a closed list, and more than one pr
 - **Relations**: v1 edges without a counterpart are read in the verse; either they or the rules are wrong.
 - **Scenes**: boundaries that differ from `01-scenes` are read in the verse. The v1 partition is no key.
 - **Lock**: compared with [`ref/inferno-01.toml`](ref/inferno-01.toml) by verse.
+- **Translation trial**: every place where a rule could not choose is explained, and either supplied or left open on purpose.
 - **Digest**: conformance at least 99.5%, as in v1.
 
 ## When the corpus changes

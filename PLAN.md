@@ -23,7 +23,8 @@ lexicon checks, and diff-only markup storage—are **superseded upstream** by `d
 
 ## Next milestone — Re-architecture over `dante-corpus`
 
-[`REARCHITECTURE.md`](REARCHITECTURE.md) has the design and the order of work. In short:
+[`REARCHITECTURE.md`](REARCHITECTURE.md) has the design and the order of work. The main purpose is
+translation. In short:
 
 1. The corpus gives sentences, arguments and, with its `coref` layer, figures and speakers.
 2. Code turns them into facts in a small DSL embedded in Lean: events, arguments, and the contexts in which they
@@ -33,7 +34,8 @@ lexicon checks, and diff-only markup storage—are **superseded upstream** by `d
 4. Rules in Lean derive presence, relations and contradictions, and `08-kg` and `14-lock` are written out from the
    result.
 
-First the `coref` layer is finished; then comes a trial on *Inferno* 13, 1 and 5. Blind runs that withhold the entities of the corpus, as a benchmark
+First the `coref` layer is finished; then comes a trial on *Inferno* 13, 1 and 5, and one of
+translating a few verses into Lojban by rule, to find what is missing. Blind runs that withhold the entities of the corpus, as a benchmark
 for obscure works, may follow after cutover.
 
 ## Optional digest follow-ups (after cutover)
