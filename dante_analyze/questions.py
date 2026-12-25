@@ -3,7 +3,8 @@
 `Questions.ask()` yields the questions of a canto in reading order. Each is built from what the
 answers before it settled, so the caller must `answer()` one before taking the next. A question
 left unanswered leaves its group open. One answered "not in this list" is put off: its group counts
-as a figure of its own until the rest of the range is read, and is then asked about once more.
+as a figure of its own until the rest of the range is read, and is then asked about once more if
+there is anything new to choose; the options refused before are offered with the new ones.
 
 `QuestionAdapter` plugs this into `dante_corpus.harness.CorpusRunner`; `Session` carries the
 conversation from question to question (experiment X2).
@@ -15,7 +16,7 @@ import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Iterator, TextIO
+from typing import Any, Callable, Iterable, Iterator, TextIO
 
 import dante_corpus as dc
 from dante_corpus import quotes as dc_quotes
@@ -32,6 +33,7 @@ SCHEMA = "answers-v1"
 CONTEXT, MARGIN = 9, 3
 NONE, CLAUSE, ANYONE = "(none)", "(clause)", "(anyone)"
 UNKNOWN_NAMES = frozenset({"unknown", "sconosciuto", "sconosciuta", "ignoto", "ignota"})
+ANYONE_NAMES = frozenset({"anyone", "no one in particular"})
 
 _FIXED_OPTIONS = {
     NONE: "the answer is not in this list",
@@ -103,6 +105,41 @@ def letter(index: int) -> str:
 
 def _node(text: str) -> Node:
     return parse_mention(text) if text[0].isdigit() else text
+
+
+def _name_parts(name: str) -> list[str]:
+    return [p for p in re.split(r"\s*,\s*|\s+ed?\s+", name.strip()) if p]
+
+
+def _same_part(a: str, b: str) -> bool:
+    """`Paolo` and `Paolo Malatesta`; a description must be the same word for word."""
+    if fold_key(a) == fold_key(b):
+        return True
+    x, y = sorted((a.split(), b.split()), key=len)
+    return x[0][:1].isupper() and [fold_key(w) for w in x] == [fold_key(w) for w in y[:len(x)]]
+
+
+def same_name(name: str, known: Iterable[str], persons: Iterable[str] = ()) -> str:
+    """The known name that `name` is another form of, else `name`.
+
+    Two or more people may come in another order or with shorter names. A single name may be
+    shorter or longer only for one of `persons`. If two known names fit, neither is taken."""
+    known, persons = list(dict.fromkeys(known)), set(persons)
+    if same := next((k for k in known if fold_key(k) == fold_key(name)), None):
+        return same
+    parts, fits = _name_parts(name), []
+    for k in known:
+        others = _name_parts(k)
+        if len(parts) != len(others) or len(parts) == 1 and k not in persons:
+            continue
+        for p in parts:
+            found = [o for o in others if _same_part(p, o)]
+            if len(found) != 1:
+                break
+            others.remove(found[0])
+        else:
+            fits.append(k)
+    return fits[0] if len(fits) == 1 else name
 
 
 class Questions:
@@ -185,9 +222,11 @@ class Questions:
         self._replies[question.id] = reply
         frame = self.frame
         if question.kind == "Identity":
-            if fold_key(reply.choice) not in UNKNOWN_NAMES:
-                known = {fold_key(n): n for n in frame.names.values()}
-                frame.name(question.node, known.get(fold_key(reply.choice), reply.choice))
+            if reply.choice == ANYONE:
+                self.anyone.add(question.node)
+            elif fold_key(reply.choice) not in UNKNOWN_NAMES:
+                persons = (m.canonical for m in self.adapter.entities if m.category == "PERSON")
+                frame.name(question.node, same_name(reply.choice, frame.names.values(), persons))
         elif reply.choice == CLAUSE:
             self.clauses.add(question.node)
             frame.decide(question.node)
@@ -224,7 +263,7 @@ class Questions:
                           skip: Callable[[dc.Mention], bool] = lambda m: False) -> dict[Node, str]:
         """Settled groups with a phrase near `mention`, each with the features no phrase of it
         shares. Wide: also the whole quote, and any figure met in the canto up to the end of the
-        passage, but no option `shown` before that has not grown since."""
+        passage; nothing if every one was `shown` before and has not grown since."""
         frame = self.frame
         own = frame.root(mention)
         first, end = self._passage_lines(mention.line, mention.line)
@@ -233,7 +272,7 @@ class Questions:
         differs: dict[Node, set[str]] = {}
         for c in self.canto.candidates(mention, lines=mention.line if wide else CONTEXT):
             root = frame.root(c.mention)
-            if root == own or self._was_shown(root, shown) or skip(c.mention) or not frame.is_settled(root):
+            if root == own or skip(c.mention) or not frame.is_settled(root):
                 continue
             if c.mention in frame.impersonal or set(frame.mentions(root)) & self.clauses:
                 continue
@@ -244,9 +283,11 @@ class Questions:
         for m in frame.slots if wide else ():       # a figure that only later verses bring in
             root = frame.root(m)
             if (mention.line <= m.line <= end and root != own and root not in differs and not skip(m)
-                    and frame.is_settled(root) and not self._was_shown(root, shown)
+                    and frame.is_settled(root)
                     and not set(frame.mentions(root)) & (self.clauses | frame.impersonal)):
                 differs[root] = set()
+        if wide and all(self._was_shown(root, shown) for root in differs):
+            return {}
         return {root: f" [differs in {', '.join(sorted(x))}]" if x else ""
                 for root, x in differs.items()}
 
@@ -254,7 +295,8 @@ class Questions:
         """Whether an earlier list had this group with all it holds now."""
         now = {str(m) for m in self.frame.mentions(node)}
         root = self.frame.root(node)
-        return any(k not in _FIXED_OPTIONS and self.frame.root(_node(k)) == root and now <= set(members)
+        return any(k not in _FIXED_OPTIONS and now <= set(members)
+                   and root in (self.frame.root(_node(k)), self.frame.root(_node(k.removeprefix("one:"))))
                    for k, members in shown.items())
 
     def _is_figure(self, node: Node) -> bool:
@@ -277,8 +319,7 @@ class Questions:
                     and frame.is_plural(f"addressee:{qid}"):
                 frame.join(mention, f"addressee:{qid}", "you of the quote")
                 return None
-            if not wide:
-                first = self._plural_options(person, qid, mention.line)
+            first = self._plural_options(person, qid, mention.line)
         found = self._candidate_groups(mention, wide, shown)
         if wide and not found:
             return None
@@ -376,18 +417,17 @@ class Questions:
         found = {r: "" for r in self._candidate_groups(
             dc.Mention(*first), wide, shown, lambda m: m.pos in inside and m.pos not in called)}
         found.pop(frame.root(node), None)
-        if not wide:
-            earlier = [q for q in self.contexts if self._first[q] < first
-                       and first not in self.canto.quote_tokens(self.contexts[q].span)]
-            for n in (NARRATOR, *(f"{r}:{q}" for q in earlier[-1:] for r in ("speaker", "addressee"))):
-                if frame.is_settled(n) and frame.root(n) != frame.root(node):
-                    found.setdefault(frame.root(n), "")
+        if wide and not found:
+            return None
+        earlier = [q for q in self.contexts if self._first[q] < first
+                   and first not in self.canto.quote_tokens(self.contexts[q].span)]
+        for n in (NARRATOR, *(f"{r}:{q}" for q in earlier[-1:] for r in ("speaker", "addressee"))):
+            if frame.is_settled(n) and frame.root(n) != frame.root(node):
+                found.setdefault(frame.root(n), "")
         speaker = frame.root(f"speaker:{qid}")
         extra: list[Option] = []
         if role == "addressee" and frame.is_settled(speaker):
             found.pop(speaker, None)
-        if not found and wide:
-            return None
         options = list(self._options(found, span.start_line))
         alone = any(x.quote_party == role and self._features(x)[1] == "sg." for m in frame.mentions(node)
                     if (x := frame.slots.get(m)))   # an *io* or *tu* in the quote: not a whole group
@@ -397,7 +437,7 @@ class Questions:
                     and f"one:{o.node}" not in {x.node for x in options}):
                 options[i:i + 1] = ([] if alone else [o]) + [
                     Option(f"one:{o.node}", "one of " + o.text, o.members)]
-        if role == "addressee" and not wide and frame.is_settled(speaker):
+        if role == "addressee" and frame.is_settled(speaker):
             extra = [Option(f"speaker:{qid}", "the speaker, talking to themselves",
                             tuple(str(m) for m in frame.mentions(speaker)))]
         options[-1:-1] = extra
@@ -527,7 +567,8 @@ def parse_reply(text: str, question: Question) -> tuple[Reply | None, str]:
     if not question.lines[0] <= line <= question.lines[1]:
         return None, f"Line {line} is not among the verses {question.lines[0]}–{question.lines[1]}."
     if question.kind == "Identity":
-        return Reply(answers[-1].strip(), line), ""
+        name = answers[-1].strip()
+        return Reply(ANYONE if fold_key(name) in ANYONE_NAMES else name, line), ""
     found = re.match(r"([A-Za-z]{1,2})(?![A-Za-zÀ-ÿ])", answers[-1])
     letters = {letter(i): o.node for i, o in enumerate(question.options)}
     if not found or found[1].upper() not in letters:

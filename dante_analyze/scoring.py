@@ -90,6 +90,8 @@ class Scorer:
         row = self.expected(rec["id"])
         if row is None:
             return None
+        if rec["kind"] == "Identity" and rec["answer"] == ANYONE:
+            return row.accepts(ANYONE)
         if rec["kind"] == "Identity":
             verdicts = [name_matches(rec["answer"], x) for x in (row.answer, *row.also)]
             return True if True in verdicts else None if None in verdicts else False

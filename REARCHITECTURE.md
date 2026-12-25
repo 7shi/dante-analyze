@@ -187,7 +187,7 @@ dante-corpus
 |---|---|---|
 | `01-scenes` | [5]: derived from the graph; the v1 partition stays as a baseline to compare with | boundaries the graph leaves open, titles |
 | `02-markup` | [1]: slots and noun phrases by corpus coordinate | none |
-| `03-reading` | dropped from the main flow; a condition of experiment X1 | none unless X1 favours it |
+| `03-reading` | dropped from the main flow; X1 found no gain in correct answers | none |
 | `04-tags` | [1] for bindings syntax fixes, [2] for the rest | yes |
 | `05-registry` | [3]: corpus canonicals, plus IDs code builds from the verse for new figures | `kind` and standard name of a new figure |
 | `06-speech`, `12-addressee` | [1] from the inquit; [2] for quotes without one | few |
@@ -247,7 +247,7 @@ a group is asked once, at the end. Work starts with these three questions:
 |---|---|---|
 | **Reference**: which of these phrases does this pronoun or implicit subject refer to? | open group of links | candidate phrases, one per group |
 | **Speech**: who utters this quote? To whom? (two questions) | quote whose inquit does not settle it | groups on stage or called upon; all members, or one of them |
-| **Identity**: who is this group of phrases? | group | none; one or more names, or "unknown" |
+| **Identity**: who is this group of phrases? | group | none; one or more names, "anyone", or "unknown" |
 
 **Options**
 
@@ -257,9 +257,13 @@ a group is asked once, at the end. Work starts with these three questions:
 - Agreement is shown, never used to drop an option: *costoro* may take up *quell'anime*.
 - "The answer is not in this list" puts the question off. Until then the position counts as a figure of its
   own, which later questions can choose. Once the range is read, it is asked about again with the whole quote
-  (or 18 lines of narration), the figures of the canto, and those that later verses brought in, less the
-  options already turned down. If that fails too, it stays a figure of its own.
-- "Anyone: no one in particular" stands for a generic pronoun (*altrui*, 1:95), which needs no identity.
+  (or 18 lines of narration), the figures of the canto, and those that later verses brought in. The options
+  turned down before are offered again among the new ones, since a refusal can be a mistake (*noi*, 5:106);
+  with nothing new, the question is not repeated. If that fails too, it stays a figure of its own.
+- "Anyone: no one in particular" stands for a generic pronoun (*altrui*, 1:95), which needs no identity. The
+  identity question accepts "anyone" too, for *colui cu' ivi elegge* (1:129).
+- Names that differ only in order or length (*Paolo e Francesca*, *Francesca da Rimini e Paolo Malatesta*)
+  are one group. A single name is matched this way only with a person the corpus names in the canto.
 - A quote with a singular *io* has one speaker, so only "one of" a group is offered. That speaker is shown
   as "the speaker of lines 88–107, one of ...", and the group itself is always an option for *we*.
 - A pronoun with its own relative clause (*color che...*, *chi...*) may introduce a figure, so it opens a
@@ -653,7 +657,7 @@ Comparing `corpus_hashes` in `interpretations/<canticle>/NN.jsonl` against
 | Current path | Fate in re-architecture | Notes for implementer |
 |---|---|---|
 | `01-scenes/` | **Baseline until cutover, then retire** | v1 partition, compared with the derived scenes (X6); still read by the first design and by X1 |
-| `03-reading/` | **Retire at cutover** (unless X1 favours it) | Not part of the main flow; input of experiment X1 |
+| `03-reading/` | **Retire at cutover** | Not part of the main flow; was the input of experiment X1 |
 | `02-markup/` | **Retire at cutover** | Completely replaced by `dante_corpus` `case_slots`, `np`, `skel`, `entities` |
 | `04-tags/`, `05-registry/`, `06-speech/`, `07-relations/` | **Retire at cutover** | Replaced by `interpretations/` + deterministic `08-kg` exporter (promote `07-relations/measure.py` `CLOSED_VOCAB` into `dante_analyze/`) |
 | `09-location/`, `11-presence/`, `12-addressee/`, `13-cohort/` | **Retire at cutover** | Replaced by `interpretations/` facets + code derivations |
@@ -699,8 +703,11 @@ Comparing `corpus_hashes` in `interpretations/<canticle>/NN.jsonl` against
    - c. The reference, speech, and identity questions, with switches for the reading and the session; X1, X2.
      **Implemented**; first run on 2026-12-25 with `google:gemma-4-31b-it`. X2: independent calls, since the
      session called the couple of *Inferno* 5 "the lustful" in all three runs and its input grew to 18,000
-     tokens within 27 verses. X1 stays open: the right option was often missing (*noi*, 5:90) or worded
-     ambiguously, so the options were corrected and `base` and `reading` are to be run again.
+     tokens within 27 verses. X1: no reading. Many options were missing or ambiguous, so they were corrected
+     and both conditions run again: of 282 figures over three runs, each had 279 right and the same 3 wrong
+     (*colui*, 1:129). `base` found Paolo, Francesca, and Gianciotto without being told; the reading made
+     the run a fifth shorter (78 against 95 minutes) but has to be written and reviewed first. The options were
+     corrected on these same verses, so the whole of cantos 1 and 5 is still to confirm the result.
      Code: `dante_analyze/frame.py`, `questions.py`, `scoring.py`, and
      [`interpretations/ask.py`](interpretations/README.md#questions-step-2c). With the answers of the key, cantos 1
      and 5 take about 55 and 95 questions. Until the first design is retired, answers go to a folder of their own.

@@ -15,7 +15,7 @@ from dante_analyze.answer_key import AnswerKey
 from dante_analyze.frame import NARRATOR, Frame
 from dante_analyze.questions import (
     ANYONE, CLAUSE, NONE, QuestionAdapter, Questions, Reply, Session, answers_path, letter, load_answers,
-    parse_reply,
+    parse_reply, same_name,
 )
 from dante_analyze.scoring import Scorer, score
 
@@ -146,6 +146,44 @@ class QuestionTest(unittest.TestCase):
         self.assertLess(order.index("ref:104.4"), order.index("ref:101.2:wide"))
         self.assertNotIn("ref:104.4:wide", order)
         self.assertEqual(questions.frame.root(dc.Mention(101, 2)), questions.frame.root(dc.Mention(104, 4)))
+
+    def test_refused_options_come_back_with_new_ones(self) -> None:
+        """5:106 *noi*: the pair was refused at first, and is offered again."""
+        questions, asked = Questions(adapter(5), lines=(88, 114)), {}
+        for q in questions.ask():
+            asked[q.id] = q
+            reply = Reply(NONE, q.at[0]) if q.id == "ref:106.3" else key_reply(q, self.scorers[5])
+            questions.answer(q, reply)
+        nodes = [o.node for o in asked["ref:106.3:wide"].options]
+        self.assertIn("80.5", nodes)
+        self.assertIn("both:5:88", nodes)
+        self.assertGreater(len(nodes), len(asked["ref:106.3"].options))
+        self.assertEqual(questions.frame.root(dc.Mention(80, 5)), questions.frame.root(dc.Mention(106, 3)))
+
+    def test_one_pair_has_one_name(self) -> None:
+        known = ["Paolo e Francesca", "Francesca da Rimini", "Guido", "anime"]
+        for name in ("Francesca e Paolo", "Francesca da Rimini e Paolo Malatesta", "Paolo e Francesca"):
+            self.assertEqual("Paolo e Francesca", same_name(name, known))
+        self.assertEqual("Francesca", same_name("Francesca", known))
+        self.assertEqual("Francesca da Rimini", same_name("Francesca", known, ["Francesca da Rimini"]))
+        for name in ("Paolo", "Paolo e Virgilio", "Paolo, Francesca e Dido", "Guido da Montefeltro",
+                     "anime dei lussuriosi"):
+            self.assertEqual(name, same_name(name, known, ["Francesca da Rimini"]))
+        two = ["Guido Cavalcanti", "Guido Guinizzelli"]
+        self.assertEqual("Guido", same_name("Guido", two, two))
+
+    def test_identity_can_be_anyone(self) -> None:
+        questions = Questions(adapter(1), lines=(121, 135))
+        for q in questions.ask():
+            reply = key_reply(q, self.scorers[1])
+            if q.id == "who:129.3":
+                reply, _ = parse_reply("Answer: anyone\nLine: 129", q)
+                self.assertEqual(ANYONE, reply.choice)
+            questions.answer(q, reply)
+        M, scorer = dc.Mention(129, 3), self.scorers[1]
+        self.assertNotIn(questions.frame.root(M), questions.frame.names)
+        self.assertEqual("right", scorer.figure(questions.frame, M, scorer.key.mentions["129.3"],
+                                                questions.clauses, questions.anyone))
 
     def test_anyone(self) -> None:
         questions, asked = self.run_with_key(1, (93, 99))
