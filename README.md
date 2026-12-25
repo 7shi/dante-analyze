@@ -94,7 +94,7 @@ joining on the `04-tags` `[n]` tag numbers. All four are **complete and committe
 canticles (100 cantos)**; per-pass design and measured results are in each subdir's `README.md`.
 See [KG-en.md](KG-en.md) / [KG-ja.md](KG-ja.md) for a walkthrough of the full ladder, and
 [KG-PROBLEM.md](KG-PROBLEM.md) for a known limitation (parked). The planned redesign over
-`dante-corpus`, which states the events of the poem as formal facts and derives graph and lock from them, is in
+`dante-corpus`, which writes the events of the poem as facts in a DSL embedded in Lean and derives graph and lock from them by rules, is in
 [REARCHITECTURE.md](REARCHITECTURE.md).
 
 1. **Registry** (`05-registry/`, pure code) — one canonical, source-spelled node per figure across

@@ -7,11 +7,17 @@ flow replaces it. The first redesign (two scene-wide model calls) is closed and 
 ## Goal
 
 Say in a formal language *who did what to whom, where, and on whose word*, for all 100 cantos, and derive
-from it what others use:
+from it what others use. The language is a small DSL embedded in
+[Lean](https://lean-lang.org/) ([below](#facts)): the poem is written down as facts, and what follows from them as rules.
+
+```lean
+-- che cacciar de le Strofade i Troiani
+event 11/2 "cacciare" (subj: Arpie, obj: Troiani) in narration
+```
 
 | Output | Role |
 |---|---|
-| Fact base | main product: events, figures, contexts, places and presence as facts with verse coordinates |
+| Fact base, in the DSL | main product: events, figures, contexts, places and presence as facts with verse coordinates |
 | `08-kg` | the graph of figures: nodes and edges written out from the facts |
 | `14-lock` | who, where and to whom per scene, for translation. Identity only, never meaning or paraphrase |
 | `15-digest` | verification: can a scene be retold correctly from the lock? |
@@ -25,11 +31,11 @@ This repository adds contexts, the course of the journey, and rules of inference
 ```text
 dante-corpus              sentences, arguments, figures, speakers
                           ▼
-[1] Facts (code)          events, arguments, contexts
+[1] Facts (code)          events, arguments, contexts, written as Lean files
                           ▼
 [2] Journey (LLM + hand)  places, entrances and exits, similes, prophecies, scenes ◄── the only stored readings
                           ▼
-[3] Rules (code)          presence, relations, contradictions
+[3] Rules (Lean)          presence, relations, contradictions
                           ▼
 [4] Output (code)         08-kg, 14-lock ──► 15-digest
 ```
@@ -44,16 +50,17 @@ Principles:
 
 ## Facts
 
-An event is an individual, and its arguments and attributes are facts about it (Neo-Davidsonian style), written as in
-Datalog. *Inferno* 13:10–11, *le brutte Arpie ... che cacciar de le Strofade i Troiani*:
+An event is an individual, and its arguments, attributes and context are stated about it (Neo-Davidsonian style). Facts are
+**data in a DSL embedded in Lean**, which Python writes from the corpus, one file per canto:
 
-```prolog
-event("inf:13:11.2", "cacciare").
-arg("inf:13:11.2", "subj", "Arpie").
-arg("inf:13:11.2", "obj", "Troiani").
-arg("inf:13:11.2", "obl:di", "Strofadi").
-attr("inf:13:11.2", "tense", "remote past").
-holds("inf:13:11.2", "narration").
+```lean
+def pier := speech .PierDellaVigna narration
+
+def canto13 : List Event := [
+  -- che cacciar de le Strofade i Troiani
+  event 11/2 "cacciare" (subj: Arpie, obj: Troiani) in narration,
+  -- ma non però ch'alcuna sen rivesta
+  event 104/7 "rivestire" (subj: souls) in negated pier ]
 ```
 
 The notation is a draft, to be settled by the trial on *Inferno* 13.
@@ -62,22 +69,36 @@ The notation is a draft, to be settled by the trial on *Inferno* 13.
 - **Roles are syntactic.** The subject of a passive is turned into the object, and its agent into the subject.
   Agent, theme and the like are not assigned.
 - **A figure** is its canonical name, or the coordinate of its first noun phrase when it has none
-  (`inf:13:131.4`). A made-up name varies between cantos and joins people who are not the same. For display the
+  (*Inf.* 13:131.4). A made-up name varies between cantos and joins people who are not the same. For display the
   words of the verse are used.
 - **Things** (*tristo annunzio*) are arguments by coordinate and take no part in rules about figures.
-- **A pair or crowd** is a figure with `member` facts.
+- **A pair or crowd** is a figure with members.
+
+### Why Lean
+
+Written with a syntax of our own, the facts read like a DSL, and Lean supplies what we would otherwise have to build: parser,
+checker, and a language for the rules. In a trial:
+
+- a misspelt figure, an unknown role and a context put together wrongly did not compile, and the message named the place;
+- a rule in the same language gave *Arpie chases Troiani* with its verse;
+- four cantos of 149 to 202 predicates, with coordinates in place of figures, took about 3 seconds each.
+
+Besides, properties of the rules can be proved, for instance that what is denied or only said is never taken for what the
+poem tells.
+
+- **Facts are data, not axioms.** Lean does not notice when axioms contradict each other, and then anything can be proved.
+  As data, contradictions are found by a check and listed. The poem is also full of lies, hearsay and denials, which must
+  not be asserted. A passage can still be turned into a proposition where something is to be proved about it.
+- **Text and commentary are layers.** Only the literal text is written here. An allegorical reading could be added on top, one
+  for each commentator, without touching it.
+- **Python stays** for reading the corpus, asking the model and writing `08-kg` and `14-lock` from what Lean prints.
+- **Cost**: Lean has to be installed, in a version fixed by a `lean-toolchain` file. No library beyond Lean itself is
+  planned.
 
 ### Contexts
 
-An event does not simply hold. It holds *in a context*, and contexts are nested:
-
-```prolog
-context("inf:q13:93", "speech", "narration").
-speaker("inf:q13:93", "Pier della Vigna").
-context("inf:neg13:104.7", "negated", "inf:q13:93").
-event("inf:13:104.7", "rivestire").
-holds("inf:13:104.7", "inf:neg13:104.7").      % ma non però ch'alcuna sen rivesta
-```
+An event does not simply hold. It holds *in a context*, and contexts are nested: in 13:104 above, a denial inside a
+speech of Pier della Vigna, inside the narration.
 
 | Kind | Decided by |
 |---|---|
@@ -94,9 +115,28 @@ modals *potere*, *dovere* and *volere* are attributes of the event, like tense.
 
 ### Limits
 
-No scope of quantifiers (*alcuna*, *ciascuno* are marked, not analysed), no word senses, no allegory. AMR and UNL
-are possible export formats, not the store: AMR rests on an English lexicon of senses and leaves out tense in its
-standard form, UNL needs a mapping to a vocabulary of its own, and neither has verse coordinates.
+No scope of quantifiers (*alcuna*, *ciascuno* are marked, not analysed), no word senses, no allegory.
+
+### Why not AMR, UNL or Lojban
+
+All three are ready-made languages for the meaning of sentences, and Lojban counts here as one of them. They are not used, for
+these reasons:
+
+- **They ask for decisions the verse does not make.** AMR needs a sense for each verb from PropBank, a lexicon of English;
+  UNL needs concepts of its own vocabulary and semantic roles; Lojban needs a root with its fixed places, and invites a
+  choice between four kinds of cause for a plain *ché*. Such choices are interpretations by a model, hard to check in the verse.
+  Here verbs stay lemmas and roles stay syntactic, both from the reviewed corpus.
+- **They would replace what is already there.** `skel`, `skel.proposition()` and `coref` give predicates, arguments, tense,
+  polarity and figures. A translation into another language of meaning would do that work again, with new mistakes.
+- **They lose or lack what is needed.** Standard AMR leaves out tense and number. None of them has verse coordinates, so a
+  statement could not be traced back to its words without additions.
+- **They describe sentences, not a work.** The same figure over a canto, where the travellers are, and who is present lie
+  outside AMR and UNL as such.
+- **They do not check content.** AMR and UNL state, but nothing follows from the statements, and nothing says that two of
+  them conflict. Lojban rests on predicate logic and can express rules, but has no standard tool that runs or checks them, so
+  it would have to be translated into something like Lean anyway. Rules and checks are the use of a formal account here.
+
+They remain possible as export formats, if someone needs them, once senses have been chosen (stage D).
 
 ## Journey
 
@@ -115,21 +155,23 @@ Scenes serve the readers of the results. No earlier step works by scene, and onl
 
 ## Rules
 
-Rules derive facts from facts, so that a result can name the verses it rests on:
+Rules are functions in Lean that derive facts from facts. A result names the verses it rests on:
 
-```prolog
-present(F, E)    :- arg(E, "subj", F), holds(E, "narration"), figure(F).
-relates(X, L, Y) :- event(E, V), arg(E, "subj", X), arg(E, "obj", Y), label(V, "obj", L).
+```lean
+def relations (es : List Event) : List (Figure × String × Figure × Pos) :=
+  es.filterMap fun e => do return (← e.arg .subj, ← label e.verb, ← e.arg .obj, e.pos)
 ```
 
-- **Presence**: from narrated events, speaking and being addressed, between entrance and exit. The first rule
-  is a sketch: a figure of a relative clause such as 13:11 acts in the narration, but not on the stage.
+- **Presence**: from narrated events, speaking and being addressed, between entrance and exit. Being
+  the subject of a narrated event is not enough: a figure of a relative clause such as 13:11 acts in the narration, but not
+  on the stage.
 - **Relation labels**: the 31 labels of v1 become rules from verb and role
   ([`verbs.tsv`](interpretations/tables/verbs.tsv)). A verb with several meanings has no label. The verb always remains.
 - **Contradictions**: someone speaks after leaving; two places at once; a narrated event of a figure nobody saw enter.
 - **Paraphrase check**: facts rendered as plain sentences by code show mistakes of the corpus and of `coref`.
 
-The rules start as plain Python. Whether an engine for Datalog is worth a dependency is decided when they are known.
+Checks of consistency run when the files are compiled, and what they find is listed rather than stopping the build, since it
+may be the poem, the corpus or the rule that is odd.
 
 ## Outputs
 
@@ -170,7 +212,7 @@ agree, it can be written with coordinates or a closed list, and more than one pr
 1. `dante-corpus`: the `coref` layer for all cantos, in its branch `coref`
    ([plan](../dante-corpus/coref/PLAN.md)). Nothing is built here until it is merged, except the trial on
    *Inferno* 1, 5 and 13 that is one of its conditions.
-2. Stage A on *Inferno* 13. Settle the notation. Then *Inferno* 1 and 5.
+2. Stage A on *Inferno* 13. Settle the notation in Lean. Then *Inferno* 1 and 5.
 3. Stages B and C on the same three cantos, up to the lock.
 4. All cantos; `15-digest`.
 5. Cutover: v1 passes `01`–`07`, `09`, `11`–`13` and their code go. Then `dante-dravidian`.
@@ -186,7 +228,7 @@ agree, it can be written with coordinates or a closed list, and more than one pr
 
 ## When the corpus changes
 
-Facts, rules and outputs are rebuilt, which takes seconds. The journey keeps the words at its coordinates, so
+Facts and outputs are rebuilt, which takes seconds for a canto and minutes for all. The journey keeps the words at its coordinates, so
 that a change of the text is noticed; rows that no longer fit are listed, not dropped. Only the digest and
 the region boundaries cache model output, by the content they were given. This settles
 [`KG-PROBLEM.md`](KG-PROBLEM.md).

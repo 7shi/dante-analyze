@@ -26,11 +26,12 @@ lexicon checks, and diff-only markup storage—are **superseded upstream** by `d
 [`REARCHITECTURE.md`](REARCHITECTURE.md) has the design and the order of work. In short:
 
 1. The corpus gives sentences, arguments and, with its `coref` layer, figures and speakers.
-2. Code turns them into formal facts: events, arguments, and the contexts in which they hold (narration, speech,
-   negation, condition, simile, prophecy).
+2. Code turns them into facts in a small DSL embedded in Lean: events, arguments, and the contexts in which they
+   hold (narration, speech, negation, condition, simile, prophecy).
 3. One table per canto, drafted by few questions and corrected by hand, holds the course of the journey: places,
    entrances and exits, scenes.
-4. Rules derive presence, relations and contradictions, and `08-kg` and `14-lock` are written out from the result.
+4. Rules in Lean derive presence, relations and contradictions, and `08-kg` and `14-lock` are written out from the
+   result.
 
 First the `coref` layer is finished; then comes a trial on *Inferno* 13, 1 and 5. Blind runs that withhold the entities of the corpus, as a benchmark
 for obscure works, may follow after cutover.
