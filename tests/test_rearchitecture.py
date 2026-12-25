@@ -68,7 +68,7 @@ class TestRearchitectureCore(unittest.TestCase):
         # 1:93 (`93-129`) resumes interrupted quote 1:91 (`91-91`).
         q93 = self.adapter.quote_by_id["1:93"]
         self.assertEqual(q93.resumes_quote_id, "1:91")
-        self.assertTrue(q93.cross_scene)
+        self.assertTrue(self.adapter.is_cross_scene(q93))
 
         # 1:67 (`Rispuosemi: «Non omo...»`) pre-resolves addressee to Dante from fused `+mi`.
         q67 = self.adapter.quote_by_id["1:67"]

@@ -10,10 +10,10 @@ import argparse
 from pathlib import Path
 
 from dante_corpus import api as dc_api
+from dante_corpus.coref.questions import answers_path
 
 from dante_analyze import CantoAdapter, load_scenes
 from dante_analyze.assembly import Assembly, assemble
-from dante_analyze.questions import answers_path
 
 
 def spans(lines: tuple[int, ...]) -> str:

@@ -13,28 +13,22 @@ from pathlib import Path
 from typing import Iterable
 
 import dante_corpus as dc
+from dante_corpus.coref.frame import TRAVELLERS, Node, parse_mention, slot_mention
+from dante_corpus.coref.names import fold_key, name_parts, same_name
+from dante_corpus.coref.questions import (
+    ANYONE, CLAUSE, NONE, UNKNOWN_NAMES, Question, Questions, Reply, load_answers,
+)
+from dante_corpus.coref.tables import guide, noun_kinds
 
 from ._paths import INTERPRETATIONS_DIR
 from .corpus_adapter import CantoAdapter, SkelArgItem, SkelItem
-from .frame import TRAVELLERS, Node, parse_mention, slot_mention
-from .labels import fold_key
-from .questions import (
-    ANYONE, CLAUSE, NONE, UNKNOWN_NAMES, Question, Questions, Reply, load_answers, name_parts, same_name,
-)
-from .tables import noun_kinds, verb_labels
+from .tables import verb_labels
 
 CORRECTIONS_DIR = INTERPRETATIONS_DIR / "corrections"
 _FIELDS = ("kind", "coord", "word", "answer", "source", "note")
 _GOD = "Dio"                                       # narration that names God does not show God
 _KINDS = {"PERSON": "person", "DEITY": "person", "GROUP": "person", "CREATURE": "creature", "PLACE": "place"}
 _TARGETS = {"obj": "obj", "iobj": "to", "obl:a": "to", "obl:con": "con"}      # roles of the verb table
-
-
-def guide(canticle: str, canto: int) -> str:
-    """Who goes with Dante: like the narrator's *io*, a convention of the work and not grammar."""
-    if canticle == "inferno" or canticle == "purgatorio" and canto <= 30:
-        return "Virgilio"
-    return "Beatrice" if canticle == "purgatorio" or canto <= 30 else "Bernardo di Chiaravalle"
 
 
 # --- Corrections -------------------------------------------------------------------------

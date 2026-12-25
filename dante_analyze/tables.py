@@ -1,4 +1,4 @@
-"""The hand-edited tables of `interpretations/tables/`: which nouns are persons, what verbs relate."""
+"""The hand-edited table of `interpretations/tables/`: what verbs relate."""
 from __future__ import annotations
 
 import csv
@@ -7,12 +7,6 @@ from functools import cache
 from ._paths import INTERPRETATIONS_DIR
 
 TABLES_DIR = INTERPRETATIONS_DIR / "tables"
-
-
-@cache
-def noun_kinds() -> dict[str, str]:
-    """Noun lemma -> person | creature | either. A noun that is not listed is a thing."""
-    return {row["lemma"]: row["kind"] for row in _table("nouns")}
 
 
 @cache

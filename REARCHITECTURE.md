@@ -102,9 +102,9 @@ if it depends on what the graph or the lock is for.
 
 | Item | Proposal | Reason |
 |---|---|---|
-| Rules and questions of coreference, answer key, noun table | **moves now** | part of the layer |
-| Quote parties, impersonal verbs, calls, similes that syntax marks | **moves now** | grammar and form |
-| Who guides Dante, by canto (`guide()`) | **moves now** | *the travellers* needs it, though it is a convention of the work |
+| Rules and questions of coreference, answer key, noun table | **moved** | part of the layer |
+| Quote parties, impersonal verbs, calls, similes that syntax marks | **moved** | grammar and form |
+| Who guides Dante, by canto (`guide()`) | **moved** | *the travellers* needs it, though it is a convention of the work |
 | `skel` arguments with their figures filled in | likely moves | a join of two layers of the corpus; useful to any reader |
 | Other helpers of `corpus_adapter.py` | likely moves, or is dropped | most serve the first design |
 | Where the travellers are, by verse range | open | commentaries agree, translation needs it; but it is narrative, not a property of words |
@@ -117,7 +117,7 @@ The open items are decided after the coreference layer is done, with its data at
 
 ### Order
 
-1. `dante-corpus`: move the generator, generate and check the layer (steps 1–5 there).
+1. `dante-corpus`: generate and check the layer (steps 3–5 there; the generator has moved).
 2. Both: how the layers fit together (step 6 there), and the items above that are likely or open.
 3. Here: rewrite this document on that basis, then the assembly, X4, and the builders.
 
@@ -461,7 +461,7 @@ X5 uses the v1 partition for both sides, so that it measures the answers and not
 no key for X6, only something to read against.
 
 **Answer key**: all 274 slots of *Inferno* 1 and 5 and the speaker and addressee of every quote, in
-[`ref/answers/`](ref/answers/README.md), for scoring only and never read by a run. Each entry has the coordinate, the word, the right
+`../dante-corpus/coref/key/`, for scoring only and never read by a run. Each entry has the coordinate, the word, the right
 referent, other acceptable answers, the reason, and a confidence. Passages that commentators dispute, such
 as *'l tuo dottore* (5:123), accept more than one answer. The draft is written from the verse; the
 maintainer confirms doubtful and disputed entries and a random sample of those that agree with run 5, since
@@ -782,7 +782,7 @@ Comparing `corpus_hashes` in `interpretations/<canticle>/NN.jsonl` against
    - a. In `dante-corpus`: inflection of nominals and its checks, correction of the annotations it finds
      wrong, then the link and candidate views. Candidates rely on gender and number, so this comes first.
      **Done**: `Canto.links()` and `Canto.candidates()`.
-   - b. Answer key for *Inferno* 1 and 5; score X3 with it. **Drafted** in [`ref/answers/`](ref/answers/README.md),
+   - b. Answer key for *Inferno* 1 and 5; score X3 with it. **Drafted** in `../dante-corpus/coref/key/`,
      to be confirmed by the maintainer. X3: 38 links right, none wrong.
    - c. The reference, speech, and identity questions, with switches for the reading and the session; X1, X2.
      **Implemented**; first run on 2026-12-25 with `google:gemma-4-31b-it`. X2: independent calls, since the
@@ -796,7 +796,8 @@ Comparing `corpus_hashes` in `interpretations/<canticle>/NN.jsonl` against
      *colui che* of a simile; both are now left to code. The same answers then give 316, two of them because
      the key was too narrow (1:18, 5:139).
      Code: `dante_analyze/frame.py`, `questions.py`, `scoring.py`, and
-     [`interpretations/ask.py`](interpretations/README.md#questions-step-2c). With the answers of the key, cantos 1
+     `interpretations/ask.py`, all since moved to
+     [`dante-corpus`](../dante-corpus/coref/README.md). With the answers of the key, cantos 1
      and 5 take about 55 and 95 questions. Until the first design is retired, answers go to a folder of their own.
    - d. Try one canto not seen so far (*Inferno* 13) and check it against the commentaries, without a key.
      **Done** on 2026-12-25: 108 answers, about 40 of 205 positions wrong (80% right; 88% up to line 108, 63%

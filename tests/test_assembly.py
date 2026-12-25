@@ -8,16 +8,20 @@ from pathlib import Path
 
 import dante_corpus as dc
 
-from dante_analyze.answer_key import AnswerKey
-from dante_analyze.assembly import Assembly, Correction, guide, load_corrections, noun_kinds, verb_labels
-from dante_analyze.interpretation import CLOSED_VOCAB
-from dante_analyze.questions import Questions, Reply, record
-from dante_analyze.scoring import Scorer
+from dante_corpus.coref.answer_key import AnswerKey
+from dante_corpus.coref.questions import Questions, Reply, record
+from dante_corpus.coref.scoring import Scorer, key_reply
 
-from tests.test_questions import adapter as load_adapter, key_reply
+from dante_analyze import CantoAdapter, load_scenes
+from dante_analyze.assembly import Assembly, Correction, load_corrections, verb_labels
+from dante_analyze.interpretation import CLOSED_VOCAB
 
 M = dc.Mention
-adapter = cache(load_adapter)
+
+
+@cache
+def adapter(number: int) -> CantoAdapter:
+    return CantoAdapter("inferno", number, load_scenes("inferno", number)[1])
 
 
 def answers(number: int, change: dict[str, str] | None = None) -> dict[str, dict]:
@@ -83,7 +87,6 @@ class AssemblyTest(unittest.TestCase):
     def test_tables(self) -> None:
         self.assertLessEqual(set(verb_labels().values()), set(CLOSED_VOCAB))
         self.assertLessEqual({role for _, role in verb_labels()}, {"obj", "to", "con"})
-        self.assertEqual({"person", "creature", "either"}, set(noun_kinds().values()))
 
     def test_speech(self) -> None:
         found = {s.quote_id: s for s in self.done[5].speeches}
@@ -147,10 +150,6 @@ class AssemblyTest(unittest.TestCase):
         self.assertTrue(a.missing)
         self.assertIsNone(next(s for s in a.speeches if s.quote_id == "5:88").speaker)
 
-    def test_guide(self) -> None:
-        self.assertEqual(["Virgilio", "Virgilio", "Beatrice", "Beatrice", "Bernardo di Chiaravalle"],
-                         [guide(*x) for x in (("inferno", 1), ("purgatorio", 30), ("purgatorio", 31),
-                                              ("paradiso", 1), ("paradiso", 32))])
 
 
 if __name__ == "__main__":

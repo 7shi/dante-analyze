@@ -381,13 +381,13 @@ Existing shared primitives include:
 The redesign ([`REARCHITECTURE.md`](REARCHITECTURE.md)) works from corpus coordinates instead of tags, through
 these modules:
 
-- `corpus_adapter.CantoAdapter`: one canto of `dante-corpus`, indexed by position;
-- `frame.Frame`: positions joined into groups that mean the same figure, by syntax and by answers;
-- `questions`: the questions put to the model over a `Frame`, the answer files, and the comparison of names
-  (`same_name`, `name_parts`);
+- `corpus_adapter.CantoAdapter`: one canto of `dante-corpus`, indexed by position (a `CantoIndex` of
+  `dante_corpus.coref`, with what the scenes of the first design need);
 - `assembly.Assembly`: figures, events, speech and presence from the answers, and the corrections
   (`load_corrections`) that win over them;
-- `answer_key` and `scoring`: scoring only, never imported by the modules above.
+- `tables`: the relation labels of verbs.
+
+Who is meant (`Frame`, `Questions`, the comparison of names, the answer key) is decided in `dante_corpus.coref`.
 
 Re-export promoted public helpers from `dante_analyze/__init__.py` when other passes or users should
 import them from the top-level package.

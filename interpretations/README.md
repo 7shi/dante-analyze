@@ -80,28 +80,11 @@ make -C interpretations export-staging CANTICLE=inferno CANTO=1 STAGING=tmp/spik
 - **Parallel-safe across cantos**: each canto writes only `interpretations/<canticle>/NN.jsonl` over
   read-only `dante-corpus` and `01-scenes` inputs (pass a distinct `--log` per worker if fanning out).
 
-## Questions (step 2c)
+## Questions
 
-The design that replaces the passes above: code joins the mentions that syntax settles
-([`frame.py`](../dante_analyze/frame.py)), and the model answers one question per call about the rest
-([`questions.py`](../dante_analyze/questions.py), prompts in [`QUESTIONS.md`](QUESTIONS.md)). It chooses words of the
-verse by letter; only the last kind of question, who a group is, asks for a name.
-
-```bash
-uv run python interpretations/ask.py inferno -c 1 --lines 82-99 --show 3        # look at prompts, no model
-uv run python interpretations/ask.py inferno -c 1 --lines 82-99 --out tmp/try -m MODEL
-make -C interpretations x1x2 CANTO=1 MODEL=...   # 3 runs each: base, --reading v1
-make -C interpretations x1x2 CANTO=5 MODEL=...   # can run beside the other canto
-make -C interpretations x1x2 CANTO=5 CONDS=session RUNS=1 MODEL=...
-make -C interpretations x1x2-score               # no model
-```
-
-- `OUT/runN/<canticle>/NN.jsonl` holds one record per question (options, answer, deciding line, digest of the
-  prompt). A rerun asks only what is missing or whose prompt changed. `run.jsonl` and `requests.jsonl` are logs.
-- `--lines` limits the questions to those verses, plus the parties of the quotes that overlap them.
-- `--reading` shows the prose reading of the scene. `--session` keeps one conversation per canto.
-- `--score` compares with [`ref/answers/`](../ref/answers/README.md): each answer by itself, and the figure
-  each position has after joining. *Open* means that no name or key phrase tells which figure it is.
+The rules and the questions about who is meant are now in `dante-corpus`
+([`coref/`](../../dante-corpus/coref/README.md)), where the answers become a layer of the corpus. The assembly below still
+reads the answer files. It is rewritten for the finished layer.
 
 ## Assembly and corrections
 
@@ -115,7 +98,7 @@ stored answers. No model is called, and nothing it makes is a source.
 
 Two tables, drafted once for all 100 cantos and edited by hand, serve the assembly:
 
-- `tables/nouns.tsv`: nouns for a `person` or a `creature`, and those for `either` a figure or a thing (*anima*,
+- `resources/coref/nouns.tsv` of `dante-corpus`: nouns for a `person` or a `creature`, and those for `either` a figure or a thing (*anima*,
   *luce*, *fiamma*). A noun that is not listed is a thing, and takes no part in events or presence.
 - `tables/verbs.tsv`: the relation label of a verb for its object (`obj`), indirect object (`to`), or companion
   (`con`). A verb that has more than one meaning (*prendere*, *fare*) is not listed, and its relation has no label.

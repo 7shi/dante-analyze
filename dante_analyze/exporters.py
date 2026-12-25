@@ -156,7 +156,7 @@ def build_canticle_kg(
                 "lines": [qc.span.start_line, qc.span.end_line],
                 "speaker": spk,
                 "signal": sp_rec.get("signal") or "none",
-                "flags": ["cross-scene"] if qc.cross_scene else [],
+                "flags": ["cross-scene"] if adapter.is_cross_scene(qc) else [],
             })
 
         # Relation edges with token-accurate `asserter`.
