@@ -105,7 +105,7 @@ Output: 13-cohort/<canticle>/NN.txt    — per scene a `## Scene s-e: name` bloc
 A scene with no class/generic present writes the `# (no soul-class present in this scene)` marker.
 
 Read downstream with `load_cohort(canticle, canto)` → `{(s,e): [{cohort, source, basis_start,
-basis_end}, …]}` (in `dante_analyze.checkpoint`, beside `load_presence`).
+basis_end}, …]}` (in `dante_analyze.checkpoint`).
 
 ## Rollup — the canonical region view (pure code, no model)
 
@@ -164,7 +164,7 @@ resolves `anima mal nata` from the residual (`llm`).
 
 ## Notes
 
-- `load_cohort` and `COHORT_LINE_RE` live in `dante_analyze/checkpoint.py`, beside `load_presence` —
+- `load_cohort` and `COHORT_LINE_RE` live in `dante_analyze/checkpoint.py` —
   reused parsing belongs in the package, not in a pass script (ARCHITECTURE "Shared Code"; feedback
   memory `feedback_shared_library_reuse`).
 - Individual+collective bundles are now split upstream: a label like `Dante, noble souls of Limbo`

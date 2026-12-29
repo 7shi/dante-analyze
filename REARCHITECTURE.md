@@ -4,7 +4,7 @@
 reviewed after it. Next is the [translation trial](#translation-trial). What the journey holds and which outputs stay is
 decided after that trial, not before.
 
-The v1 pipeline (`01-scenes` to `15-digest`) was completed; what the corpus has replaced (`02` to `06`, `12`) is removed, and the rest stays until the new flow replaces it. The first redesign (two
+The v1 pipeline (`01-scenes` to `15-digest`) was completed; what the corpus has replaced (`02` to `06`, `11`, `12`) is removed, and the rest stays until the new flow replaces it. The first redesign (two
 scene-wide model calls) is closed and removed. Its results are in [`interpretations/RESULTS.md`](interpretations/RESULTS.md),
 its code and the long design document in commit `3020d9b`.
 
@@ -255,7 +255,7 @@ noticed; rows that no longer fit are listed, not dropped. This settles [`KG-PROB
 | `dante_analyze/corpus_adapter.py` | tells what a speaker points at |
 | `dante_analyze/tables.py`, `interpretations/tables/verbs.tsv` | relation labels, a draft |
 | `experiments/lean/` | trial of the DSL |
-| numbered directories | v1. `02` to `06` and `12` were compared with the corpus, which was corrected where they were right, and removed; `07`, `08`, `11` and `14` are output only, `13` and `15` output and a code-only script; the others still run |
+| numbered directories | v1. `02` to `06` and `12` were compared with the corpus, which was corrected where they were right, and removed; so was `11`, which `presence.py` replaces; `07`, `08` and `14` are output only, `13` and `15` output and a code-only script; the others still run |
 
 ## Settled by experiment
 

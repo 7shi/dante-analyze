@@ -3,6 +3,7 @@
 > **How v1 was made.** The passes `02` to `06` and `12`, and the scripts of `07`, `08`, `11`, `14` and partly of `13` and `15`, are
 > removed: who is meant and who speaks to whom is now in the `coref` layer of `dante-corpus`. Their output from `07` on stays, but
 > v1 cannot be rebuilt from this tree. The removed code and data are in git up to commit `40ba9e9`.
+> The output of `11` went later, replaced by `dante_analyze/presence.py`; its verdicts are still in the `cast` of `14-lock`.
 
 A single-page map of the whole pipeline: how the analysis flows from Dante's source text to a
 referent-resolved knowledge graph, a per-scene translation context lock, and the digest edition that
@@ -135,7 +136,7 @@ and measured results.
 | [08-kg](08-kg/README.md) | Assemble the graph: join edges + speakers → JSONL | 04, 05, 06, 07 | `nodes/edges/speech_edges.jsonl` | code | geometry: each edge in one scene, `[n]` exists |
 | [09-location](09-location/README.md) | Current physical setting per scene, source place-words | 02, 01 (self-recap) | `NN.txt` | LLM (+CoT) | basis range within scene |
 | [10-topography](10-topography/README.md) | Fold settings into canonical regions (positional walk) | 09 | `<canticle>.txt`, `.clusters.txt` | hybrid (LLM boundary, code naming) | every term gets a region |
-| [11-presence](11-presence/README.md) | Label roster figures present vs mentioned | 04, 05 (roster); 06, 08 (soft anchors) | `NN.txt` | code + LLM | closed-set roster; basis within scene |
+| 11-presence (removed) | Label roster figures present vs mentioned | 04, 05 (roster); 06, 08 (soft anchors) | `NN.txt` | code + LLM | closed-set roster; basis within scene |
 | 12-addressee (removed) | Who each speech span is addressed to | 06, 11 | `NN.txt` | hybrid (code-first, LLM ≥2) | addressee in candidate pool; basis in span |
 | [13-cohort](13-cohort/README.md) | Resident soul-class per scene, + per-region rollup | 11, 05, 10 (rollup) | `NN.txt`, `<canticle>.txt` | hybrid (code-first, LLM ≥2) | cohort in candidate list; basis within scene |
 | [14-lock](14-lock/README.md) | Final join: all five layers + KG → per-scene lock | 09, 10, 11, 12, 13, 08 | `NN.toml` | code | one entry/scene; region totality; basis ranges |

@@ -58,7 +58,6 @@ load_relations(canticle, canto) -> [{subj, predicate, obj, frame, start, end}, �
 load_kg(canticle)               -> {nodes: […], edges: […], speech_edges: […]}            # 08-kg graph
 load_locations(canticle, canto) -> {(start, end): [{it, en, basis_start, basis_end}, …]}
 load_topography(canticle)       -> {region: {en, surfaces, runs}}
-load_presence(canticle, canto)  -> {(start, end): [{who, status, basis_start, basis_end}, …]}
 load_cohort(canticle, canto)    -> {(start, end): [{cohort, source, basis_start, basis_end}, …]}
 load_lock(canticle, canto)      -> {canticle, canto, scenes: […]}
 load_digest(canticle, canto)    -> {(start, end): {en, ja}}
@@ -82,7 +81,7 @@ available_cantos(canticle)      -> [canto, …]       # those with scenes
 ### Path constants
 
 ```python
-SCENE_DIR  RELATIONS_DIR  KG_DIR  LOCATION_DIR  TOPOGRAPHY_DIR  PRESENCE_DIR  COHORT_DIR  LOCK_DIR  DIGEST_DIR
+SCENE_DIR  RELATIONS_DIR  KG_DIR  LOCATION_DIR  TOPOGRAPHY_DIR  COHORT_DIR  LOCK_DIR  DIGEST_DIR
 INTERPRETATIONS_DIR
 ```
 
