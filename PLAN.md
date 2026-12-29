@@ -1,7 +1,7 @@
 # dante-analyze plan
 
 Status: the v1 15-pass pipeline (`01-scenes` through `15-digest`) is complete and committed across all
-100 cantos, and `dante-corpus` has since completed its six-layer grammatical and entity annotations.
+100 cantos, and `dante-corpus` has since completed its grammatical, entity and coreference annotations.
 The next milestone is **re-architecting `dante-analyze` onto the completed `dante-corpus` substrate**
 as specified in [`REARCHITECTURE.md`](REARCHITECTURE.md).
 
@@ -27,16 +27,14 @@ lexicon checks, and diff-only markup storage—are **superseded upstream** by `d
 translation. In short:
 
 1. The corpus gives sentences, arguments and, with its `coref` layer, figures and speakers.
-2. Code turns them into facts in a small DSL embedded in Lean: events, arguments, and the contexts in which they
-   hold (narration, speech, negation, condition, simile, prophecy).
-3. One table per canto, drafted by few questions and corrected by hand, holds the course of the journey: places,
-   entrances and exits, scenes.
-4. Rules in Lean derive presence, relations and contradictions, and `08-kg` and `14-lock` are written out from the
-   result.
+2. Code reads events off it: arguments with their figures, and the contexts in which they hold (narration, speech, negation,
+   condition, simile and others). **Done**: `dante_analyze/events.py`. Nothing is stored.
+3. A few verses are translated into Lojban by rule, to see what a translation still lacks. **Next.**
+4. The graph of one figure, then a comparison with v1.
+5. Then it is decided what else is made: a table of the journey (places, entrances and exits), the lock, the digest.
 
-First the `coref` layer is finished. Then the design is reviewed, and whether its first stage is built is decided
-there. Proposed are a trial on *Inferno* 13, 1 and 5, and one of translating a few verses into Lojban by rule. Blind runs that withhold the entities of the corpus, as a benchmark
-for obscure works, may follow after cutover.
+Facts and rules in Lean are put off until the rules need more than Python gives. Blind runs that withhold the entities of the
+corpus, as a benchmark for obscure works, may follow after cutover.
 
 ## Optional digest follow-ups (after cutover)
 

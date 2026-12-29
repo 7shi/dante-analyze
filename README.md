@@ -93,9 +93,9 @@ passes turn it into a knowledge graph of the poem (entities + who-does-what + re
 joining on the `04-tags` `[n]` tag numbers. All four are **complete and committed for all three
 canticles (100 cantos)**; per-pass design and measured results are in each subdir's `README.md`.
 See [KG-en.md](KG-en.md) / [KG-ja.md](KG-ja.md) for a walkthrough of the full ladder, and
-[KG-PROBLEM.md](KG-PROBLEM.md) for a known limitation (parked). The planned redesign over
-`dante-corpus`, which writes the events of the poem as facts in a DSL embedded in Lean and derives graph and lock from them by rules, is in
-[REARCHITECTURE.md](REARCHITECTURE.md).
+[KG-PROBLEM.md](KG-PROBLEM.md) for a known limitation (parked). The redesign over
+`dante-corpus`, under way in [REARCHITECTURE.md](REARCHITECTURE.md), reads who does what, and on whose word, off the corpus
+without a model: `uv run python -m dante_analyze.events inferno 13 --verses`.
 
 1. **Registry** (`05-registry/`, pure code) — one canonical, source-spelled node per figure across
    the work, with closed-vocabulary node typing (the LLM typing runs upstream in

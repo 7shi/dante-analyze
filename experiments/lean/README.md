@@ -1,8 +1,8 @@
 # Trial of a DSL in Lean (2026-12-25)
 
 Three events of *Inferno* 13 written as facts, to see whether Lean suits the design in
-[`REARCHITECTURE.md`](../../REARCHITECTURE.md#why-lean). It is evidence for the review of that design, not a start of the
-implementation. Figures and contexts were written by hand.
+[`REARCHITECTURE.md`](../../REARCHITECTURE.md#lean-is-put-off). At the review of 2026-12-30 Lean was
+put off; the trial is kept for when the rules call for it. Figures and contexts were written by hand.
 
 ```bash
 cd experiments/lean

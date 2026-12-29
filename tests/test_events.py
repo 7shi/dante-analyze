@@ -1,0 +1,107 @@
+"""Events, their contexts, pairs and presence, on places read in the verse. No model."""
+from __future__ import annotations
+
+import unittest
+from functools import cache
+
+from dante_analyze.events import Event, Events, events
+from dante_analyze.presence import presence
+from dante_analyze.tables import LABELS, verb_labels
+
+
+@cache
+def canto(canticle: str, number: int) -> Events:
+    return events(canticle, number)
+
+
+def find(canticle: str, number: int, line: int, word: str) -> Event:
+    return next(e for e in canto(canticle, number) if e.at[0] == line and e.word == word)
+
+
+# canticle, canto, line, word, contexts from the outermost in
+CONTEXTS = [
+    ("inferno", 13, 104, "rivesta", "speech wish negated"),
+    ("inferno", 13, 23, "vedea", "negated"),
+    ("inferno", 13, 23, "facesse", "negated"),                      # a relative clause under what is denied
+    ("inferno", 13, 25, "Cred'", ""),
+    ("inferno", 13, 26, "uscisser", "content content content"),     # Cred' io ch'ei credette ch'io credesse
+    ("inferno", 13, 40, "arso", "compared"),                        # the picture is not told, what it shows is
+    ("inferno", 13, 42, "cigola", "compared"),
+    ("inferno", 13, 43, "usciva", ""),
+    ("inferno", 13, 46, "creder", "speech condition"),
+    ("inferno", 13, 49, "distesa", "speech hypothetical negated"),
+    ("inferno", 13, 88, "lega", "speech condition content content"),        # come: how
+    ("inferno", 13, 126, "uscisser", "compared"),
+    ("inferno", 1, 27, "lasciò", "negated"),
+    ("inferno", 1, 55, "acquista", "compared"),                     # E qual è quei che
+    ("inferno", 1, 70, "fosse", "speech"),                          # ancor che
+    ("inferno", 5, 22, "impedir", "speech command negated"),        # an infinitive that forbids
+    ("inferno", 5, 29, "fa", "compared"),
+    ("inferno", 5, 57, "tòrre", "speech aim"),
+    ("inferno", 5, 79, "piega", ""),                                # sì tosto come: when
+    ("inferno", 5, 84, "vegnon", "compared"),
+    ("inferno", 5, 105, "vedi", "speech"),                          # come vedi: as is the case
+    ("inferno", 26, 29, "vede", "compared"),                        # Quante 'l villan ... di tante fiamme
+    ("inferno", 26, 82, "scrissi", "speech"),                       # quando, beside a condition
+    ("inferno", 26, 93, "nomasse", "speech"),                       # prima che
+    ("inferno", 26, 97, "vincer", "speech negated"),                # né ... né ... potero
+    ("inferno", 26, 116, "negar", "speech speech command negated"),
+    ("purgatorio", 3, 79, "escon", "compared"),
+    ("purgatorio", 3, 85, "vid'", ""),
+]
+
+
+class EventsTest(unittest.TestCase):
+    def test_contexts(self) -> None:
+        for canticle, number, line, word, expected in CONTEXTS:
+            with self.subTest(f"{canticle} {number}:{line} {word}"):
+                got = " ".join(c.kind for c in find(canticle, number, line, word).contexts)
+                self.assertEqual(expected, got)
+
+    def test_every_predicate_once(self) -> None:
+        ev = canto("inferno", 13)
+        self.assertEqual(sorted((s.line, s.token) for s in ev.canto.skel()), [e.at for e in ev])
+
+    def test_who_believes(self) -> None:
+        inner = find("inferno", 13, 26, "uscisser")
+        self.assertEqual(["Dante", "Virgilio", "Dante"], [str(c.who) for c in inner.contexts])
+        speech = find("inferno", 13, 104, "rivesta").contexts[0]
+        self.assertEqual("Pier della Vigna", str(speech.who))
+        needs = find("inferno", 13, 88, "dirne").contexts[-1]       # *ti piaccia dirne*: who is asked, not "it"
+        self.assertEqual("Pier della Vigna", str(needs.who))
+
+    def test_told_and_claimed(self) -> None:
+        self.assertTrue(find("inferno", 13, 11, "cacciar").told)
+        kissed = find("inferno", 5, 136, "basciò")
+        self.assertFalse(kissed.told)
+        self.assertTrue(kissed.claimed)
+        self.assertFalse(find("inferno", 13, 49, "distesa").claimed)
+
+    def test_conditions(self) -> None:
+        self.assertEqual(((46, 5),), find("inferno", 13, 49, "distesa").conditions)
+
+    def test_pairs(self) -> None:
+        def pairs(e: Event) -> set[tuple]:
+            return {(p.doer.name, p.label, p.role, p.other.name) for p in e.pairs()}
+        self.assertIn(("Arpie", "chases", "obj", "Troiani"), pairs(find("inferno", 13, 11, "cacciar")))
+        passive = find("inferno", 13, 3, "segnato")                 # che da neun sentiero era segnato
+        self.assertEqual({("obj", "«un bosco» (2)")}, {(p.role, p.other.label) for p in passive.pairs()})
+
+    def test_subject_of_an_infinitive(self) -> None:
+        tornar = find("inferno", 13, 54, "tornar")                   # dove tornar li lece
+        self.assertEqual("Dante", next(str(a.who) for a in tornar.args if a.role == "subj"))
+
+    def test_labels(self) -> None:
+        self.assertLessEqual(set(verb_labels().values()), LABELS)
+
+    def test_presence(self) -> None:
+        five = {p.figure.name: p for p in presence(canto("inferno", 5)) if p.figure.name}
+        self.assertIn(67, five["Paride"].shown)                     # Vedi Parìs
+        self.assertEqual((), five["Lancillotto"].shown)             # only told of
+        self.assertEqual((), five["Dio"].shown)
+        self.assertIn(136, five["Francesca da Rimini"].shown)
+        self.assertIn(108, five["Virgilio"].shown)                  # with *ci*, the travellers
+
+
+if __name__ == "__main__":
+    unittest.main()

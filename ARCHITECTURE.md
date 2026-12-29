@@ -383,11 +383,12 @@ these modules:
 
 - `corpus_adapter.CantoAdapter`: one canto of `dante-corpus`, indexed by position (a `CantoIndex` of
   `dante_corpus.coref` that also tells what a speaker points at);
-- `assembly.Assembly`: figures, events, speech and presence from the answers, and the corrections
-  (`load_corrections`) that win over them;
+- `events.Events`: the predicates of a canto with their figures and the contexts in which they hold, read off the
+  corpus on each call;
+- `presence.presence`: who is shown and who is only mentioned, by verse;
 - `tables`: the relation labels, and which verb has which.
 
-Who is meant (`Frame`, `Questions`, the comparison of names, the answer key) is decided in `dante_corpus.coref`.
+Who is meant is decided in the `coref` layer of `dante-corpus`.
 
 Re-export promoted public helpers from `dante_analyze/__init__.py` when other passes or users should
 import them from the top-level package.
