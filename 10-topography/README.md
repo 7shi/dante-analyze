@@ -1,6 +1,6 @@
 # 10-topography — canonical regions (context-lock Step 2)
 
-The place analogue of `05-registry`. `09-location` emits, per scene, the current-setting **surface**
+`09-location` emits, per scene, the current-setting **surface**
 the source uses (`it`) — deliberately noisy: across 100 cantos, 371 place-naming lines use 337
 distinct surfaces. This pass folds those surfaces into a small set of canonical **regions** and
 assigns one region per scene, a **piecewise-constant region sequence** — the macro where-layer the
@@ -21,7 +21,7 @@ order, each term either continues the **same** stretch as the term above it or b
 only against the *current* region, a later canto can never be merged back into an earlier one — the
 region sequence is **piecewise-constant by construction**, so recurrence is impossible.
 
-**Naming is code, not the model** (the `05-registry` split: deterministic merge, model residual).
+**Naming is code, not the model** (deterministic merge, model residual).
 The model only marks `same`/`new`; code names each region from its member surfaces — the most
 frequent, ties broken by earliest appearance — and disambiguates a shared label in journey order
 (`lo scoglio`, `lo scoglio #2`). So no coined or unrepresentative label can leak in.

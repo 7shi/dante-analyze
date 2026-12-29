@@ -1,7 +1,8 @@
 # dante-analyze
 
 The formalization / knowledge-graph layer for Dante's *Divine Comedy*. It consumes the
-shared corpus from `dante-corpus`, owns the scene segmentation, and runs the LLM analysis passes.
+shared corpus from `dante-corpus`, owns the scene segmentation, and keeps the output of the LLM
+analysis passes (v1) while a redesign over the corpus replaces them one by one.
 
 ## Premise
 
@@ -21,24 +22,23 @@ measured against — not a shortcut poured in.
 
 - `dante_analyze/` — shared library (LLM gateway, prompt builders, checkpoint I/O, CLI)
 - `01-scenes/` — scene segmentation JSON (committed)
-- `02-markup/` — person-reference markup (intermediate)
-- `03-reading/` — free prose reading per scene (committed)
-- `04-tags/` — `n. Name` identity-first resolution per tag (committed)
-- `05-registry/` — canonical KG nodes per figure, with node typing (committed)
-- `06-speech/` — speaker per quote span (committed)
-- `07-relations/` — event edges per scene (committed)
-- `08-kg/` — the assembled per-canticle graph as JSONL (regenerable: `make -C 08-kg`)
+- `07-relations/` — event edges per scene (output only)
+- `08-kg/` — the assembled per-canticle graph as JSONL (output only)
 - `09-location/` — per-scene current setting (committed)
 - `10-topography/` — canonical regions per canticle (committed)
-- `11-presence/` — present cast versus merely-mentioned referents per scene (committed)
-- `12-addressee/` — addressee per speech span: who each speaker is talking to (committed)
-- `13-cohort/` — which class of souls dwells in each scene, with a per-region rollup (committed)
-- `14-lock/` — the per-scene translation context lock: a pure-code join of all layers plus the KG (committed)
-- `15-digest/` — the digest edition: a bilingual per-scene retelling constrained to the lock, and its conformance proof (committed)
+- `11-presence/` — present cast versus merely-mentioned referents per scene (output only)
+- `13-cohort/` — which class of souls dwells in each scene, with a per-region rollup (output, and the rollup)
+- `14-lock/` — the per-scene translation context lock: a pure-code join of all layers plus the KG (output only)
+- `15-digest/` — the digest edition: a bilingual per-scene retelling constrained to the lock, and its conformance proof (output, and the proof)
+- `interpretations/` — hand-edited tables of the redesign
 - `ref/` — hand-written reference material, kept as an evaluation anchor (per "Premise": a reference
   is for evaluation, never an input): `inferno-01.toml`, a full hand-built Inferno 1 lock the
   generated `14-lock` is compared against structurally, and `PLAN.md`, the parked design sketch the
   built lock refines
+
+"Output only" means that the pass can no longer be run. `02-markup` to `06-speech` and `12-addressee` worked out who is meant and
+who speaks to whom; `dante-corpus` now has this reviewed, word by word, so they are removed, and with them the scripts that read
+them. Code and data are in git up to commit `40ba9e9`.
 
 ## Usage
 
@@ -68,58 +68,29 @@ your-workspace/
 └── dante-analyze/     # this repo (analysis layer)
 ```
 
-## Generation
-
-```bash
-make markup
-make reading
-make tags
-```
-
 ## Query
 
 See [`dante_analyze/README.md`](dante_analyze/README.md) for the full CLI and API reference.
 
 ```bash
 uv run dante-analyze scenes  show inferno 1
-uv run dante-analyze reading show inferno 1
-uv run dante-analyze tags    show inferno 1
+uv run dante-analyze lock    show inferno 1
+uv run dante-analyze digest  show inferno 1
 ```
 
 ## Knowledge graph
 
-The `02-markup → 03-reading → 04-tags` ladder produces the referent-resolved material; four further
-passes turn it into a knowledge graph of the poem (entities + who-does-what + relations) by code
-joining on the `04-tags` `[n]` tag numbers. All four are **complete and committed for all three
-canticles (100 cantos)**; per-pass design and measured results are in each subdir's `README.md`.
-See [KG-en.md](KG-en.md) / [KG-ja.md](KG-ja.md) for a walkthrough of the full ladder, and
-[KG-PROBLEM.md](KG-PROBLEM.md) for a known limitation (parked). The redesign over
-`dante-corpus`, under way in [REARCHITECTURE.md](REARCHITECTURE.md), reads who does what, and on whose word, off the corpus
-without a model: `uv run python -m dante_analyze.events inferno 13 --verses`.
-
-1. **Registry** (`05-registry/`, pure code) — one canonical, source-spelled node per figure across
-   the work, with closed-vocabulary node typing (the LLM typing runs upstream in
-   `04-tags/node_types.py`, cached in `04-tags/types.txt`), set support, and code-extracted alias
-   surfaces. → `05-registry/README.md`
-2. **Speech** (`06-speech/`, pure code) — speaker per quote span: the unique canonical first-person
-   referent in the span's own region, joined onto the registry; else `(unattributed)`. →
-   `06-speech/README.md`
-3. **Relations** (`07-relations/`, LLM) — event edges per scene (`- [subj] predicate [obj] | frame:
-   … | lines a-b`) over a closed 31-predicate vocabulary, citing the `04-tags` `[n]`. →
-   `07-relations/README.md`
-4. **Assembly** (`08-kg/`, pure code) — joins the relation edges + speaker data into the graph,
-   resolving each cited `[n]` through `load_tags` → `load_registry` to a node. Output is per-canticle
-   JSONL (`08-kg/<canticle>/{nodes,edges,speech_edges}.jsonl`). → `08-kg/README.md`
+`08-kg/` holds a graph of the poem for all 100 cantos (entities, who does what, on whose word) as per-canticle JSONL
+(`{nodes,edges,speech_edges}.jsonl`), joined from the event edges of `07-relations/` over a closed 31-predicate vocabulary.
+See [KG-en.md](KG-en.md) / [KG-ja.md](KG-ja.md) for how it was made.
 
 ```bash
-make -C 08-kg                                   # (re)assemble the graph + geometry check
-uv run dante-analyze registry  show inferno
-uv run dante-analyze speech    show inferno 1
 uv run dante-analyze relations show inferno 1
 uv run dante-analyze kg        show inferno edges   # part: nodes | edges | speech_edges
 ```
 
-The speaker/edge data is intended to feed the translation context lock (`dante-dravidian`, below).
+The redesign over `dante-corpus`, under way in [REARCHITECTURE.md](REARCHITECTURE.md), reads who does what, and on whose word,
+off the corpus without a model: `uv run python -m dante_analyze.events inferno 13 --verses`.
 
 ## Context lock
 
@@ -127,57 +98,27 @@ The context lock is a per-scene **identity-and-setting record** that fixes what 
 digest must not get wrong — where the scene is set, which class of souls dwells there, who is
 present versus merely mentioned, who speaks and is addressed, and who/what each referring expression
 resolves to. Identity and setting **only**: never the source's meaning or a paraphrase. Each scene
-carries its line range as a verifiable `basis` anchor.
+carries its line range as a verifiable `basis` anchor. It was built from the text (no external geography
+or canon), one judgment per pass; design and measured results are in each subdir's `README.md`:
 
-The KG is action-only (who-does-what); it carries no **setting**, nor who is bodily present versus
-merely named, nor who each speech span is addressed to, nor which class of souls dwells in a place.
-The context lock supplies those missing layers, built bottom-up from the text (no external geography
-or canon), mirroring the person pipeline (`04-tags` surface → `05-registry` canonical) applied to
-places — **one judgment per pass**, so judgments never contaminate each other. Six passes are
-committed for all three canticles (100 cantos); per-pass design and measured results are in each
-subdir's `README.md`:
-
-1. **Location** (`09-location/`, LLM) — each scene's current physical setting in the source's own
-   place-words, current-setting-only (a merely named, recalled, or compared place is excluded), with
-   a source-line basis. → `09-location/README.md`
-2. **Topography** (`10-topography/`, LLM + code) — folds those per-scene surfaces into canonical
-   **regions** via a positional journey-walk, one region per scene (a piecewise-constant sequence).
-   The place analogue of the registry. → `10-topography/README.md`
-3. **Presence** (`11-presence/`, code + LLM) — code gathers each scene's already-resolved roster
-   (`04-tags` → `05-registry`); the LLM only labels each figure **present** (bodily on stage) or
-   **mentioned** (named but absent), with a source-line basis. The person analogue of the
-   location/topography split. → `11-presence/README.md`
-4. **Addressee** (`12-addressee/`, code + LLM) — for each attributed `06-speech` span, code makes the
-   candidate pool = the scene's **present** cast (`11-presence`) minus the speaker, and resolves it
-   directly when the pool is empty (`(none)`) or a single figure (`code`); the LLM picks from the
-   closed list only when ≥2 present figures remain. The dialogue analogue of the speaker join. →
-   `12-addressee/README.md`
-5. **Cohort** (`13-cohort/`, code + LLM) — which class of souls dwells in each scene. Code makes the
-   candidate set = the scene's **present** cast (`11-presence`) kept to `05-registry` `class`/`generic`
-   types, and resolves it directly when empty (no line) or a single class (`code`); the LLM names the
-   resident class(es) only when ≥2 remain. `rollup.py` (pure code) then folds the per-scene cohorts
-   onto the `10-topography` regions. The narrative-state analogue of topography. → `13-cohort/README.md`
-
-6. **Lock** (`14-lock/`, pure code, no LLM) — the final join: per-canto TOML, one `[[scene]]` table
-   per scene, gathering all five layers plus the KG (`08-kg`) into a per-scene identity-and-setting
-   record — `location`, `region`, `cohort`, `cast` (present/mentioned), `speech`
-   (speaker/addressee), and the KG's resolved `refer`/`relations`/`simile`. A structural check
-   guards scene coverage, region totality, and basis ranges. → `14-lock/README.md`
-
-This completes the translation context lock.
+1. **Location** (`09-location/`, LLM) — each scene's current physical setting in the source's own place-words.
+2. **Topography** (`10-topography/`, LLM + code) — folds those into canonical **regions**, one per scene.
+3. **Presence** (`11-presence/`) — each figure **present** (bodily on stage) or **mentioned** (named but absent).
+4. **Cohort** (`13-cohort/`) — which class of souls dwells in each scene; `rollup.py` folds this onto the regions.
+5. **Lock** (`14-lock/`) — the join: per-canto TOML, one `[[scene]]` table per scene, with these layers, speaker and addressee of
+   each speech, and the KG's resolved `refer`/`relations`/`simile`.
 
 ## Digest edition
 
 The context lock's first **consumer**, and its proof (`15-digest/`). A 1–2 sentence bilingual
 (English + Japanese) retelling per scene at story-reading density — more than a plot summary, lighter
 than a line-by-line translation — built with the scene's `14-lock` entry as the **closed *who/where*
-vocabulary** and `03-reading` for *what happens*. The digest may not introduce a name, place, or
+vocabulary**. The digest may not introduce a name, place, or
 soul-class the lock does not list for the scene, so a pure-code conformance check measures whether the
 lock kept the retelling from drifting. Generated for all three canticles (100 cantos); LLM prose plus
 a code-only proof. → `15-digest/README.md`
 
 ```bash
-make -C 15-digest                          # generate all three canticles
 make -C 15-digest check                    # measure 14-lock conformance (no LLM)
 uv run dante-analyze digest show inferno 1 # render as paragraphed bilingual prose
 ```

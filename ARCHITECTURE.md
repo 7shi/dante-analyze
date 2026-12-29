@@ -7,7 +7,8 @@ coreference. The architecture is built around one rule:
 
 **The model proposes; code checks, normalizes, joins, and resumes.**
 
-Read this before changing an existing pass or creating a new one.
+Read this before changing an existing pass or creating a new one. Many examples come from passes of v1 that are removed
+(`02` to `06`, `12`; see [`OVERVIEW.md`](OVERVIEW.md)). They are kept because the rules were learned there.
 
 ## Core Principles
 
@@ -351,32 +352,8 @@ Existing shared primitives include:
 - project path constants;
 - `call_llm`;
 - checkpoint loaders;
-- `number_scene` and tag-position helpers;
-- label normalization and classification: `norm_label`, `fold_key`, `split_set`, `is_deictic`
-  (a label led by a demonstrative/deictic-pronoun head → the `deictic` type), `mixed_bundle_pieces`
-  (the lowercase collective remainders an individual+collective bundle promotes to their own nodes),
-  and `is_capitalized_name` (a proper-name sequence, allowing lowercase prepositions, honorific titles
-  `conte`/`ser`/`imperadore`, elided-particle forms `d'Aquino`, and infix articles `Giacomo il Maggiore`;
-  a leading article stays an epithet) — the test that decides set membership and the registry
-  `grouped:` epithet flag;
-- registry joins such as `raw_to_canonical`, and the deterministic-identity input loaders
-  `load_aliases` / `load_types_cache` (with `ALIASES_FILE` / `TYPES_CACHE`): these read the
-  hand-maintained `05-registry/aliases.txt` and the typing cache `04-tags/types.txt` as **data**, so
-  a tool in another pass (e.g. `04-tags/coreference.py`, which needs the typing info to pick
-  coreference candidates) reads them through the shared library rather than importing a pass script;
-- the code-merged node fold `Nodes` (with `committed_cantos` and the closed typing vocabulary
-  `TYPES`, which includes `deictic`): the gather → `fold_key` merge → canonical selection shared by
-  the registry build (`05-registry/registry.py`, which renders + types-checks it) and the typing step
-  (`04-tags/node_types.py`, which classifies its canonicals). `_gather` also decomposes
-  individual+collective bundles (`mixed_bundle_pieces`) so they resolve as sets rather than one
-  `class` node. `apply_coref` selects overlay-applied vs. raw labels so the two callers fold
-  identically; promoting it keeps the fold in one place instead of importing one pass's script from
-  the other;
-- the per-tag coreference overlay applied inside `load_tags` (`load_coref`, `04-tags/coref.txt`):
-  identity corrections live at the single tag-read layer so every consumer sees one per-tag
-  identity — `raw_to_canonical` is a global `fold_key` map and cannot route one surface to two
-  nodes, so disambiguation must be in the label, not the join;
-- quote-span geometry.
+- the inputs: `read_lines` (verses of `dante-corpus`), `available_cantos`, `load_scenes`;
+- labels: `norm_label`, `fold_key`, `split_set`.
 
 The redesign ([`REARCHITECTURE.md`](REARCHITECTURE.md)) works from corpus coordinates instead of tags, through
 these modules:

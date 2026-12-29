@@ -1,26 +1,19 @@
-"""Corpus input readers: load markup lines, scene ranges/names, and the list of
-available cantos from the on-disk analysis artefacts."""
+"""Inputs of the passes: the verses, from `dante-corpus`, and the scenes, from `01-scenes`."""
 import json
-import sys
 
-from ._paths import SCENE_DIR, MARKUP_DIR
+import dante_corpus as dc
+
+from ._paths import SCENE_DIR
 
 
-def read_markup(canticle, canto):
-    """The marked lines (one per source line) for a canto, or exit if absent."""
-    path = MARKUP_DIR / canticle / f"{canto:02d}.txt"
-    if not path.exists():
-        print(f"Error: markup not found: {path} (run 02-markup/markup.py first)", file=sys.stderr)
-        sys.exit(1)
-    return [ln for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+def read_lines(canticle, canto):
+    """The verses of a canto, in order."""
+    return [line.text for line in dc.canto(canticle, canto).lines()]
 
 
 def available_cantos(canticle):
-    """Cantos that have a finished markup file, in order."""
-    d = MARKUP_DIR / canticle
-    if not d.is_dir():
-        return []
-    return sorted(int(p.stem[:2]) for p in d.glob("[0-9][0-9].txt"))
+    """Cantos that are divided into scenes, in order."""
+    return sorted(int(p.stem) for p in (SCENE_DIR / canticle).glob("[0-9][0-9].json"))
 
 
 def load_scenes(canticle, canto):

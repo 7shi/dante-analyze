@@ -1,5 +1,9 @@
 # Overview
 
+> **How v1 was made.** The passes `02` to `06` and `12`, and the scripts of `07`, `08`, `11`, `14` and partly of `13` and `15`, are
+> removed: who is meant and who speaks to whom is now in the `coref` layer of `dante-corpus`. Their output from `07` on stays, but
+> v1 cannot be rebuilt from this tree. The removed code and data are in git up to commit `40ba9e9`.
+
 A single-page map of the whole pipeline: how the analysis flows from Dante's source text to a
 referent-resolved knowledge graph, a per-scene translation context lock, and the digest edition that
 proves the lock holds. For usage and per-stage prose see [`README.md`](README.md); for the durable
@@ -21,7 +25,7 @@ keeps the method transferable to obscure works.
 | **Translation context lock** | 09–14 | location, region, presence, addressee, cohort → the per-scene lock |
 | **Consumer / proof** | 15 | bilingual digest, plus the code-only conformance proof of the lock |
 
-All three canticles (100 cantos) are complete and committed through 15-digest.
+All three canticles (100 cantos) were completed through 15-digest.
 
 ## Dependency graph
 
@@ -122,17 +126,17 @@ and measured results.
 | Pass | Purpose | Reads | Writes | Type | Key check |
 |------|---------|-------|--------|------|-----------|
 | [01-scenes](01-scenes/README.md) | Cut each canto into ordered gap-free scenes | corpus | `NN.json`, `<canticle>.md` | LLM (+CoT plan) | ranges cover canto, no gap/overlap |
-| [02-markup](02-markup/README.md) | Mark every person reference inline (not resolve) | corpus, 01 | `NN.txt` | LLM (+CoT) | round-trip: strip marks ⇒ source verbatim |
-| [03-reading](03-reading/README.md) | Free prose reading per scene — the source of truth for WHO | 02, 01 | `NN.txt` | LLM (+CoT) | none (free prose; errors accepted as data) |
-| [04-tags](04-tags/README.md) | Enumerate the reading's identifications, one `n. Name` per tag | 03, 02 | `NN.txt`; `types.txt`, `coref.txt` | LLM (+CoT) | every tag named once; pronoun ≠ own surface |
-| [05-registry](05-registry/README.md) | Fold labels into one canonical node per figure, typed | 04, `types.txt`, `coref.txt`, `aliases.txt` | `<canticle>.txt` | code | every label assigned once; type in vocabulary |
-| [06-speech](06-speech/README.md) | Speaker per quote span via first-person referent join | 05, 04, corpus | `NN.txt` | code | round-trip; every span emitted once |
+| 02-markup (removed) | Mark every person reference inline (not resolve) | corpus, 01 | `NN.txt` | LLM (+CoT) | round-trip: strip marks ⇒ source verbatim |
+| 03-reading (removed) | Free prose reading per scene — the source of truth for WHO | 02, 01 | `NN.txt` | LLM (+CoT) | none (free prose; errors accepted as data) |
+| 04-tags (removed) | Enumerate the reading's identifications, one `n. Name` per tag | 03, 02 | `NN.txt`; `types.txt`, `coref.txt` | LLM (+CoT) | every tag named once; pronoun ≠ own surface |
+| 05-registry (removed) | Fold labels into one canonical node per figure, typed | 04, `types.txt`, `coref.txt`, `aliases.txt` | `<canticle>.txt` | code | every label assigned once; type in vocabulary |
+| 06-speech (removed) | Speaker per quote span via first-person referent join | 05, 04, corpus | `NN.txt` | code | round-trip; every span emitted once |
 | [07-relations](07-relations/README.md) | Event edges per scene over a closed predicate vocabulary | 03, 04 | `NN.txt` | LLM (+CoT) | cited `[n]` exists; predicate/frame/lines valid |
 | [08-kg](08-kg/README.md) | Assemble the graph: join edges + speakers → JSONL | 04, 05, 06, 07 | `nodes/edges/speech_edges.jsonl` | code | geometry: each edge in one scene, `[n]` exists |
 | [09-location](09-location/README.md) | Current physical setting per scene, source place-words | 02, 01 (self-recap) | `NN.txt` | LLM (+CoT) | basis range within scene |
 | [10-topography](10-topography/README.md) | Fold settings into canonical regions (positional walk) | 09 | `<canticle>.txt`, `.clusters.txt` | hybrid (LLM boundary, code naming) | every term gets a region |
 | [11-presence](11-presence/README.md) | Label roster figures present vs mentioned | 04, 05 (roster); 06, 08 (soft anchors) | `NN.txt` | code + LLM | closed-set roster; basis within scene |
-| [12-addressee](12-addressee/README.md) | Who each speech span is addressed to | 06, 11 | `NN.txt` | hybrid (code-first, LLM ≥2) | addressee in candidate pool; basis in span |
+| 12-addressee (removed) | Who each speech span is addressed to | 06, 11 | `NN.txt` | hybrid (code-first, LLM ≥2) | addressee in candidate pool; basis in span |
 | [13-cohort](13-cohort/README.md) | Resident soul-class per scene, + per-region rollup | 11, 05, 10 (rollup) | `NN.txt`, `<canticle>.txt` | hybrid (code-first, LLM ≥2) | cohort in candidate list; basis within scene |
 | [14-lock](14-lock/README.md) | Final join: all five layers + KG → per-scene lock | 09, 10, 11, 12, 13, 08 | `NN.toml` | code | one entry/scene; region totality; basis ranges |
 | [15-digest](15-digest/README.md) | Bilingual retelling bounded to the lock vocabulary | 03, 14, 01 | `NN.txt` | LLM (+CoT); code proof | conformance: names/settings ∈ lock vocabulary |
@@ -146,18 +150,9 @@ nodes), never by re-reading text. This is why the hybrid lock passes (12/13) res
 units in code, and why the pure-code passes (05/06/08/14) carry no LLM at all. The rationale and the
 full rule set live in [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
-## Rebuild & invalidation
-
-A node-set change does **not** auto-propagate uniformly. The pure-code passes (06, 08, 14) reflect a
-new node set the moment they rerun (08 re-joins 07's edges along the way). The caching LLM/identity
-passes (09, 10, 11, 12, 13, 15) store finished cantos and **silently skip** changed ones, so they
-need a manual cache clear for the affected cantos before rerun. The always-correct fallback is a full
-clean (`make clean && make` across 11→15). The rebuild order, the per-pass cache list, and the open
-granular-invalidation problem are tracked in [`KG-PROBLEM.md`](KG-PROBLEM.md).
-
 ## Status
 
-Complete and committed for all three canticles (100 cantos) through 15-digest; the digest stays
+The output is complete for all three canticles (100 cantos) from 07-relations through 15-digest; the digest stays
 within the lock vocabulary 99.5% of the time, with every residual non-name material. Next priorities
 are listed in [`PLAN.md`](PLAN.md). The re-architecture over
 `dante-corpus`, which reads events with their figures and contexts off the corpus and derives the graph from them, is under way in

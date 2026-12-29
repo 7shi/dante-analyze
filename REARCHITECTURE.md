@@ -4,7 +4,7 @@
 reviewed after it. Next is the [translation trial](#translation-trial). What the journey holds and which outputs stay is
 decided after that trial, not before.
 
-The v1 pipeline (`01-scenes` to `15-digest`) is complete and stays until the new flow replaces it. The first redesign (two
+The v1 pipeline (`01-scenes` to `15-digest`) was completed; what the corpus has replaced (`02` to `06`, `12`) is removed, and the rest stays until the new flow replaces it. The first redesign (two
 scene-wide model calls) is closed and removed. Its results are in [`interpretations/RESULTS.md`](interpretations/RESULTS.md),
 its code and the long design document in commit `3020d9b`.
 
@@ -226,7 +226,7 @@ agree, it can be written with coordinates or a closed list, and more than one pr
 3. The graph of one figure: Francesca, Ulisse, Virgilio.
 4. Comparison with v1: edges without a counterpart, and the 85 speakers that differ.
 5. Then decide on the journey, the lock and the digest, and review this document again. Measure a canto of *Paradiso* by then.
-6. All cantos, then cutover: v1 passes that have been replaced go, with their code. Then `dante-dravidian`.
+6. All cantos, then cutover: the v1 passes that are left and have been replaced go, with their code. Then `dante-dravidian`.
 
 **How it is judged**
 
@@ -249,10 +249,8 @@ noticed; rows that no longer fit are listed, not dropped. This settles [`KG-PROB
 | `dante_analyze/events.py`, `presence.py`, `tests/test_events.py` | stage A, and who is shown |
 | `dante_analyze/corpus_adapter.py` | tells what a speaker points at |
 | `dante_analyze/tables.py`, `interpretations/tables/verbs.tsv` | relation labels, a draft |
-| `interpretations/corrections/inferno/13.tsv` | nothing reads it. Compared with the corpus: 33 of its 34 rows agree, and the other (129.2, *sen*) is no longer needed |
-| `interpretations/inferno/01.jsonl` | run 1 of the first redesign; nothing reads it |
 | `experiments/lean/` | trial of the DSL |
-| numbered directories | v1, untouched until cutover |
+| numbered directories | v1. `02` to `06` and `12` were compared with the corpus, which was corrected where they were right, and removed; `07`, `08`, `11` and `14` are output only, `13` and `15` output and a code-only script; the others still run |
 
 ## Settled by experiment
 

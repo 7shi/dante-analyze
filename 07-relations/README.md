@@ -1,5 +1,9 @@
 # 07-relations — subject–predicate–object edges per scene (KG Step 3)
 
+> **Output only.** `relations.py` and `measure.py` are removed, since their inputs `03-reading`
+> and `04-tags` went when `dante-corpus` took over their work. What follows describes how the
+> committed output was made; the code and its inputs are in git up to commit `40ba9e9`.
+
 `03-reading`/`04-tags` resolved WHO each tag is; `05-registry` folded those into canonical nodes;
 `06-speech` answered *who is speaking*. This pass answers the remaining KG question — **who does what
 to whom** — as line-oriented edges that cite the 04-tags tag numbers, so Step 4 joins them onto the

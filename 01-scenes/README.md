@@ -3,7 +3,7 @@
 This is the **first analysis pass** and the one every later pass is keyed to: it cuts each canto into
 ordered, gap-free **scenes**, the unit the whole pipeline iterates over. Every downstream pass loads
 this split with `load_scenes(canticle, canto)` → `(canto_title, [(start, end, scene_name), …])`, so
-the scene boundaries decided here fix the granularity of markup, reading, tags, and the KG.
+the scene boundaries decided here fix the granularity of all that follows.
 
 It is a **regenerate-only** builder: the segmentation is committed, so a normal run of the pipeline
 never re-invokes it (no special dependencies — the standard `uv sync` is enough). It reads the source

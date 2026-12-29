@@ -1,5 +1,9 @@
 # 13-cohort — which class of souls dwells in each scene (context-lock Step 5)
 
+> **Output, and `rollup.py`.** `cohort.py` and `measure.py` are removed, since their input
+> `05-registry` went when `dante-corpus` took over their work. What follows describes how the
+> committed output was made; the code and its inputs are in git up to commit `40ba9e9`.
+
 The narrative-state analogue of `10-topography`. `10-topography` fixes *where* a scene is set; this
 pass fixes *who resides there* — the **cohort**, the class of souls punished or rewarded in that
 place (the lustful, the gluttons, the heretics, the blessed of a sphere …). The action-only KG
@@ -117,11 +121,7 @@ with their scene counts), which is exactly why the judgment itself is kept per s
 ## Run
 
 ```bash
-uv run 13-cohort/cohort.py inferno [-c 1] [-m MODEL] [--no-think]
-uv run 13-cohort/rollup.py inferno purgatorio paradiso   # code only, no model
-make -C 13-cohort           # cohort.py (LLM) then rollup.py, all three canticles
-make -C 13-cohort rollup     # the rollup step alone
-uv run 13-cohort/measure.py inferno   # code-only residual tabulation (the table above)
+make -C 13-cohort           # rollup.py, all three canticles (code only)
 ```
 
 **Parallel-safe by canticle:** `cohort.py`'s only write target is `13-cohort/<canticle>/NN.txt`, so

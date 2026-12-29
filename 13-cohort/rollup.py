@@ -2,16 +2,15 @@
 """
 Cohort rollup — the canonical region view (pure code, no model).
 
-cohort.py judges the cohort per SCENE (the unit the lock consumes). This script folds those per-scene
-cohorts onto the canonical REGIONS of 10-topography, the place analogue of 05-registry's canonical
-view: for each region, the soul-classes its scenes resolve to, with the number of scenes backing
-each. It mirrors 10-topography's own render (one block per region in journey order) and makes no
-judgment — every cohort is already a checked, canonical class/generic label from cohort.py.
+The cohorts of v1 are per SCENE. This script folds them onto the
+canonical REGIONS of 10-topography: for each region, the soul-classes its scenes resolve to, with
+the number of scenes backing each. It mirrors 10-topography's own render (one block per region in journey order) and makes no
+judgment — every cohort is already a checked, canonical class/generic label.
 
 A scene (canto, s, e) belongs to the region whose 10-topography run in that canto contains its start
 line (the runs partition every scene, so the assignment is total).
 
-Input:  13-cohort/<canticle>/NN.txt  (per-scene cohorts; run cohort.py first)
+Input:  13-cohort/<canticle>/NN.txt  (per-scene cohorts; v1 output)
         10-topography/<canticle>.txt (regions)
 Output: 13-cohort/<canticle>.txt     (committed; per region its cohort soul-classes)
 """

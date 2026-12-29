@@ -1,25 +1,24 @@
 # dante-analyze plan
 
-Status: the v1 15-pass pipeline (`01-scenes` through `15-digest`) is complete and committed across all
-100 cantos, and `dante-corpus` has since completed its grammatical, entity and coreference annotations.
+Status: the v1 15-pass pipeline (`01-scenes` through `15-digest`) was completed across all 100 cantos. The
+passes whose work `dante-corpus` has taken over are being removed little by little, and `dante-corpus` has since completed its grammatical, entity and coreference annotations.
 The next milestone is **re-architecting `dante-analyze` onto the completed `dante-corpus` substrate**
 as specified in [`REARCHITECTURE.md`](REARCHITECTURE.md).
 
 For current v1 usage and pass summaries, see [`README.md`](README.md) and [`OVERVIEW.md`](OVERVIEW.md).
 For LLM engineering principles, read [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
-## Current baseline (v1, committed)
+## Baseline (v1)
 
 1. `01-scenes` segments all 100 cantos into 1,796 gap-free scenes.
-2. `02-markup -> 03-reading -> 04-tags` resolves person references per scene over raw verse text.
-3. `05-registry -> 06-speech -> 07-relations -> 08-kg` builds the per-canticle knowledge graph.
-4. `09-location -> 10-topography -> 11-presence -> 12-addressee -> 13-cohort -> 14-lock` produces
+2. `02-markup -> 03-reading -> 04-tags` resolved person references per scene. **Removed.**
+3. `05-registry -> 06-speech` (**removed**) `-> 07-relations -> 08-kg` built the per-canticle knowledge graph.
+4. `09-location -> 10-topography -> 11-presence -> 12-addressee (removed) -> 13-cohort -> 14-lock` produced
    the per-scene translation context lock (`14-lock/<canticle>/NN.toml`).
-5. `15-digest` generates the bilingual scene digest and verifies 99.5% conformance against the lock.
+5. `15-digest` holds the bilingual scene digest and verifies 99.5% conformance against the lock.
 
-Items parked during v1 that concerned morphosyntax—`02-markup` pronoun/pro-drop accuracy, pronoun
-lexicon checks, and diff-only markup storage—are **superseded upstream** by `dante-corpus` (`morph`,
-`case`, `np`, `dep`, `skel`, and `entities`) and will be retired rather than patched in `02-markup`.
+The output of `07-relations`, `08-kg`, `11-presence`, `13-cohort`, `14-lock` and `15-digest` stays without the scripts that made it,
+until the redesign replaces it. `01-scenes`, `09-location` and `10-topography` can still be run.
 
 ## Next milestone — Re-architecture over `dante-corpus`
 

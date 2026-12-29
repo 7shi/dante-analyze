@@ -1,5 +1,9 @@
 # 14-lock — the translation context lock
 
+> **Output only.** `lock.py` is removed, since its input `12-addressee` went when `dante-corpus`
+> took over their work. What follows describes how the committed output was made; the code and its
+> inputs are in git up to commit `40ba9e9`.
+
 The last pass of the context-lock direction (repository `PLAN.md` direction 1). Pure code, no LLM.
 
 `14-lock` joins the five committed context-lock layers plus the assembled knowledge graph into a

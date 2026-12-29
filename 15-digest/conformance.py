@@ -15,7 +15,7 @@ Japanese keeps every name in SOURCE spelling, so any Latin-script run is a name 
 membership check runs over those runs. Word-boundary ambiguity means Japanese out-of-lock detection
 is weaker than English — treat the English rate as the primary proof.
 
-Input:  15-digest/<canticle>/NN.txt   (committed digest — run digest.py first)
+Input:  15-digest/<canticle>/NN.txt   (committed digest; v1 output)
         14-lock/<canticle>/NN.toml    (committed lock — the licensed vocabulary)
 Output: a per-canto conformance report (stdout): asserted names, in-lock, and the out-of-lock list.
 """

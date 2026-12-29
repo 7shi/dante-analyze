@@ -1,12 +1,5 @@
-"""Label normalization and classification for the registry pass.
-
-These are the pure-code primitives the registry (`05-registry/`) builds on: an
-identity-preserving grouping key (`norm_label`), a lossy collision-detection key
-(`fold_key`), a set-label splitter (`split_set`), and the first-person surface sets
-used for speaker attribution (`06-speech/`). No edit distance and no LLM here — these
-only group what is exact-after-normalization; genuine near-dupes go to a human
-inspection list, and the residual typing/grouping is a downstream LLM step.
-"""
+"""Labels of figures and places: a grouping key that keeps identity (`norm_label`), a lossy key that finds
+variants (`fold_key`), and a splitter of labels that name several figures (`split_set`). Pure code."""
 import re
 import unicodedata
 
@@ -20,8 +13,8 @@ def norm_label(label):
     """The identity-preserving grouping key: NFC, whitespace collapsed, apostrophes
     canonicalized to U+0027. This NEVER replaces committed spelling — it only removes
     cosmetic noise so two spellings that differ in nothing but form group together.
-    The result is still a human-readable label (the registry's canonical heading is
-    chosen from the raw labels of a group, not from this key)."""
+    The result is still a human-readable label (a canonical heading is chosen from the raw
+    labels of a group, not from this key)."""
     s = unicodedata.normalize("NFC", label)
     s = _APOS_RE.sub("'", s)
     return _WS_RE.sub(" ", s).strip()
@@ -36,7 +29,7 @@ _ARTICLE_RE = re.compile(r"^(?:il|lo|la|i|gli|le|un|una)\s+")
 def fold_key(label):
     """A lossy key for CANDIDATE collision detection only (never a stored label):
     case-folded, leading article stripped, elision-insensitive. Two labels with the
-    same fold_key are flagged as a possible variant group for the registry to merge;
+    same fold_key are flagged as a possible variant group to merge;
     the canonical spelling is always picked from the raw labels, not from this key.
     No edit distance — measurement shows exact-after-normalization covers the head."""
     s = norm_label(label).casefold()
@@ -124,54 +117,3 @@ def split_set(label, known_labels):
             continue
         return None
     return pieces
-
-
-# Demonstrative / deictic-pronoun heads. A label LED by one of these names a different figure in
-# every scene (scene-local deixis), so it is not a stable individual node — it is typed `deictic`
-# and dropped from the cast/cohort. A superset of the demonstrative subset of coreference.py's
-# GOVERNORS; kept here so the typing step (04-tags/node_types.py) can classify deterministically.
-DEICTIC_HEADS = frozenset({
-    "quel", "quello", "quella", "quei", "quegli", "quelle",
-    "questo", "questa", "questi", "queste",
-    "costui", "costei", "costoro", "colui", "colei", "coloro",
-    "chi", "cui", "ciò", "tale", "tali",
-})
-
-
-def is_deictic(label):
-    """True if `label` is led by a demonstrative / deictic pronoun (DEICTIC_HEADS) — a scene-local
-    reference ("quel cane", "colui che va giuso", "quel di Brescia") that names a different person
-    per scene, so it is not a stable individual. Decided on the FIRST token alone, so real names
-    (Guido, Pier della Vigna, San Pietro, la Pia) are never caught."""
-    toks = norm_label(label).casefold().split()
-    return bool(toks) and toks[0] in DEICTIC_HEADS
-
-
-def mixed_bundle_pieces(label):
-    """For a comma label that bundles named individual(s) with lowercase collective phrase(s)
-    ("Dante, noble souls of Limbo"), return the lowercase (non-capitalized-name) pieces — the
-    collective remainders that must be promoted to their own nodes so the whole label resolves as a
-    SET (split_set) instead of a single `class` node that absorbs the individual. Returns [] when the
-    label is not such a bundle: no comma, no capitalized-name piece (a pure epithet/appositive like
-    "i pigri, lenti"), or every piece is already a capitalized name (a plain named set split_set
-    handles)."""
-    if "," not in label:
-        return []
-    pieces = [p for p in (norm_label(p) for p in label.split(",")) if p]
-    if len(pieces) < 2:
-        return []
-    named = [p for p in pieces if is_capitalized_name(p)]
-    rest = [p for p in pieces if not is_capitalized_name(p)]
-    if not named or not rest:
-        return []
-    return rest
-
-
-# First-person surface sets (case-folded), for speaker attribution in 06-speech.
-# A strong first-person tag (`io`/`i'`) inside a quote's own region attributes the
-# speaker; a weak one (`mi`/`me`) only does so as a fallback (signal: weak); plural
-# first person never auto-attributes. number_scene already drops the supplied-subject
-# `+`, so `[+io]`'s surface is `io` here.
-FIRST_PERSON_STRONG = {"io", "i'", "ïo"}        # io, i', ïo
-FIRST_PERSON_WEAK = {"mi", "m'", "me", "meco"}
-FIRST_PERSON_PLURAL = {"noi", "ci", "ne"}

@@ -1,11 +1,15 @@
 # Node identity — open problems
 
+> **How v1 was made.** The passes `02` to `06` and `12`, and the scripts of `07`, `08`, `11`, `14` and partly of `13` and `15`, are
+> removed: who is meant and who speaks to whom is now in the `coref` layer of `dante-corpus`. Their output from `07` on stays, but
+> v1 cannot be rebuilt from this tree. The removed code and data are in git up to commit `40ba9e9`.
+
 > **Scope.** The identity-resolution *mechanism* lives where it is used, not here: Fix 1 (deterministic
 > alias merge) and Fix 2 (per-tag coreference overlay) in `05-registry/README.md` ("Identity resolution
 > beyond fold_key"); the `deictic` type and the individual+collective bundle split in `04-tags/README.md`
 > (typing), `05-registry/README.md`, `ARCHITECTURE.md`, and the `11-presence` / `13-cohort` READMEs.
 > Other deferred quality work (pronoun-layer marking, diff-only storage, digest follow-ups) lives in
-> `PLAN.md` §2 "Deferred quality work". **This document tracks the one remaining open problem below.**
+> `PLAN.md` §2 "Deferred quality work". **This document tracks the one remaining open problem below**, which ended with the removal: nothing is rebuilt any more.
 
 ## Open problem — no granular invalidation
 

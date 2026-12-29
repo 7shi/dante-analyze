@@ -2,12 +2,11 @@
 Location pass for Dante's Divina Commedia (context-lock Step 1): per-scene LOCAL SETTING —
 where each scene physically is, in the work's own terms. The action-only KG (08-kg) carries no
 setting; this is the first pass that supplies the missing where-layer, and the per-scene location
-SURFACES it emits are what 10-topography will fold into canonical regions (mirroring 04-tags
-surface -> 05-registry canonical).
+SURFACES it emits are what 10-topography will fold into canonical regions (one canonical name
+per region).
 
-A single text-derived judgment over the SOURCE. Unlike tags.py/relations.py it replays no
-committed reading and uses no tags: it reads the plain source lines (numbered) plus the SETTING
-SO FAR carried from earlier scenes, and asks only where the scene is set.
+A single text-derived judgment over the SOURCE. It reads the plain source lines (numbered) plus the
+SETTING SO FAR carried from earlier scenes, and asks only where the scene is set.
 
 CURRENT SETTING ONLY. A place merely named, described, prophesied, or compared (Hell while the
 scene is still on the slope, Italy, the gate of St. Peter) is NOT the setting — it is a
@@ -25,13 +24,13 @@ states no place word of its own); `en` a short English gloss; `basis` the source
 within the scene that support the setting. The full quote is recoverable from the line refs at
 lock-assembly time (13-lock), so the checkable core is a line reference, not a fragile string.
 
-Chain-of-thought is ON by default (`--no-think` disables); same justification as reading.py
-(the where-reasoning runs in Ollama's own thinking channel, `resp.text` is the location lines,
-call_llm caps runaway). The per-scene structural check guards STRUCTURE only — well-formed lines,
+Chain-of-thought is ON by default (`--no-think` disables): the
+where-reasoning runs in Ollama's own thinking channel, `resp.text` is the location lines, and
+call_llm caps runaway. The per-scene structural check guards STRUCTURE only — well-formed lines,
 non-empty gloss, basis within the scene; whether the named place is the RIGHT one is
 interpretation, shipped as generated (no hand-proofreading).
 
-Input:  02-markup/<canticle>/NN.txt (source lines), scene ranges (01-scenes JSON via load_scenes).
+Input:  the verses (dante-corpus), scene ranges (01-scenes JSON via load_scenes).
 Output: 09-location/<canticle>/NN.txt — per scene a `## Scene s-e: name` block of location lines,
         plus a trailing `# recap` carrying the canto's final setting to the next canto (the file
         is the checkpoint: a finished scene is skipped on resume; delete to regenerate).
@@ -41,7 +40,7 @@ import re
 import sys
 
 from dante_analyze import (
-    LOCATION_DIR, MAX_LENGTH, available_cantos, load_scenes, read_markup, strip_to_source,
+    LOCATION_DIR, MAX_LENGTH, available_cantos, load_scenes, read_lines,
     call_llm, step_sep, out_path, done_scene_ends, read_recap, restore_blocks, scene_bodies,
     render_scene_block, append_canto,
 )
@@ -107,7 +106,7 @@ def check_locations(locs, malformed, s, e):
 def _numbered_source(lines, s, e):
     """The scene's plain source, each line prefixed with its source line number, so the model can
     cite a correct `basis` and the checker can validate it."""
-    return "\n".join(f"{ln} {strip_to_source(lines[ln - 1])}" for ln in range(s, e + 1))
+    return "\n".join(f"{ln} {lines[ln - 1]}" for ln in range(s, e + 1))
 
 
 def build_location_prompt(canto, canto_title, s, e, scene_name, source, carried):
@@ -244,7 +243,7 @@ def location_canto(canticle, canto, gen_model, include_thoughts, max_attempts=3)
     """Build one canto's locations, scene by scene, each scene carrying the settings established so
     far. The output file (NN.txt) is the checkpoint: each finished scene is written as it completes
     and skipped on resume; a trailing `# recap` carries the canto's final setting forward."""
-    lines = read_markup(canticle, canto)
+    lines = read_lines(canticle, canto)
     canto_title, scenes = load_scenes(canticle, canto)
     path = out_path(OUT_DIR, canticle, canto)
 
@@ -259,7 +258,7 @@ def location_canto(canticle, canto, gen_model, include_thoughts, max_attempts=3)
              for (s, e), body in scene_bodies(path).items()]
 
     # whole-canto source (lowercased), for the soft `it`-in-source warning
-    canto_src = " ".join(strip_to_source(ln) for ln in lines).lower()
+    canto_src = " ".join(lines).lower()
 
     print(f"Canto {canto}: {len(lines)} lines, {len(scenes)} scenes.")
     last_summary = prior[-1][2] if prior else recap
@@ -293,12 +292,12 @@ def location_canto(canticle, canto, gen_model, include_thoughts, max_attempts=3)
 def cmd_run(canticle, gen_model, only_canto, include_thoughts):
     cantos = available_cantos(canticle)
     if not cantos:
-        print(f"Error: no markup for {canticle} (run markup.py first)", file=sys.stderr)
+        print(f"Error: no scenes for {canticle} (see 01-scenes)", file=sys.stderr)
         sys.exit(1)
     if only_canto is not None:
         if only_canto not in cantos:
             print(f"Error: Canto {only_canto} not found for {canticle} "
-                  f"(no markup output for canto {only_canto:02d})", file=sys.stderr)
+                  f"(no scenes for canto {only_canto:02d})", file=sys.stderr)
             sys.exit(1)
         targets = [only_canto]
     else:

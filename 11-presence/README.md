@@ -1,5 +1,9 @@
 # 11-presence — present cast vs merely-mentioned (context-lock Step 3)
 
+> **Output only.** `presence.py` is removed, since its inputs `04-tags`, `05-registry` and
+> `06-speech` went when `dante-corpus` took over their work. What follows describes how the
+> committed output was made; the code and its inputs are in git up to commit `40ba9e9`.
+
 The person analogue of the current-setting vs referred-to-place split `09-location` / `10-topography`
 made for places. The action-only KG (`08-kg`) records who-does-what but does **not** mark who is
 *bodily present* in a scene versus who is only *named* (talked about, recalled, foretold, invoked, or

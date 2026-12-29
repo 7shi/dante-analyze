@@ -1,5 +1,9 @@
 # 15-digest — the digest edition (the context lock's first consumer)
 
+> **Output, and `conformance.py`.** `digest.py` is removed, since its input `03-reading` went when
+> `dante-corpus` took over their work. What follows describes how the committed output was made;
+> the code and its inputs are in git up to commit `40ba9e9`.
+
 The first **consumer** of the translation context lock (repository `PLAN.md` direction 1), and its
 proof. A 1–2 sentence bilingual (English + Japanese) retelling per scene at story-reading density:
 more than a plot summary, lighter than a line-by-line translation.
@@ -53,22 +57,10 @@ words and common-English capitals are stopped, possessive `'s` is stripped). Jap
 its source-spelling Latin runs, which is weaker (word-boundary ambiguity), so the English rate is the
 proof. A token outside the lock is a **deviation — measurement data, not something to hand-correct**.
 
-## Shared library hooks
-
-In `dante_analyze` (cross-pass helpers live there, never copied between passes): `build_digest_prompt`
-/ `build_digest_translate_prompt` (`prompts.py`), `load_digest` + `DIGEST_LINE_RE` (`checkpoint.py`),
-`DIGEST_DIR` (`_paths.py`), all re-exported from `__init__.py`. Reuses `build_reason_prompt`,
-`call_llm`, `load_readings`, `load_lock`, `load_scenes`, `read_markup`, `number_scene`, the `## Scene`
-block checkpoint helpers (`out_path` / `iter_scene_blocks` / `render_scene_block` / `append_canto` /
-`complete_scene_ends`), and `split_set`.
-
 ## How to run
 
 ```bash
-make -C 15-digest                          # generate all three canticles
 make -C 15-digest check                    # measure 14-lock conformance (the proof; no LLM)
-make -C 15-digest clean                    # remove the generated digests (regenerable)
-uv run 15-digest/digest.py inferno -c 1    # one canto
 uv run 15-digest/conformance.py inferno    # measure one canticle
 uv run dante-analyze digest show inferno 1 # render as paragraphed prose (--lang en|ja|both)
 ```

@@ -6,8 +6,7 @@ supplies that missing where-layer: for each scene, **where it physically takes p
 work's own terms, with a verifiable source-line basis. It fixes **setting only** — never the
 source's meaning or a paraphrase; the `basis` quotes the source as evidence, not interpretation.
 The per-scene location *surfaces* it emits
-are the input `10-topography` will fold into canonical regions, mirroring the person pipeline
-(`04-tags` surface → `05-registry` canonical) applied to places.
+are the input `10-topography` will fold into canonical regions.
 
 This pass exists to keep one judgment per script, so judgments never contaminate each other. It is
 a **single text-derived LLM judgment** over the source: it replays no committed reading and uses no
@@ -17,8 +16,8 @@ uses. That known structure is `10-topography`'s **evaluation** target, not an in
 
 ## What it does
 
-Per canticle, per canto, per scene over the plain source (`02-markup` with marks stripped via
-`strip_to_source`, each line prefixed with its source line number):
+Per canticle, per canto, per scene over the verses of `dante-corpus` (`read_lines`, each prefixed with its
+line number):
 
 - **Name the current setting.** A single generation turn asks where the scene physically is, over
   its numbered source plus the *setting so far* carried from earlier scenes. Chain-of-thought does
@@ -36,7 +35,7 @@ retry budget is exhausted, kept flagged).
 ## Inputs / outputs
 
 ```
-Input:  02-markup/<canticle>/NN.txt   (source lines)
+Input:  the verses                    (dante-corpus, via read_lines)
         01-scenes/<canticle>/NN.json  (scene ranges, via load_scenes)
         09-location/<canticle>/N-1.txt recap (carried setting from the previous canto)
 Output: 09-location/<canticle>/NN.txt  per-scene location lines + a trailing recap

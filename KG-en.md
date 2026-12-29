@@ -1,5 +1,9 @@
 # The KG ladder, steps 05 → 08
 
+> **How v1 was made.** The passes `02` to `06` and `12`, and the scripts of `07`, `08`, `11`, `14` and partly of `13` and `15`, are
+> removed: who is meant and who speaks to whom is now in the `coref` layer of `dante-corpus`. Their output from `07` on stays, but
+> v1 cannot be rebuilt from this tree. The removed code and data are in git up to commit `40ba9e9`.
+
 The knowledge graph is built as four narrow passes that deliberately keep *understanding* and
 *extraction* apart. Each pass answers one question and defers the join to the next, so the final
 assembly (`08-kg`) is pure code — no LLM — and is total by construction.

@@ -1,5 +1,9 @@
 # 08-kg — knowledge-graph assembly (KG Step 4)
 
+> **Output only.** `assembly.py` is removed, since its inputs `04-tags`, `05-registry` and
+> `06-speech` went when `dante-corpus` took over their work. What follows describes how the
+> committed output was made; the code and its inputs are in git up to commit `40ba9e9`.
+
 The last step of the KG ladder. It **joins** the committed upstream outputs into the assembled
 graph — **pure code, no LLM**. Every input is read through the `dante_analyze` `load_*` public API;
 no text is re-interpreted here. The graph is the precursor the translation context lock

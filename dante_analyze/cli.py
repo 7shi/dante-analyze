@@ -1,17 +1,16 @@
 """Read-only query CLI over the committed analysis outputs
-(scenes / reading / tags / registry / speech / relations / kg)."""
+(scenes / relations / kg / topography / cohort / lock / digest)."""
 import argparse
 import json
 import sys
 
 from ._paths import (
-    SCENE_DIR, READING_DIR, TAGS_DIR, REGISTRY_DIR, SPEECH_DIR, RELATIONS_DIR, KG_DIR,
-    TOPOGRAPHY_DIR, COHORT_DIR, LOCK_DIR,
+    SCENE_DIR, RELATIONS_DIR, KG_DIR, TOPOGRAPHY_DIR, COHORT_DIR, LOCK_DIR,
 )
 from .checkpoint import out_path, load_digest, load_lock
 from .corpus import load_scenes
 
-_DIRS = {"reading": READING_DIR, "tags": TAGS_DIR, "speech": SPEECH_DIR, "relations": RELATIONS_DIR}
+_DIRS = {"relations": RELATIONS_DIR}
 
 
 def _show(layer, canticle, canto):
@@ -21,8 +20,8 @@ def _show(layer, canticle, canto):
     print(path.read_text(encoding="utf-8"), end="")
 
 
-# Per-canticle registry-style outputs: one <canticle>.txt file (not per-canto).
-_CANTICLE_DIRS = {"registry": REGISTRY_DIR, "topography": TOPOGRAPHY_DIR, "cohort": COHORT_DIR}
+# Per-canticle outputs: one <canticle>.txt file (not per-canto).
+_CANTICLE_DIRS = {"topography": TOPOGRAPHY_DIR, "cohort": COHORT_DIR}
 
 
 def _show_canticle(layer, canticle):

@@ -1,8 +1,7 @@
 # Results of the first Stage A design
 
 **Closed on 2026-12-24 after run 5.** There is no run 6; work continues with the redesign discussed in
-[`REARCHITECTURE.md`](../REARCHITECTURE.md). No output has been adopted: `inferno/01.jsonl` is still
-run 1, which the current `--check` rejects. This file records what the design achieved, as a baseline.
+[`REARCHITECTURE.md`](../REARCHITECTURE.md). No output was adopted. This file records what the design achieved, as a baseline.
 
 The code was removed on 2026-12-25; the last commit that has it is `3020d9b`.
 

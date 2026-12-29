@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 """
-Topography build — context-lock Step 2, the place analogue of 05-registry.
+Topography build — context-lock Step 2, one canonical name per region.
 
 09-location emits, per scene, the current-setting SURFACE the source uses (`it`), deliberately
 noisy: across 100 cantos 371 naming lines use 337 distinct surfaces. This pass folds those surfaces
@@ -14,7 +14,7 @@ stretch, or is this still the SAME stretch? Because every comparison is only aga
 region, a far-off canto can never be merged back into an early one: the region sequence is
 piecewise-constant by construction.
 
-Naming is code, not LLM (the 05-registry split: deterministic merge, model residual). The model
+Naming is code, not LLM (deterministic merge, model residual). The model
 only decides boundaries (same/new); code names each region from its member surfaces (most frequent,
 ties broken by earliest appearance), so a coined or unrepresentative label cannot leak in.
 
@@ -245,7 +245,7 @@ class Walk:
 
     def label(self, key):
         """The canonical region label: the most frequent member surface, ties broken by earliest
-        appearance (05-registry's canonical-from-observed rule, applied to places)."""
+        appearance (canonical from observed)."""
         members = self.members[key]
         return max(members, key=lambda s: (members[s], -self.first_seen[(key, s)]))
 
