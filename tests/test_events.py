@@ -102,6 +102,17 @@ class EventsTest(unittest.TestCase):
         self.assertIn(136, five["Francesca da Rimini"].shown)
         self.assertIn(108, five["Virgilio"].shown)                  # with *ci*, the travellers
 
+    def test_those_a_speaker_shows(self) -> None:
+        def shown(canticle: str, number: int, name: str) -> tuple[int, ...]:
+            return next(p.shown for p in presence(canto(canticle, number)) if p.figure.name == name)
+        self.assertIn(111, shown("inferno", 12, "Obizzo II d'Este"))        # quell' altro ... è Opizzo da Esti
+        self.assertIn(139, shown("paradiso", 12, "Rabano"))              # Rabano è qui
+        self.assertIn(105, shown("inferno", 21, "Scarmiglione"))            # Posa, posa, Scarmiglione!
+        self.assertEqual((), shown("purgatorio", 11, "Dio"))                # O Padre nostro
+        self.assertEqual((), shown("purgatorio", 20, "Fabrizio"))           # O buon Fabrizio
+        self.assertNotIn(79, shown("paradiso", 6, "Augusto"))               # Con costui: spoken of just before
+        self.assertNotIn(17, shown("inferno", 12, "Teseo"))                 # Forse tu credi che qui sia ...
+
 
 if __name__ == "__main__":
     unittest.main()

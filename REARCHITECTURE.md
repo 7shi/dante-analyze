@@ -142,6 +142,11 @@ questions and then edited by hand. It is not begun before the trial and the grap
 The second question is needed. `presence.py` counts the Harpies of *Inf.* 13:10 as shown, rightly, but also the Trojans whom they
 once chased (13:11), who are only part of a story that the narration tells.
 
+**Measured** against `11-presence` of v1 (2026-12-30): of 4,284 verdicts on a figure in a scene that both have, 3,807 agree. Of the
+others, 60 were drawn that no rule was made from and read in the verse: `presence.py` was right in 28 and v1 in 32, so about 6% and
+5% of all are wrong. Of the mistakes of `presence.py`, about half are such stories and comparisons, and half are figures who are there
+but are only spoken of (*Tesifón è nel mezzo*, *Inf.* 9:48). Who the figures are, v1 often had wrong where the corpus is right.
+
 **Put off**: scenes with their boundaries and titles, which served the lock and the digest, and the marking of prophecies.
 **Dropped**: a question for the extent of similes, since syntax gives it.
 
