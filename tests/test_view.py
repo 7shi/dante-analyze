@@ -1,5 +1,6 @@
 """The view by scene, joined from the journey and dante-corpus."""
-from dante_analyze.view import text, views
+from dante_analyze.journey import Journey
+from dante_analyze.view import region_at, regions, text, views
 
 
 def test_a_scene_says_where_who_and_what():
@@ -30,3 +31,24 @@ def test_similes_are_ranges_and_not_events():
     view = next(v for v in views("inferno", 8) if v["lines"] == [13, 24])
     assert view["similes"] == [[22, 23]]
     assert not any(h["line"] == 22 for h in view["happens"])
+
+
+def test_every_region_begins_with_a_scene():
+    by_canto = {}
+    for (canto, line), region, _ in regions("inferno"):
+        by_canto.setdefault(canto, []).append(line)
+    assert [at for at, *_ in regions("inferno")] == sorted(at for at, *_ in regions("inferno"))
+    for canto in (3, 12, 17, 34):                       # those with the most changes; a scene lies in one region
+        firsts = {s.first for s in Journey("inferno", canto).scenes}
+        assert set(by_canto[canto]) <= firsts
+
+
+def test_the_region_holds_until_the_next():
+    assert region_at("inferno", 11, 50) == ("sesto cerchio", "eretici")
+    assert region_at("inferno", 22, 1)[1] == "barattieri"
+    assert region_at("purgatorio", 1, 1) == ("", "")
+
+
+def test_souls_pointed_out_are_there():
+    stage = [n for v in views("inferno", 12) for n in (*v["cast"], *v["others"])]
+    assert {"Attila", "Pirro"} <= set(stage)

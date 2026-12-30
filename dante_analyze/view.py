@@ -10,12 +10,32 @@ Joined by code from the journey and `dante-corpus` each time it is asked for. No
 from __future__ import annotations
 
 import argparse
+import csv
 import json
+from functools import cache
 
 import dante_corpus as dc
 from dante_corpus.events import Event
 
+from ._paths import ROOT_DIR
 from .journey import Journey, Scene
+
+REGIONS = ROOT_DIR / "interpretations" / "regions"
+
+
+@cache
+def regions(canticle: str) -> tuple[tuple[tuple[int, int], str, str], ...]:
+    """From which verse on the travellers are in a circle or the like, and which souls are punished there."""
+    path = REGIONS / f"{canticle}.tsv"
+    if not path.exists():
+        return ()
+    with open(path, encoding="utf-8", newline="") as f:
+        return tuple(((int(r["canto"]), int(r["line"])), r["region"], r["cohort"]) for r in csv.DictReader(f, delimiter="\t"))
+
+
+def region_at(canticle: str, canto: int, line: int) -> tuple[str, str]:
+    """The region and its souls, both empty where the table does not say."""
+    return next(((r, c) for at, r, c in reversed(regions(canticle)) if at <= (canto, line)), ("", ""))
 
 
 def _name(who: dc.Referent | None) -> str:
@@ -85,7 +105,8 @@ def scene_view(journey: Journey, scene: Scene, everything: bool = False) -> dict
     seen = {*scene.cast, *scene.others}
     named = [p.figure.label for p in canto.presence() if any(n in inside for n in p.mentioned) and p.figure.label not in seen
              and p.figure.id not in journey.company]
-    return {"lines": [scene.first, scene.last], "place": scene.place, "why": list(scene.reasons),
+    region, cohort = region_at(canto.canticle, canto.number, scene.first)
+    return {"lines": [scene.first, scene.last], "region": region, "cohort": cohort, "place": scene.place, "why": list(scene.reasons),
             "company": ["Dante", journey.guide] if journey.guide else ["Dante"],
             "cast": [n for n in scene.cast if n != journey.guide], "others": list(scene.others), "mentioned": named,
             "happens": [row for _, row in sorted(happens, key=lambda x: x[0])], "similes": _spans(similes)}
@@ -112,7 +133,8 @@ def _line(row: dict[str, object]) -> str:
 
 def text(view: dict[str, object]) -> str:
     first, last = view["lines"]
-    out = [f"{first}-{last}  {view['place'] or '?'}", f"  cast       {', '.join([*view['company'], *view['cast']])}"]
+    region = " · ".join(filter(None, (view["region"], view["cohort"])))
+    out = [f"{first}-{last}  {view['place'] or '?'}{f'  [{region}]' if region else ''}", f"  cast       {', '.join([*view['company'], *view['cast']])}"]
     out += [f"  {key:10} {', '.join(view[key])}" for key in ("others", "mentioned") if view[key]]
     if view["similes"]:
         out.append(f"  similes    {', '.join(str(a) if a == b else f'{a}-{b}' for a, b in view['similes'])}")
