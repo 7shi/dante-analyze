@@ -189,7 +189,22 @@ Provisional answers, to be settled when more cantos are read:
   since the arrival belongs to the next canto (*Inf.* 4:151, 7:130).
 
 **View by scene**: place, figures present, speakers and addressees, and relations, cut by these ranges from the journey, presence,
-`coref` and the graph. It replaces `14-lock`.
+`coref` and the events. It is to replace `14-lock`. A first form is `dante_analyze/view.py`, tried on the *Inferno*: code only, nothing stored.
+What is said in a quote stands under the quote, as a claim of its speaker.
+
+| In `14-lock` | In the view |
+|---|---|
+| `lines`, `location`, `cast`, `speech`, `relations`, `simile` | there; events of things without a figure only with `--all` |
+| `refer` | not shown apart: every name is already the one that `coref` gives |
+| `region`, `cohort`, `title` | missing |
+
+Of 1,168 entries of `cast` in the *Inferno* that are present and begin with a capital letter, 93 are not on stage in the view (names compared by their
+first letters). 43 of them are there as mentioned, and the other 50 are mostly other spellings (*Nimrod*, Nembrot) or slips of
+`14-lock` (*Caronte* in *Inf.* 9). Known faults of the view:
+
+- Souls whom a guide points out by name count as mentioned, though they are there (Semiramide, *Inf.* 5:58; Attila, 12:134).
+- *come ... così* of two real events is taken for a simile, so Barbariccia is not seen in *Inf.* 22:29.
+- Of the 172 scenes, 41 have 36 verses or more; the longest views have about 100 rows, the median 14.
 
 ## Translation trial
 
@@ -253,7 +268,7 @@ agree, it can be written with coordinates or a closed list, and more than one pr
 1. ~~Events and contexts, measured on an unused canto; sayings; presence.~~ Done.
 2. ~~Tidying up v1: compare and remove what is held elsewhere.~~ Done.
 3. The [graph](#events-graph-and-presence) of one figure: ~~Francesca, Ulisse, Virgilio~~, ~~then all cantos, compared with `08-kg`, and its removal; events, graph and presence moved to `dante-corpus`~~. Done.
-4. **In progress.** The [journey](#journey): the *Inferno*, *Purg.* 9 and *Par.* 22 are done; next, the *Purgatorio* in order.
+4. **In progress.** The [journey](#journey): the *Inferno*, *Purg.* 9 and *Par.* 22 are done; next, the *Purgatorio* in order, once the form of the view is settled.
 5. The [scenes](#scenes), compared with `01-scenes`, and the view by scene, compared with `14-lock`. Then both go, and it is
    decided what becomes of `15-digest`. This completes the tidying, and this document is reviewed again.
 6. The [translation trial](#translation-trial), and what it shows to be missing.

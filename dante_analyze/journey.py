@@ -146,17 +146,17 @@ class Journey:
         line, _, token = f.id.partition(".")
         return line.isdigit() and token.isdigit() and self.canto.morph()[int(line)][int(token) - 1].lemma in _NO_PLACE
 
-    def _places_of(self, e: Event) -> list[tuple[str, tuple[int, int]]]:
+    def arguments_at(self, e: Event) -> list[tuple[str, tuple[int, int]]]:
         return [(a.role, (a.line, a.token)) for a in self._skel[e.at].args if a.line] if e.at in self._skel else []
 
     def _takes_way(self, e: Event) -> bool:
         """*prendemmo via giù per lo scarco*"""
         return e.lemma in ("prendere", "riprendere") and any(
-            role == "obj" and self.canto.morph()[line][token - 1].lemma in _WAY for role, (line, token) in self._places_of(e))
+            role == "obj" and self.canto.morph()[line][token - 1].lemma in _WAY for role, (line, token) in self.arguments_at(e))
 
     def _where(self, e: Event) -> str:
         lemma = e.lemma.split("+")[0]
-        aimed = {role for role, (line, token) in self._places_of(e) if any(
+        aimed = {role for role, (line, token) in self.arguments_at(e) if any(
             d.deprel == "case" and (d.head_line, d.head_token) == (line, token) and d.word.lower().startswith(_TOWARD)
             for d in self.canto.dep()[line])}
         found = {a.role: f for a in reversed(e.args) if a.role in _AT and a.role not in aimed and a.who
@@ -295,7 +295,7 @@ class Journey:
         firsts = sorted(cuts)
         out = []
         for a, b in zip(firsts, [n - 1 for n in firsts[1:]] + [self.end]):
-            here = [s for s in self.stays if s.enter <= b and s.leave >= a and not (s.left_behind and s.leave >= a > s.enter)]
+            here = [s for s in self.stays if s.enter <= b and s.leave >= a and not (s.left_behind and self.start(s.leave) == a > s.enter)]
             cast, others = (tuple(s.name for s in here if s.main is main) for main in (True, False))
             place = next((x.value for x in self._by_hand("vision") if x.first <= a <= x.last), None) or self.place(b)
             out.append(Scene(a, b, place, cast, others, tuple(cuts[a]), self._turns(a, b) if b - a + 1 >= LONG else ()))

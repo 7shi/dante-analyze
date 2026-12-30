@@ -1,0 +1,32 @@
+"""The view by scene, joined from the journey and dante-corpus."""
+from dante_analyze.view import text, views
+
+
+def test_a_scene_says_where_who_and_what():
+    view = next(v for v in views("inferno", 8) if v["lines"] == [31, 63])
+    assert view["place"] == "Stige"
+    assert view["cast"] == ["Flegias", "Filippo Argenti"] and "Bella degli Abati" in view["mentioned"]
+    embrace = next(h for h in view["happens"] if h["line"] == 43)
+    assert embrace["args"][0] == {"role": "subj", "who": "Virgilio"}
+    speech = next(h for h in view["happens"] if h.get("quote") == "8:44")
+    assert (speech["speaker"], speech["addressee"], speech["last"]) == ("Virgilio", "Dante", 51)
+    assert "contexts" not in speech["claims"][0]                    # that he says it is clear from the quote
+    assert "43 Virgilio: cingere" in text(view)
+
+
+def test_the_predicate_is_kept_and_disse_is_not_repeated():
+    rows = [h for v in views("inferno", 8, everything=True) for h in v["happens"]]
+    laden = next(h for h in rows if h["line"] == 27 and h.get("verb") == "parere")
+    assert laden["args"][0]["who"] != "Virgilio" and {"role": "attr", "who": "carca"} in laden["args"]
+    assert not any(h.get("verb") == "gridare" and h["line"] == 81 for h in rows)
+
+
+def test_who_is_left_later_is_there_until_then():
+    view = next(v for v in views("inferno", 32) if v["lines"][0] == 103)
+    assert "Bocca" in view["cast"]
+
+
+def test_similes_are_ranges_and_not_events():
+    view = next(v for v in views("inferno", 8) if v["lines"] == [13, 24])
+    assert view["similes"] == [[22, 23]]
+    assert not any(h["line"] == 22 for h in view["happens"])
