@@ -8,7 +8,7 @@ model is asked, and nothing but the exceptions is stored.
   uv run python -m dante_analyze.journey --check              # exceptions that no longer fit or do nothing
 
 A scene begins where the travellers come to another place, where a main figure comes or goes, and where a vision begins or
-ends, always with a sentence. A main figure is one who speaks with the travellers.
+ends, always with a sentence. A main figure is one who speaks with the travellers or does something to them.
 
 Kinds of exception (`lines` is one verse or a range; `words` is how the first verse begins):
 
@@ -16,7 +16,7 @@ Kinds of exception (`lines` is one verse or a range; `words` is how the first ve
   aside    not on the stage of the journey: figures and moves in it do not count
   vision   the same, and it is a scene of its own, such as a dream
   apart    the figure is away from the others in these verses
-  enter    the figure is on stage from here; `-Name` for one who is not there at all
+  enter    the figure is on stage from here, and a main one; `-Name` for one who is not there at all
   leave    the figure goes here
   turn     a place where a long scene could be divided
 """
@@ -40,8 +40,11 @@ NONE = "-"                                      # as a value: what the rules fin
 _GOING = frozenset({"andare", "venire", "giungere", "entrare", "intrare", "salire", "scendere", "discendere", "uscire", "passare",
                     "muovere", "appressare", "correre", "montare", "arrivare", "trapassare", "varcare", "partire", "dipartire",
                     "levare", "girare"})
-_TAKING = frozenset({"trarre", "menare", "condurre", "portare", "porre", "posare", "pingere", "spingere"})
+_TAKING = frozenset({"mettere", "trarre", "menare", "condurre", "portare", "porre", "posare", "pingere", "spingere"})
 _BEING = frozenset({"essere", "stare", "sedere"})
+_FINDING = frozenset({"trovare", "ritrovare"})                  # oneself: *mi ritrovai per una selva*
+_CROSSED = frozenset({"passare", "trapassare", "varcare", "salire", "scendere", "discendere", "montare", "girare", "correre"})
+_NO_PLACE = frozenset({"notte", "giorno", "ora", "tempo", "passo", "compagnia", "mezzo", "arco"})
 _LEAVING = frozenset({"andare", "partire", "dipartire", "tornare", "ritornare", "fuggire", "sparire", "svanire", "ricorrere",
                       "raccogliere", "dileguare", "volare", "rimanere"})
 _AT = ("obl:in", "obl:dentro", "obl:su", "obl:sopra", "obl:a", "obl:per", "obl", "obj")
@@ -130,8 +133,15 @@ class Journey:
     def _ids(self, e: Event, role: str) -> set[str]:
         return {f.id for a in e.args if a.role == role and a.who for f in a.who.figures}
 
+    def _no_place(self, f: dc.Figure) -> bool:
+        line, _, token = f.id.partition(".")
+        return line.isdigit() and token.isdigit() and self.canto.morph()[int(line)][int(token) - 1].lemma in _NO_PLACE
+
     def _where(self, e: Event) -> str:
-        found = {a.role: f for a in reversed(e.args) if a.role in _AT and a.who for f in a.who.figures if not self.events.stage.acts(f)}
+        lemma = e.lemma.split("+")[0]
+        found = {a.role: f for a in reversed(e.args) if a.role in _AT and a.who
+                 and not (a.role == "obj" and lemma not in _CROSSED)
+                 for f in a.who.figures if not self.events.stage.acts(f) and not self._no_place(f)}
         role = next((r for r in _AT if r in found), None)
         return found[role].label if role else ""
 
@@ -143,7 +153,7 @@ class Journey:
             return None
         if said and not any(t in form for t in ("remote past", "perfect")):
             return None
-        goes = (lemma in _GOING or lemma == "mettere" and not self._ids(e, "obj") - _US) and self._ids(e, "subj") & _US or lemma in _TAKING and self._ids(e, "obj") & _US
+        goes = (lemma in _GOING or lemma in _TAKING | _FINDING and not self._ids(e, "obj") - _US) and self._ids(e, "subj") & _US or lemma in _TAKING and self._ids(e, "obj") & _US
         is_there = lemma in _BEING and not said and self._ids(e, "subj") & _US and self._where(e)
         return ("told" if e.told else f"said by {said}") if goes or is_there else None
 
@@ -182,13 +192,16 @@ class Journey:
                 for a, b in ((s.speaker, s.addressee), (s.addressee, s.speaker)):
                     if any(f.id in self.company for f in a.figures):
                         talkers |= {f.id for f in b.figures}
+        for e in self.events:                                   # or who does something to them
+            if e.told and not self._off(e.at[0]):
+                talkers |= {p.doer.id for p in e.pairs() if p.other.id in _US}
         reader = {f.id for c in self.events.calls for f in c.who.figures}
         gone, behind = {}, set()
         for e in self.events:
             if not e.told or self._off(e.at[0]):
                 continue
             lemma = e.lemma.split("+")[0]
-            if lemma in _LEAVING:
+            if lemma in _LEAVING and not self._ids(e, "obj") - self._ids(e, "subj"):
                 for i in self._ids(e, "subj"):
                     gone.setdefault(i, []).append(e.at[0])
             if lemma == "lasciare" and self._ids(e, "subj") & self.company:
@@ -213,7 +226,8 @@ class Journey:
                 continue
             stay = next((s for s in out if s.name == name), None)
             if stay is None:
-                out.append(stay := Stay(name, x.first, x.last, False, True))
+                out.append(stay := Stay(name, x.first, x.last, False))
+            stay.main = True
             if x.kind == "enter":
                 stay.enter = x.first
             else:
@@ -258,11 +272,18 @@ class Journey:
     def _turns(self, first: int, last: int) -> tuple[tuple[int, str], ...]:
         """Where a long scene could be divided: another speaks at the outer level, or a turn of topic noted by hand."""
         out, before = {}, None
-        for s in self.canto.quotes():
-            if first <= s.start_line <= last:
-                who = str(self.canto.parties(s).speaker)
-                if who != before and self.start(s.start_line) > first:
-                    out[self.start(s.start_line)] = f"{who} speaks"
+
+        def within(quotes):
+            for q in quotes:
+                yield q
+                if q.end_line - q.start_line + 1 >= LONG:       # what a long speech quotes
+                    yield from within(q.children)
+
+        for q in within(self.canto.quotes()):
+            if first <= q.start_line <= last:
+                who = str(self.canto.parties(q).speaker)
+                if who != before and self.start(q.start_line) > first:
+                    out[self.start(q.start_line)] = f"{who} speaks"
                 before = who
         for x in self._by_hand("turn"):
             if first < x.first <= last:

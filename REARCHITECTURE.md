@@ -3,7 +3,7 @@
 **Status (2026-12-30)**: v1 is being tidied up. What `dante-corpus` or another output holds has been removed;
 [three directories](#what-is-left-of-v1) are left. Events, contexts, presence and the [graph of figures](#events-graph-and-presence),
 which has replaced `08-kg`, are read off the annotations by code and are now part of [`dante-corpus`](../dante-corpus/docs/EVENTS.md). Next are the [journey](#journey) and the [scenes](#scenes) made
-from both, tried on three cantos. They replace `01-scenes` and `14-lock`. The [translation trial](#translation-trial) is **on hold** until then.
+from both, done for *Inf.* 1–8 and two more cantos. They replace `01-scenes` and `14-lock`. The [translation trial](#translation-trial) is **on hold** until then.
 
 The first redesign (two scene-wide model calls) is closed and removed. Its results are in
 [`interpretations/RESULTS.md`](interpretations/RESULTS.md), its code and the long design document in commit `3020d9b`.
@@ -100,7 +100,14 @@ If the same exception comes again and again, the rule is mended instead.
 **Tried on three cantos (2026-12-30)**: *Inf.* 8 took 3 exceptions, *Purg.* 9 took 5, *Par.* 22 took 1. Two of the nine only give the place at the
 beginning of the canto, and fall away once the cantos before are done. All three had been read before the rules were written, so
 this does not measure them. The rules alone on *Inf.* 13 missed the wood and took the branch that Dante drops for a place; both rules were mended.
-It is open whether the rest of the poem is done in this way. Above ten exceptions a canto, questions to a model would be the better way.
+
+**Then *Inf.* 1–7 were done in order (2026-12-30)**: 16 exceptions, between 0 and 5 a canto. The first run showed kinds of mistakes that came
+again and again, so rules were mended before any exception was written: *mi ritrovai per una selva* and *mi mise dentro* now count as
+coming to a place, a night, a step or a voice is no place, and one who does something to the travellers is a main figure like one who speaks
+with them. After that, and without exceptions, the rules give 22 of the 28 boundaries inside these cantos and 7 that are wrong.
+This is measured on the cantos that the rules were mended on, so new ones will do worse. About one boundary in five needs a reader, which the exceptions
+record in two or three lines a canto. The rest of the poem can be done in this way, far below the ten exceptions a canto at which
+questions to a model would be better.
 
 The `location` and `region` of `14-lock` were no start for this: 1,494 of
 the 1,796 scenes only carry a setting on, and the *Paradiso* has eight regions, one of them called *ella*. Nouns for a named place
@@ -166,15 +173,16 @@ They are made on two levels, so that a change of scene is not mixed up with a cu
 - Titles are given by a model, one question each.
 
 **Tried on the same three cantos**: 10, 6 and 4 scenes, against 16, 19 and 16 in `01-scenes`. Computed without exceptions, the whole
-poem has 334 scenes against 1,796; 143 of them have 36 verses or more, up to 154, and 15 cantos, nine of them in the *Paradiso*, come out
+poem has 360 scenes against 1,796; 138 of them have 36 verses or more, up to 151, and 11 cantos, seven of them in the *Paradiso*, come out
 as a single scene, whether rightly or because a change was missed. So most of the reading will be done by sections there. Not yet made: titles and turns of topic.
 
 Provisional answers, to be settled when more cantos are read:
 
-- **A main figure** is one who speaks with the travellers. This leaves out figures who only act or speak among themselves, such as the two souls
+- **A main figure** is one who speaks with the travellers or does something to them. This leaves out figures who only act or speak among themselves, such as the two souls
   hunted by dogs (*Inf.* 13:115–129).
 - **A long scene** has 36 verses or more. Changes of speaker are then listed as places where it could be divided.
-- **Very short scenes** stay as they are: *Inf.* 8:76–78, the moats, and 79–81, the gate.
+- **Very short scenes** stay as they are: *Inf.* 8:76–78, the moats, and 79–81, the gate. The last verses of a canto are often one,
+  since the arrival belongs to the next canto (*Inf.* 4:151, 7:130).
 
 **View by scene**: place, figures present, speakers and addressees, and relations, cut by these ranges from the journey, presence,
 `coref` and the graph. It replaces `14-lock`.
@@ -241,7 +249,7 @@ agree, it can be written with coordinates or a closed list, and more than one pr
 1. ~~Events and contexts, measured on an unused canto; sayings; presence.~~ Done.
 2. ~~Tidying up v1: compare and remove what is held elsewhere.~~ Done.
 3. The [graph](#events-graph-and-presence) of one figure: ~~Francesca, Ulisse, Virgilio~~, ~~then all cantos, compared with `08-kg`, and its removal; events, graph and presence moved to `dante-corpus`~~. Done.
-4. **In progress.** The [journey](#journey): tried on three cantos; next, whether and how to go through the others.
+4. **In progress.** The [journey](#journey): *Inf.* 1–8, *Purg.* 9 and *Par.* 22 are done; next, the other cantos in order.
 5. The [scenes](#scenes), compared with `01-scenes`, and the view by scene, compared with `14-lock`. Then both go, and it is
    decided what becomes of `15-digest`. This completes the tidying, and this document is reviewed again.
 6. The [translation trial](#translation-trial), and what it shows to be missing.

@@ -13,6 +13,13 @@ def test_scenes_of_the_cantos_read():
     assert starts("paradiso", 22) == [1, 25, 100, 106]
 
 
+def test_scenes_of_the_first_cantos():
+    """Read in the verse, with 16 exceptions in seven cantos."""
+    assert [starts("inferno", n) for n in range(1, 8)] == [
+        [1, 13, 28, 31, 37, 49, 61], [1, 141], [1, 19, 79, 82, 121], [1, 23, 82, 103, 106, 109, 148, 151],
+        [1, 4, 25, 73], [1, 13, 37, 94, 112], [1, 16, 103, 130]]
+
+
 def test_scenes_cover_the_canto_by_whole_sentences():
     j = Journey("inferno", 8)
     assert [s.first for s in j.scenes[1:]] + [j.end + 1] == [s.last + 1 for s in j.scenes]
