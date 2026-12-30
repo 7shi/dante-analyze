@@ -1,11 +1,10 @@
 # Trial of a DSL in Lean (2026-12-25)
 
-Three events of *Inferno* 13 written as facts, to see whether Lean suits the design in
-[`REARCHITECTURE.md`](../../REARCHITECTURE.md#lean-is-put-off). At the review of 2026-12-30 Lean was
-put off; the trial is kept for when the rules call for it. Figures and contexts were written by hand.
+Three events of *Inferno* 13 written as facts by hand, to see whether a small DSL in Lean suits the poem. It does: mistakes in names, roles and
+contexts do not compile. What comes next is in [`ARCHITECTURE.md`](../ARCHITECTURE.md#order-of-work).
 
 ```bash
-cd experiments/lean
+cd lean
 lean -o Dsl.olean Dsl.lean      # Lean 4.37.1 (`lean-toolchain`); prints the relation derived from 13:11
 LEAN_PATH=. lean Bad.lean       # has to fail with three errors
 ```

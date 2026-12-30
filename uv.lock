@@ -413,14 +413,10 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "dante-corpus" },
-    { name = "llm7shi", extra = ["statusline"] },
 ]
 
 [package.metadata]
-requires-dist = [
-    { name = "dante-corpus", editable = "../dante-corpus" },
-    { name = "llm7shi", extras = ["statusline"], git = "https://github.com/7shi/llm7shi.git" },
-]
+requires-dist = [{ name = "dante-corpus", editable = "../dante-corpus" }]
 
 [[package]]
 name = "dante-corpus"

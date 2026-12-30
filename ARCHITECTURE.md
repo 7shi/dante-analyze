@@ -1,378 +1,86 @@
 # Architecture
 
-This repo runs local-LLM analysis passes over Dante's text and turns the result into
-referent-resolved data and a knowledge graph. Local models are useful here, but they fail in
-predictable ways: they loop, truncate, drift, invent formatting, and confidently misread
-coreference. The architecture is built around one rule:
+## Purpose
 
-**The model proposes; code checks, normalizes, joins, and resumes.**
+Translation is the main purpose of `dante-corpus` and this repository together. Whoever translates the poem, by hand, by rule or with a model, should
+find settled what the Italian leaves to the reader. The [events](../dante-corpus/docs/EVENTS.md) of the corpus settle much of it.
+*Inf.* 13:104 *ma non però ch'alcuna sen rivesta* reads:
 
-Read this before changing an existing pass or creating a new one. The examples come from the passes of v1, which are
-removed (see [`OVERVIEW.md`](OVERVIEW.md)). They are kept because the rules were learned there.
+```text
+104.7 rivestire (subj: one of «l'anima feroce» (94)) [present subjunctive · negative] said by Pier della Vigna > wish > negated
+```
 
-## Core Principles
+What is still missing shows only when the verse has to be said in another language. This repository tries that on a few verses. **The result is the
+list of places where the information was not enough**. The translations themselves matter less, and the whole poem is not the aim.
 
-### Trust checks, not model confidence
+## Three languages
 
-Every pass should make the model emit something that code can validate. Prefer checks that need no
-whitelist and lose no information:
+They are chosen because each forces decisions that the others leave open.
 
-- round-trip checks, where removing markup reproduces the source exactly;
-- structural checks, where every expected id appears exactly once and no unknown id appears;
-- geometry checks, where ranges fall inside exactly one known scene or quote span.
+| Language | Forces to say | Shows what is missing in |
+|---|---|---|
+| Lojban | the place of every argument, the scope of a denial, *we* with or without the listener | structure and the senses of words |
+| Lean | what kind of statement something is: told, claimed, wished, denied | events and their contexts, and contradictions among them |
+| Toki Pona | the core of a sentence, with little more than 120 words; whether a name is of a person or a place | paraphrase: what may be dropped and what may not |
 
-When a check cannot verify interpretation, say so plainly in the pass README. Do not imply a safety
-net that is not actually run.
+- **Lojban** has a grammar that a parser can check, so nobody has to judge it, and no inflection or agreement. It is a target here, not a store of
+  meaning.
+- **Lean** checks types. A misspelt name or a context put together wrongly does not compile, and something can be proved, such as
+  that what is only said never comes out as told. Facts are data, never axioms, since the poem is full of lies and hearsay.
+- **Toki Pona** has no tense, number or clauses within clauses. A verse has to be interpreted before it can be said.
 
-### Call the model only on the residual
+None of them shows anything about agreement, politeness, natural order, style or metre.
 
-Before calling the model, let code narrow each item to a candidate set. The size of that set decides
-who resolves it:
+They do not replace the annotations. Neither would AMR or UNL, which were considered: they ask for a sense of every verb from an English lexicon or for
+semantic roles, which are hard to check in the verse, and they have no verse coordinates.
 
-- **deterministic cases** — where code can already decide the answer (zero candidates, or exactly
-  one) — are resolved by code, with no model call;
-- **the genuine residual** — where two or more candidates remain and only reading can choose — is the
-  only thing sent to the model, and even then as a choice from the **closed candidate set**, not free
-  generation.
+## Passages
 
-The model is an **oracle for the residual**, not the default resolver. This keeps calls rare, makes
-every answer a closed-set pick that code can check by membership, and records *which* path decided
-each item (`source: code` | `llm` | `none`) so the split is measurable.
+The same 18 verses for all three, so that the gaps can be compared:
 
-Examples from this repo:
+| Verses | What they try |
+|---|---|
+| *Inf.* 1:1–3 | the narration, *nostra vita* of everybody, a passive, modifiers of nouns |
+| *Inf.* 13:25–33 | three clauses of content in one another (*Cred' ïo ch'ei credette ch'io credesse*), a condition, two speeches, a tree that is somebody |
+| *Inf.* 13:103–108 | *we* without the listener, denial and wish, *one of* a group, future, *qui* |
 
-- `06-speech` attributes a quote's speaker by code where the markup fixes it, and calls the model
-  only for the ambiguous remainder.
-- `12-addressee` builds the candidate pool from the scene's `present` cast minus the speaker, then
-  branches on its size: 0 → `(none)`, 1 → that figure by code, ≥2 → the model picks one from the
-  closed list.
+After them, each language gets a passage not used before, to see how many new gaps come up.
 
-Identity consolidation (`05-registry`, `10-topography`) applies the same rule to merging; see
-*Separate deterministic merge from LLM residual*.
+## Method
 
-### Keep model jobs narrow
+- **By rule where possible.** Lojban and the facts in Lean are generated in Python from the syntax, the events and the figures of the corpus, joined by
+  coordinates. Events alone leave out adjectives, adverbs, the modifiers of nouns and the order of words.
+- **By hand where a reader is needed.** Words are chosen in a table from lemma and sense. Toki Pona is written by hand, noting for each sentence what
+  had to be known.
+- **A rule that cannot choose does not guess.** It writes a gap with its coordinate and kind.
+- **Every gap is sorted**: the corpus lacks it; it is a matter of the target language; or the verse itself leaves it open.
 
-One call should have one job and one kind of check. Do not ask a local model to detect, resolve,
-rewrite, extract, and structure in a single response.
+| Verse | Question | What there is |
+|---|---|---|
+| 1:2 *mi ritrovai* | found again, or found himself there? | the lexicon has one sense, *to find again, to recover, to retrace* |
+| 1:1 *nostra* | everybody, so the listener too | the corpus says `(anyone)`: enough |
+| 13:27 *per noi* | with the listener or without, and who is that in a thought? | the corpus says Dante and his company; the rest is not said |
+| 13:27 *per noi*, 13:103 *per nostre spoglie* | because of, or for the sake of? | prepositions have no sense |
+| 13:33 *'l tronco suo* | the trunk cries, but Pier della Vigna speaks | the figure and the noun are both there; which one to translate is not said |
+| 13:103 *verrem* | *we* is the class of these souls, the speaker among them | the figure and the first person plural have to be combined |
 
-Examples from this repo:
+These are expected from looking at the data. Work on the first language will correct and extend the list.
 
-- `02-markup` marks references only; it does not resolve them.
-- `03-reading` performs free interpretation.
-- `04-tags` formalizes the reading into one identity per numbered tag.
-- `05-registry` reconciles labels globally.
-- `08-kg` assembles the graph by code only.
-- `09-location` names each scene's current setting only.
-- `10-topography` folds those settings into canonical regions only (the place analogue of
-  `05-registry`).
-- `11-presence` only labels each scene's already-resolved roster `present` / `mentioned` (the person
-  analogue: code gathers the cast, the model classifies it).
-- `14-lock` joins the five context-lock layers plus the KG into the per-scene lock by code only (the
-  same code-only join as `08-kg`, one pass later in the ladder).
+## Order of work
 
-Split only as much as the current model tier needs. If a stronger model becomes available,
-re-measure whether some scaffolding can collapse without losing accuracy.
+One language at a time, each on a branch of its own that ends with a pull request.
 
-### Work in small units
+1. **Lojban**. It needs the most decisions, so it should bring up most of the gaps. A sentence is done when it parses or its gaps are listed.
+2. **Lean**. The [first trial](lean/README.md) was written by hand. Next the facts are generated, and contradictions are looked for.
+3. **Toki Pona**, when the list of gaps is settled enough to compare with.
+4. **The lists together.** What more than one language misses, can be checked in the verse and is agreed on by most readers is proposed for the corpus.
 
-Process one scene per LLM call. A scene is short enough to keep generation stable and coherent; a
-canto is the checkpoint unit. Whole-canto calls invite drift and runaway.
+`dante-dravidian`, which read files that are no longer here, is connected to the corpus later.
 
-### No answer leakage
+## Conventions
 
-Prompts may include source text and general knowledge of the work. They must not include per-item
-answers or worked examples drawn from the same item being processed. Examples should be schematic.
-
-This matters especially for evaluation: text-derived examples from the canto teach the model the
-answer and inflate apparent quality.
-
-### Keep the project measurable
-
-The committed outputs are a measurement of how far the automated local-LLM pipeline gets. Do not
-hand-proofread generated outputs to make the data look better. Improve the method and regenerate
-instead.
-
-Residual errors in uncheckable interpretation are accepted data. Structural checks catch coverage,
-format, and joins; they do not prove that every `WHO` decision is correct.
-
-## LLM Call Design
-
-### Chain of thought policy
-
-Default: keep chain of thought out of checkable output.
-
-CoT is slow and can collide with structured forms by looping or truncating the very text the checker
-needs. Turn it on only when one of these is true:
-
-- the output is uncheckable free prose, so hidden deliberation cannot corrupt a parser;
-- the backend separates thinking from `resp.text`, and `call_llm` guards runaway length.
-
-This is why interpretation-bound passes such as `03-reading`, `04-tags`, and `07-relations` can use
-the strongest reader with thinking enabled, while simpler checked steps should not add thinking by
-habit. `10-topography`'s same/new boundary is such a checked step: with CoT on, the local model
-deliberated a short per-term label into runaway without improving the decision; CoT-off made the call
-fast and decisive. Cost without benefit is the default outcome of adding CoT to a checked judgment.
-
-Backend caveat: not every backend can turn thinking off cleanly. Hosted Gemma backends may leak
-reasoning into the body when asked for CoT-off output. In that case, use the backend's separate
-thinking channel if available and parse only the final text.
-
-### Split deliberation from final output
-
-If the model genuinely needs to reason, give that reasoning its own plain-text turn, then ask for the
-checked output in a second turn in the same conversation.
-
-Pattern:
-
-1. Turn 1: free-form analysis only.
-2. Turn 2: final plain or structured output.
-
-`01-scenes` uses planning before structured scene output. `03-reading` promotes the reasoning turn
-into a committed artifact. `04-tags` then replays that reading as the prior reasoning context before
-emitting the checkable `n. Name` table.
-
-Do not ask the model to mix hidden reasoning, commentary, and final schema in one response.
-
-### Use the strongest reader for coreference
-
-Many tasks that look fluency-bound are actually reading-bound. Re-expressing resolved material can
-still re-decide who a pronoun or epithet names.
-
-Use the strongest available reader for coreference-heavy passes. Smaller models are acceptable only
-after measurement shows they preserve the same accuracy. A reviewer for interpretation must be at
-least as strong a reader as the generator, or it will confidently regress correct readings.
-
-### Guard runaway at the gateway
-
-All ordinary LLM calls go through `dante_analyze.llm.call_llm`. It is the boundary that caps long
-responses and detects repetition. On runaway, regenerate; runaway is stochastic, and a fresh draw
-usually recovers.
-
-`01-scenes` is the exception because it uses `llm7shi` structured output directly.
-
-## Validation And Retry
-
-### Accumulate good results
-
-Never regenerate work that already passed. On retry:
-
-- keep validated lines or ids;
-- ask only for the failed items;
-- identify failures precisely by id, source, and check message;
-- retry inside the same conversation when context helps;
-- fall back to a fresh per-item redo with nearby context for stubborn failures.
-
-If something still cannot be validated, keep the safe subset and flag the unresolved item in the
-output. Do not silently commit an unchecked guess.
-
-### Normalize mechanical quirks in code
-
-Sort deviations into two classes:
-
-- mechanical: one unambiguous canonical form exists, and code can compute it;
-- substantive: code can detect the problem, but only the model can decide the content.
-
-Normalize mechanical quirks in code before validation and before the assistant reply is reused as
-conversation history. Retry only substantive failures.
-
-Worked examples:
-
-- `normalize_token_brackets` expands brackets to whole token boundaries in `02-markup`.
-- `fix_elision` repairs deterministic Italian elision labels in `04-tags`.
-- label normalization helpers live in `dante_analyze`, not in prompts.
-
-Do not spend prompt pressure on deterministic formatting. It distracts the model from the real task
-and often over-corrects.
-
-### Define placement rules structurally
-
-Post-hoc instructions such as "after writing, verify placement" fire only when the model suspects a
-problem. If placement matters, define the position structurally in the generation rule itself: for
-example, before the entire preverbal clitic cluster, not merely "before the verb."
-
-### Prefer stronger generation before review
-
-A second-model review is not a default quality gate. In this project it often compensated for a weak
-generator and introduced new interpretation errors.
-
-Add review only when all of these hold:
-
-- the generator is already strong enough for the task;
-- the reviewer runs cold, seeing only source and draft;
-- every correction is revalidated by the same logic check;
-- known error classes are enumerated in the prompt;
-- the reviewer is at least as strong as the generator for interpretation tasks.
-
-For free-text interpretation, a review that rewrites the whole answer is especially risky because no
-round-trip check can prove the rewrite preserved meaning.
-
-## Interpretation To Structure
-
-### Formalize before extracting
-
-Do not extract a graph directly from Dante's surface text. The poem's periphrasis, pro-drop,
-embedded speech, allegory, simile, and epithet chains make direct triples brittle: one figure splits
-across names, a metaphor becomes a literal edge, and a reported claim becomes narrator fact.
-
-Instead, use a ladder:
-
-1. mark mentions;
-2. interpret them in prose;
-3. formalize each mention to an identity;
-4. reconcile identities globally;
-5. extract schema-shaped relations citing tag numbers;
-6. assemble by code.
-
-This keeps model-bound understanding in explicit layers and lets later passes join by deterministic
-ids rather than reinterpret text.
-
-### Anchor free interpretation to numbered tags
-
-`03-reading` is uncheckable free prose. `04-tags` makes its coverage checkable by numbering every
-marked mention in a scene and emitting exactly one `n. Name` line per tag.
-
-The tag check proves only structure:
-
-- every tag appears exactly once;
-- no extra tags appear;
-- no empty labels appear;
-- pronoun tags do not merely echo the pronoun surface.
-
-It does not prove that `Dante`, `Virgilio`, or `Beatrice` is the correct referent. That residual is
-accepted unless a stronger method is added.
-
-### Preserve identity-first labels
-
-The tags pass must not re-decide `WHO`. It should enumerate the reading's identifications using the
-most specific identity the reading establishes, in source spelling.
-
-Rules:
-
-- if the reading identifies a proper name, commit that name even if the scene text uses an epithet;
-- if the reading only tracks an epithet, keep the source-text epithet;
-- if the reading leaves the figure unidentified, use `(unknown)`;
-- if one tag covers several figures, use a comma-separated set label.
-
-Do not ask the model for surface forms. The markup already carries surfaces; code pairs surfaces
-with identities.
-
-### Defer global consistency to the registry
-
-A per-scene pass cannot enforce cross-canto canonical labels. Do not patch prompts to make a local
-unit solve a global problem it cannot see.
-
-`05-registry` owns the global invariant: one canonical, source-spelled node per figure, with aliases,
-sets, and node types (the types are read from the upstream cache `04-tags/types.txt`). It sees the
-committed output as a whole and reconciles labels there.
-`10-topography` is the place analogue: it folds `09-location`'s per-scene place surfaces into a
-piecewise-constant region sequence. Because the journey is monotonic, region identity is positional,
-so it walks the canticle in order and makes one narrow judgment per canto — a same/new boundary
-against the current region — which keeps the sequence piecewise-constant by construction; code (not
-the model) names each region from its members, the registry's deterministic-merge rule applied to
-setting.
-
-### Use schema and provenance
-
-For bounded, well-studied work, prefer a closed schema to open extraction. `07-relations` uses a
-closed predicate vocabulary and cites `[n]` tag numbers; `08-kg` joins those tags through
-`04-tags` and `05-registry`. `11-presence` goes further: code gathers the closed roster (the scene's
-already-resolved `05-registry` figures), so the model only labels each `present` / `mentioned` — a
-closed-set classification that admits a total structural check (every roster figure labeled exactly
-once, none outside it), instead of re-extracting identities the pipeline has already fixed.
-
-Carry provenance on every structured record:
-
-- canto and scene;
-- source line range;
-- tag numbers for relation ends;
-- frame, such as literal, reported, prophecy, or simile;
-- asserter where an embedded speaker owns the claim.
-
-Frame prevents embedded assertions from flattening into narrator fact.
-
-### Separate deterministic merge from LLM residual
-
-When consolidating identities, first do what code can do: normalize labels, group by fold key, and
-choose canonical spellings from observed forms. Send only the residual to the model. This is the
-merge-specific case of *Call the model only on the residual*.
-
-If a residual merge is too large or unverifiable, prefer flagged singletons over forced grouping.
-An honest unresolved node is better than a confident but wrong merge that passes only a structural
-check.
-
-## Files, Checkpoints, And Runs
-
-### Output files are checkpoints
-
-A full run should skip any completed canto output, so interrupted runs resume cleanly and deliberate
-edits survive. Provide a test mode such as `-c CANTO` to regenerate one unit.
-
-When a pass is complete, its README should state what files are checkpoints and how to regenerate
-them.
-
-### Logs should supervise long runs
-
-For long canticle runs:
-
-- stream raw model output to stdout;
-- send status and diagnostics to stderr;
-- print separators for major steps;
-- print a final verdict per unit;
-- log the reason for every retry;
-- flag unresolved items in the output itself.
-
-The log should make it obvious which units passed, failed, retried, or were left partial.
-
-### Parallelism depends on writable state and backend
-
-Parallel safety is a correctness question:
-
-- per-unit output files over read-only inputs are safe to run concurrently;
-- shared lock-free writable caches are not safe and should run in one process.
-
-Speedup is a backend question:
-
-- a single local GPU or local Ollama backend often serializes same-model requests, so fan-out only
-  queues work or contends for VRAM;
-- hosted backends may handle concurrency server-side and benefit from fan-out.
-
-State the parallel-safety verdict in the pass README.
-
-## Shared Code
-
-### Put reused helpers in `dante_analyze/`
-
-Numbered pass scripts are entry points, not libraries. If more than one pass needs a helper, promote
-it into `dante_analyze/` and import it from there.
-
-Do not import another numbered pass's script. Do not copy helpers across passes.
-
-Existing shared primitives include:
-
-- `call_llm`;
-- `Journey` and `views`, the scenes of a canto and what each holds.
-
-The redesign ([`REARCHITECTURE.md`](REARCHITECTURE.md)) works from corpus coordinates instead of tags. The predicates
-with their figures and contexts, the graph of figures and presence are [views of `dante-corpus`](../dante-corpus/docs/EVENTS.md).
-Who is meant is decided in the `coref` layer of `dante-corpus`.
-
-Re-export promoted public helpers from `dante_analyze/__init__.py` when other passes or users should
-import them from the top-level package.
-
-### Keep docs at the right level
-
-Root docs describe cross-pass rules and current planning:
-
-- `README.md`: what exists and how to use it;
-- `PLAN.md`: possible next directions;
-- `ARCHITECTURE.md`: durable engineering rules.
-
-Per-pass READMEs describe that pass's purpose, inputs, outputs, checks, model choice, run commands,
-parallel-safety status, and measured results.
-
-## One-Line Summary
-
-Keep each LLM call small and single-purpose; prevent answer leakage; split reasoning from checked
-output; validate every response with code; normalize deterministic quirks in code; retry only
-pinpointed substantive failures; checkpoint every unit; and assemble structured data by joining
-stable ids rather than asking the model to reinterpret text.
+- Each language has a directory with its rules, tables, results and a README. What two of them need moves to `dante_analyze/`, with tests.
+- What the corpus states is not derived again. A mistake found there is corrected there, not worked around here.
+- Every statement leads back to a verse. Names keep their Italian spelling where the language allows it.
+- No model is used so far. If one is needed, it gets one narrow question per call, through the [harness](../dante-corpus/docs/HARNESS.md) of the
+  corpus, and the maintainer starts the run.
