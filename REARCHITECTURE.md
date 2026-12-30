@@ -76,6 +76,8 @@ An event is an individual, and its arguments, attributes and contexts are stated
 - **A figure** has the id of `coref`: its canonical name, or a position in the canto. Pairs and companies are several figures.
 - **Things** are arguments like persons. A rule about persons has to ask what a figure is.
 - **Tense, mood, modals, voice** are attributes, from `skel.proposition()`.
+- **A quote is an act of its own** (`Events.sayings`): who speaks to whom, from the speaker and addressee of the corpus, in the contexts
+  of the verb that brings it in. *Non disse Cristo* (*Par.* 29:109) is `negated`. Its pairs have the label `speaks-to`.
 
 ### Contexts
 
@@ -116,10 +118,13 @@ measured.
 | | Events | Told by the poet | Said, and claimed as true | In other contexts |
 |---|---|---|---|---|
 | *Inferno* | 6,072 | 2,179 | 1,876 | 2,017 |
-| *Purgatorio* | 6,098 | 2,145 | 1,854 | 2,099 |
-| *Paradiso* | 5,475 | 1,440 | 2,125 | 1,910 |
+| *Purgatorio* | 6,098 | 2,146 | 1,853 | 2,099 |
+| *Paradiso* | 5,473 | 1,437 | 2,125 | 1,911 |
 
 A third of all events are neither told nor claimed. In v1 they could pass for facts.
+
+Of the 1,222 quotes, 1,119 are told by the poet, 53 are claimed by a speaker and 50 stand in other contexts, such as *come dicesse*. Read in
+their verses, two of the 50 are wrong: at *Par.* 16:33 and 17:34 *non* and *né* deny how it is said, not that it is.
 
 ### Limits
 
@@ -127,6 +132,8 @@ A third of all events are neither told nor claimed. In v1 they could pass for fa
 - The scope of a denial over several clauses, and of *alcuno* and *ciascuno*, is not analysed.
 - *Vero è che*, *dico che* stay `content` though the speaker stands behind it.
 - A prophecy is a claim in the future tense. Whether it counts as one is left to the reader.
+- Not covered, though v1 had such relations: who the poet calls upon outside a quote (*O buono Appollo*), relations inside a noun phrase
+  (*il suo fedel*), who someone is said to be (*tu se' lo mio maestro*), and what a simile likens to what.
 - No word senses, no allegory.
 
 ## Journey

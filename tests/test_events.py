@@ -87,6 +87,19 @@ class EventsTest(unittest.TestCase):
         passive = find("inferno", 13, 3, "segnato")                 # che da neun sentiero era segnato
         self.assertEqual({("obj", "«un bosco» (2)")}, {(p.role, p.other.label) for p in passive.pairs()})
 
+    def test_sayings(self) -> None:
+        def saying(canticle: str, number: int, quote_id: str) -> tuple[list, str]:
+            s = next(s for s in canto(canticle, number).sayings if s.quote_id == quote_id)
+            return [(p.doer.name, p.label, p.other.name) for p in s.pairs()], " ".join(c.kind for c in s.contexts)
+        self.assertEqual(([("Dante", "speaks-to", "Francesca da Rimini")], ""), saying("inferno", 5, "5:116"))
+        self.assertEqual(([("Dante", "speaks-to", "Virgilio")], "compared"), saying("purgatorio", 15, "15:82"))
+        self.assertIn("negated", saying("paradiso", 29, "29:110")[1])       # Non disse Cristo
+        self.assertIn("condition", saying("inferno", 32, "32:118")[1])      # Se fossi domandato
+        for s in canto("inferno", 32).sayings:
+            self.assertNotIn(s.quote_id, [c.quote_id for c in s.contexts])
+        ev = canto("inferno", 26)
+        self.assertEqual(len(ev.sayings), len({s.quote_id for s in ev.sayings}))
+
     def test_subject_of_an_infinitive(self) -> None:
         tornar = find("inferno", 13, 54, "tornar")                   # dove tornar li lece
         self.assertEqual("Dante", next(str(a.who) for a in tornar.args if a.role == "subj"))

@@ -8,6 +8,8 @@ used, so that the module, or a part of it, can move there.
 
 An event does not simply hold: it holds in contexts, listed from the outermost in. Without any, the poet tells it as
 having happened. With `speech` alone, a figure says so.
+
+A quote is listed as a saying: who speaks to whom, in the contexts of the verb that brings it in.
 """
 from __future__ import annotations
 
@@ -82,18 +84,11 @@ class Pair:
     label: str | None                           # None: the verb table has none for this verb and role
     role: str
     other: dc.Figure
-    event: "Event"
+    event: "Event | Saying"
 
 
-@dataclass(frozen=True)
-class Event:
-    at: Pos
-    word: str
-    lemma: str
-    args: tuple[Arg, ...]
-    form: Proposition                           # tense, mood, modal, voice, polarity
+class _InContexts:
     contexts: tuple[Context, ...]
-    conditions: tuple[Pos, ...] = ()            # clauses with *se* that depend on it
 
     @property
     def told(self) -> bool:
@@ -104,6 +99,17 @@ class Event:
     def claimed(self) -> bool:
         """Someone, the poet or a speaker, says that it is so."""
         return all(c.kind == SPEECH for c in self.contexts)
+
+
+@dataclass(frozen=True)
+class Event(_InContexts):
+    at: Pos
+    word: str
+    lemma: str
+    args: tuple[Arg, ...]
+    form: Proposition                           # tense, mood, modal, voice, polarity
+    contexts: tuple[Context, ...]
+    conditions: tuple[Pos, ...] = ()            # clauses with *se* that depend on it
 
     @property
     def figures(self) -> tuple[dc.Figure, ...]:
@@ -126,6 +132,33 @@ class Event:
         args = ", ".join(f"{a.role}: {a.who}" for a in self.args if a.who)
         where = " > ".join(map(str, self.contexts)) or "told"
         return f"{self.at[0]}.{self.at[1]} {self.lemma} ({args}) [{self.form.summary()}] {where}"
+
+
+@dataclass(frozen=True)
+class Saying(_InContexts):
+    """A quote as an act: *Non dimandai "Che hai?"* did not take place. The contexts are those of the act, not of what
+    is said in it."""
+    quote_id: str
+    at: Pos                                     # where the quote starts
+    verb: Pos | None                            # the predicate that brings it in, if any
+    speaker: dc.Referent | None
+    addressee: dc.Referent | None
+    contexts: tuple[Context, ...]
+
+    @property
+    def figures(self) -> tuple[dc.Figure, ...]:
+        return tuple(dict.fromkeys(f for who in (self.speaker, self.addressee) if who for f in who.figures))
+
+    def pairs(self) -> list[Pair]:
+        """Nobody is paired with themselves, as in a soliloquy."""
+        if self.speaker is None or self.addressee is None:
+            return []
+        return [Pair(s, "speaks-to", "addressee", a, self)
+                for s in self.speaker.figures for a in self.addressee.figures if s.id != a.id]
+
+    def __str__(self) -> str:
+        where = " > ".join(map(str, self.contexts)) or "told"
+        return f"{self.at[0]}.{self.at[1]} «» ({self.speaker} to {self.addressee}) {where}"
 
 
 class Events:
@@ -160,6 +193,36 @@ class Events:
         return tuple(Event(p, s.word, self._morph[p].lemma, self._args(p), self._form[p],
                            self._speech(p) + self.outer(p) + self._own(p), tuple(ifs.get(p, ())))
                      for p, s in sorted(self._skel.items()))
+
+    @cached_property
+    def sayings(self) -> tuple[Saying, ...]:
+        """The quotes of the canto, those within others included."""
+        tokens: dict[str, list[Pos]] = defaultdict(list)
+        for p in self._dep:
+            if q := self._quote(p):
+                tokens[q].append(p)
+        out = []
+        for q in self._spans:
+            who, outer, verb = self.canto.parties(q), self._within[q], self._brings_in(q, tokens[q])
+            above = (self._speech(verb) + self.outer(verb) + self._own(verb) if verb
+                     else self._said_in(outer))
+            # The words of an inner quote may hold all the tokens of the outer one.
+            start = min(p for i in (q, *self._inside(q)) for p in tokens[i])
+            out.append(Saying(q, start, verb, who.speaker, who.addressee, above))
+        return tuple(sorted(out, key=lambda s: s.at))
+
+    def _inside(self, quote_id: str) -> Iterator[str]:
+        for q, parent in self._within.items():
+            if parent == quote_id:
+                yield q
+                yield from self._inside(q)
+
+    def _brings_in(self, quote_id: str, tokens: list[Pos]) -> Pos | None:
+        for p in sorted(tokens):
+            up = self._dep[p].head_line, self._dep[p].head_token
+            if up in self._dep and up in self._pred and self._quote(up) == self._within[quote_id]:
+                return self._pred[up]
+        return None
 
     def at(self, line: int, token: int) -> Event:
         return next(e for e in self.all if e.at == (line, token))
@@ -224,7 +287,10 @@ class Events:
     # --- Contexts --------------------------------------------------------------------
 
     def _speech(self, p: Pos) -> tuple[Context, ...]:
-        out, q = [], self._quote(p)
+        return self._said_in(self._quote(p))
+
+    def _said_in(self, q: str | None) -> tuple[Context, ...]:
+        out = []
         while q:
             s = self._spans[q]
             out.append(Context(SPEECH, (s.start_line, 0), who=self.canto.parties(q).speaker, quote_id=q))
@@ -401,8 +467,8 @@ def main() -> int:
     ap.add_argument("--figure", help="only events with a figure whose name holds this")
     ap.add_argument("--verses", action="store_true", help="print each verse before its events")
     args = ap.parse_args()
-    line = 0
-    for e in events(args.canticle, args.canto):
+    line, found = 0, events(args.canticle, args.canto)
+    for e in sorted((*found.sayings, *found), key=lambda e: e.at):      # a saying before its first word
         if args.figure and not any(args.figure in f.label for f in e.figures):
             continue
         if args.verses and e.at[0] != line:
