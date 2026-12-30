@@ -18,7 +18,7 @@ LABELS = frozenset({
 
 @cache
 def verb_labels() -> dict[tuple[str, str], str]:
-    """(verb lemma, obj | to | con) -> one of `LABELS`, for verbs that have one meaning."""
+    """(verb lemma, obj | to | con | dietro) -> one of `LABELS`, for verbs that have one meaning."""
     return {(row["lemma"], row["role"]): row["label"] for row in _table("verbs")}
 
 

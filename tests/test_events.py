@@ -87,6 +87,11 @@ class EventsTest(unittest.TestCase):
         self.assertIn(("Arpie", "chases", "obj", "Troiani"), pairs(find("inferno", 13, 11, "cacciar")))
         passive = find("inferno", 13, 3, "segnato")                 # che da neun sentiero era segnato
         self.assertEqual({("obj", "«un bosco» (2)")}, {(p.role, p.other.label) for p in passive.pairs()})
+        # An adverb of place says whom it is measured from: *Vien dietro a me*, *Or mi vien dietro*
+        self.assertIn(("Dante", "follows", "obl:dietro", "Virgilio"), pairs(find("purgatorio", 5, 13, "Vien")))
+        self.assertIn(("Dante", "follows", "obl:dietro", "Virgilio"), pairs(find("inferno", 14, 73, "vien")))
+        self.assertEqual({("Virgilio", "tells", "obl:a", "Dante")}, pairs(find("inferno", 31, 76, "disse")))    # «Elli stessi s'accusa»
+        self.assertIn("compares", {label for _, label, _, _ in pairs(find("purgatorio", 1, 118, "andavam"))})
 
     def test_sayings(self) -> None:
         def saying(canticle: str, number: int, quote_id: str) -> tuple[list, str]:
@@ -149,6 +154,7 @@ class EventsTest(unittest.TestCase):
         one = ties("inferno", 1)
         self.assertIn((74, "Enea", "figliuolo", "Anchise", 1), one)
         self.assertIn((85, "Virgilio", "maestro", "Dante", 1), one)                         # Tu se' lo mio maestro
+        self.assertIn((98, "Dante", "fedele", "Santa Lucia", 3), ties("inferno", 2))        # Mary's words, told by two
         self.assertIn((56, "Abele", "figlio", "Adamo", 1), ties("inferno", 4))              # d'Abèl suo figlio
         self.assertFalse([t for t in ties("inferno", 4) if t[2] == "ombra"])                # l'ombra d'Abèl
         self.assertIn((121, "San Domenico", "patriarca", "Tommaso d'Aquino", 1), ties("paradiso", 11))  # il nostro patrïarca

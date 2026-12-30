@@ -32,6 +32,7 @@ ammentare	to	tells	to remind, recall
 ammirare	obj	sees	to marvel, to wonder
 ammonire	obj	warns	to admonish, warn
 ancidere	obj	defeats	to kill, slay
+andare	dietro	follows	to go, to move
 andare	to	meets	to go, to move
 annunziare	to	tells	to announce, to forebode
 apparire	to	meets	to appear, to seem
@@ -289,6 +290,7 @@ supplicare	to	pleads-with	to implore, beg
 svelare	to	shows	to reveal, to unveil
 tangere	obj	touches	to touch
 tastare	obj	touches	to touch, feel
+tenere	dietro	follows	to hold, keep
 tenzonare	con	opposes	to contend, to dispute
 tirare	obj	brings	to draw, pull, drag, attract
 toccare	obj	touches	to touch
@@ -307,6 +309,7 @@ uncinare	obj	strikes	to hook, to snare
 vagheggiare	obj	sees	to love fondly, to gaze amorously
 vedere	obj	sees	to see
 veire	obj	sees	to see
+venire	dietro	follows	to come
 venire	to	meets	to come
 videre	obj	sees	to see
 vincere	obj	defeats	to conquer, overcome, defeat, surpass

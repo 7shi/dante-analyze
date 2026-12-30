@@ -58,7 +58,12 @@ _WITNESSED = frozenset({"vedere", "sapere", "udire", "dire", "sentire"})        
 # Nouns that name someone by what is theirs or by a part of a group: *l'ombra d'Abèl*, *la prima di color*
 _THEMSELVES = frozenset({"ombra", "anima", "alma", "spirito", "spiro", "luce", "lume", "vita", "splendore", "corpo", "primo",
                          "secondo", "parte", "collegio", "turba"})
-_TARGETS = {"iobj": "to", "obl:a": "to", "obl:con": "con"}      # roles of the verb table
+_TARGETS = {"iobj": "to", "obl:a": "to", "obl:con": "con", "obl:dietro": "dietro"}     # roles of the verb table
+_LIKENED = frozenset({"obl:come", "obl:quale", "obl:siccome"})  # *andavam com' om che torna*
+# Adverbs that say where, with *a*, *da* or *di* before whom: *dietro a me*, *di là da noi*
+_WHERE = frozenset({"dietro", "retro", "innanzi", "dinanzi", "sopra", "sotto", "presso", "appresso", "vicino", "accanto", "allato",
+                    "intorno", "dintorno", "dentro", "fuori", "incontro", "contro", "lungi", "là", "qua"})
+_SAME = {"retro": "dietro"}
 
 
 @dataclass(frozen=True)
@@ -125,10 +130,10 @@ class Event(_InContexts):
         doers = [f for a in self.args if a.who and a.role in by for f in a.who.figures]
         lemma, out = self.lemma.split("+")[0], []
         for a in self.args:
-            if a.who is None or a.role in by or a.role == "attr":
-                continue
+            if a.who is None or a.role in by or a.role == "attr" or a.role in _COMPLEMENTS:
+                continue                                # `skel` cites a clause by its predicate, which may stand for someone
             role = "obj" if passive and a.role == "subj" else a.role
-            label = verb_labels().get((lemma, _TARGETS.get(role, role)))
+            label = "compares" if role in _LIKENED else verb_labels().get((lemma, _TARGETS.get(role, role)))
             out += [Pair(d, label, role, f, self) for d in doers for f in a.who.figures if d.id != f.id]
         return out
 
@@ -345,7 +350,25 @@ class Events:
             who = self.canto.referent(f"{p[0]}.{p[1]}:subj")
             if who is not None:
                 args.insert(0, Arg("subj", who))
-        return tuple(args)
+        return self._where(p, args)
+
+    def _where(self, p: Pos, args: list[Arg]) -> tuple[Arg, ...]:
+        """With those whom an adverb of place is measured from: *Vien dietro a me*, *Or mi vien dietro*. The former stand
+        under the adverb in the tree, where `skel` does not look."""
+        out = list(args)
+        for k in self._kids.get(self._host(p), ()):
+            adverb = k.line, k.token
+            if self._lemma(adverb) not in _WHERE or k.deprel.split(":")[0] not in ("obl", "advmod"):
+                continue
+            where = _SAME.get(self._lemma(adverb), self._lemma(adverb))
+            if where == "dietro" and not self._kids.get(adverb):
+                out = [Arg("obl:dietro", a.who) if a.role == "iobj" else a for a in out]
+            for d in self._kids.get(adverb, ()):
+                at = d.line, d.token
+                if d.deprel.split(":")[0] in ("obl", "nmod") and any(
+                        c.deprel == "case" and self._lemma((c.line, c.token)) in ("a", "da", "di") for c in self._kids.get(at, ())):
+                    out.append(Arg(f"obl:{where}", self.canto.referent(at)))
+        return tuple(out)
 
     def _subject(self, p: Pos) -> dc.Referent | None:
         args = {a.role: a.who for a in self._args(p) if a.who and a.who.figures}

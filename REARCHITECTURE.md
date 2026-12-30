@@ -183,18 +183,27 @@ uv run python -m dante_analyze.graph inferno 5 --figure Francesca      # one fig
 uv run python -m dante_analyze.graph --figure Ulisse                   # in the whole poem
 ```
 
-An edge has two figures, verb or noun, role, label if any, contexts, speaker and verse. There are 5,069:
+An edge has two figures, verb or noun, role, label if any, contexts, speaker and verse. There are 5,092:
 
 | Edge | Number | From |
 |---|---|---|
-| Verb with two of its arguments | 2,885, 1,272 of them with a label | `Event.pairs()` |
-| Who speaks to whom | 1,241 | `Events.sayings` |
-| Who tells whom to do or not to do something | 663 | an imperative in a quote. Order, request or prayer is not told apart |
+| Verb with two of its arguments | 2,913, 1,301 of them with a label | `Event.pairs()` |
+| Who speaks to whom | 1,243 | `Events.sayings` |
+| Who tells whom to do or not to do something | 656 | an imperative in a quote. Order, request or prayer is not told apart |
 | What someone is to someone | 280 | a noun with *di* or a possessive: *lo mio maestro*, *figliuol d'Anchise*, *Abèl suo figlio* |
 
 **Measured**: all 34 verb and speech edges of Francesca (*Inf.* 5) and Ulisse (*Inf.* 26) were read in the verse and held but for one label.
 So did 40 edges of nouns and 35 of imperatives drawn from the whole poem. Of the 55 edges of `08-kg` for these two figures, 28 were in
 the graph before imperatives and nouns were added, 3 have a place or a thing at one end, 8 are part of a saying, and 16 are missing.
+
+Then all 985 edges of Virgilio but the quotes were read in the verse (he has 1,520 now, 489 of them quotes). They showed a clause taken for the
+person who stands in it (*disse a me: «Elli stessi s'accusa»*), pictures without a sign of it (*com' om che torna*, now `compares`),
+and persons after an adverb of place left out (*Vien dietro a me*, *sovr' a noi*). These are mended, and in `dante-corpus` 60 verbs in
+the wrong mood and two quotes between dashes. `08-kg` has 1,325 edges of him. Of these 866 are in the graph with the same two figures
+at the same verse; at the verses of 289 more the graph has another edge of him, mostly the same with another name or a quote cut otherwise.
+The other 170 name or describe someone (*names*, *relates-to*, *compares*: 49), are part of a saying, or are wrong, or say what the verse
+leaves to be understood: who walks ahead (*io dietro mi mossi*), who is met on the way. The order of walking belongs to the
+[journey](#journey).
 
 Whose something is comes from `coref`, which says so for every *suo*, *loro*, *nostro* and *vostro* (1,136), also of things (*sua vista*):
 a translation needs it. With *mio* and *tuo* the speaker and the listener decide. Of a city or an order only the one who speaks for it is
@@ -321,7 +330,7 @@ agree, it can be written with coordinates or a closed list, and more than one pr
 
 1. ~~Events and contexts, measured on an unused canto; sayings; presence.~~ Done.
 2. ~~Tidying up v1: compare and remove what is held elsewhere.~~ Done.
-3. The [graph](#graph-of-figures) of one figure: ~~Francesca, Ulisse~~, Virgilio. Then all cantos, a comparison with `08-kg`, and its
+3. The [graph](#graph-of-figures) of one figure: ~~Francesca, Ulisse, Virgilio~~. Then all cantos, a comparison with `08-kg`, and its
    removal. **Next.**
 4. The [journey](#journey), compared with the places and the cast of `14-lock`. Measure a canto of *Paradiso* by then.
 5. The [scenes](#scenes), compared with `01-scenes`, and the view by scene, compared with `14-lock`. Then both go, and it is
