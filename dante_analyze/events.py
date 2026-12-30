@@ -272,7 +272,7 @@ class Events:
             who = self.canto.parties(q)[self._lemma(p) == "tuo"]
             if who and len(who.figures) > 1:
                 return ()
-        elif k.deprel.startswith("det") and self._lemma(p) in ("suo", "loro"):
+        elif k.deprel.startswith("det") and self._lemma(p) in ("suo", "loro", "nostro", "vostro"):
             who = self.canto.referent(p)
         else:
             return ()

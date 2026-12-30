@@ -151,6 +151,7 @@ class EventsTest(unittest.TestCase):
         self.assertIn((85, "Virgilio", "maestro", "Dante", 1), one)                         # Tu se' lo mio maestro
         self.assertIn((56, "Abele", "figlio", "Adamo", 1), ties("inferno", 4))              # d'Abèl suo figlio
         self.assertFalse([t for t in ties("inferno", 4) if t[2] == "ombra"])                # l'ombra d'Abèl
+        self.assertIn((121, "San Domenico", "patriarca", "Tommaso d'Aquino", 1), ties("paradiso", 11))  # il nostro patrïarca
 
     def test_imperatives(self) -> None:
         told = [(e.at[0], e.doer.label, e.lemma, e.other.label, len(e.contexts), e.role)

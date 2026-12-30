@@ -183,23 +183,25 @@ uv run python -m dante_analyze.graph inferno 5 --figure Francesca      # one fig
 uv run python -m dante_analyze.graph --figure Ulisse                   # in the whole poem
 ```
 
-An edge has two figures, verb or noun, role, label if any, contexts, speaker and verse. There are 5,047:
+An edge has two figures, verb or noun, role, label if any, contexts, speaker and verse. There are 5,069:
 
 | Edge | Number | From |
 |---|---|---|
-| Verb with two of its arguments | 2,875, 1,270 of them with a label | `Event.pairs()` |
+| Verb with two of its arguments | 2,885, 1,272 of them with a label | `Event.pairs()` |
 | Who speaks to whom | 1,241 | `Events.sayings` |
 | Who tells whom to do or not to do something | 663 | an imperative in a quote. Order, request or prayer is not told apart |
-| What someone is to someone | 268 | a noun with *di*, *mio*, *tuo* or *suo*: *lo mio maestro*, *figliuol d'Anchise*, *Abèl suo figlio* |
+| What someone is to someone | 280 | a noun with *di* or a possessive: *lo mio maestro*, *figliuol d'Anchise*, *Abèl suo figlio* |
 
 **Measured**: all 34 verb and speech edges of Francesca (*Inf.* 5) and Ulisse (*Inf.* 26) were read in the verse and held but for one label.
 So did 40 edges of nouns and 35 of imperatives drawn from the whole poem. Of the 55 edges of `08-kg` for these two figures, 28 were in
 the graph before imperatives and nouns were added, 3 have a place or a thing at one end, 8 are part of a saying, and 16 are missing.
 
+Whose something is comes from `coref`, which says so for every *suo*, *loro*, *nostro* and *vostro* (1,136), also of things (*sua vista*):
+a translation needs it. With *mio* and *tuo* the speaker and the listener decide. Of a city or an order only the one who speaks for it is
+an owner in the graph, and mankind (*nostra vita*) has no edge.
+
 Missing are:
 
-- **Whose, with *nostro* and *vostro***. With *mio* and *tuo* the speaker and the listener decide. *Suo* and *loro* have to be read, and
-  `coref` has the 73 on nouns that stand for a figure. The graph needs no more, but a translation does: 781 are left (*sua vista*).
 - **Whom a verb is aimed at, if it does not say so**: *ei verranno*.
 - **What is known but not said**: that the *figlio* of *Inf.* 26:94 is the son of Ulisse.
 
