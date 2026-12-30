@@ -25,9 +25,8 @@ measured against — not a shortcut poured in.
 - `tests/` — the scenes of all 100 cantos, and the rules
 - `experiments/` — a trial of a formal language in Lean
 
-The fifteen passes of v1, made with a local model, are removed; each was compared with what replaces it. How they were made is told in
-[`OVERVIEW.md`](OVERVIEW.md), and [`REARCHITECTURE.md`](REARCHITECTURE.md#what-became-of-v1) says where their content is now and up to which
-commit they are in git.
+The fifteen passes of v1, made with a local model, are removed. [`OVERVIEW.md`](OVERVIEW.md) tells how they were made, what replaced each
+and up to which commit they are in git.
 
 ## Usage
 

@@ -1,6 +1,6 @@
 # Overview of v1
 
-> **This is history.** All fifteen passes described here are removed; [`REARCHITECTURE.md`](REARCHITECTURE.md#what-became-of-v1) says what
+> **This is history.** All fifteen passes described here are removed; [below](#what-became-of-v1) is what
 > replaced each and up to which commit it is in git. What exists now is in [`README.md`](README.md).
 
 A single-page map of the v1 pipeline: how the analysis flowed from Dante's source text to a
@@ -152,3 +152,27 @@ full rule set live in [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
 The output was complete for all three canticles (100 cantos). The digest stayed within the lock vocabulary 99.5% of the time. That
 measured agreement with the lock and not with the poem: where the lock was wrong, as with *San Francesco* for San Pietro in *Par.* 24, so was the digest.
+
+## What became of v1
+
+The v1 pipeline (`01-scenes` to `15-digest`) was completed for all 100 cantos, and each pass was compared with its successor before it was removed:
+
+| Pass | Where its content is now | In git up to |
+|---|---|---|
+| `01-scenes`: boundaries, titles, summaries | the [scenes](REARCHITECTURE.md#scenes); titles and summaries have no successor yet | `0e00478` |
+| `02` to `06`, `12`: who is meant, who speaks to whom | `coref` of `dante-corpus`, reviewed word by word | `40ba9e9` |
+| `07-relations`, `08-kg`: who does what | the [graph of figures](REARCHITECTURE.md#events-graph-and-presence) of `dante-corpus`, compared with all 5,756 edges | `51467aa` |
+| `09-location`, `10-topography`: setting and region | the [journey](REARCHITECTURE.md#journey) and `interpretations/regions/` | `357e935` |
+| `11-presence`: who is there | `presence()` of `dante-corpus` and the view by [scene](REARCHITECTURE.md#scenes) | `40ba9e9` |
+| `13-cohort`: which souls are there | `interpretations/regions/` | `40ba9e9` |
+| `14-lock`: all of this by scene | the view by [scene](REARCHITECTURE.md#scenes) | `0e00478` |
+| `15-digest`: a retelling in English and Japanese | nothing. It repeated the mistakes of the lock, such as *San Francesco* for San Pietro in *Par.* 24, and if one is wanted it is better made anew from the view | `0e00478` |
+
+Of the 298 boundaries inside the cantos, 223 are where `01-scenes` has one and 69 within three verses. In 85 of the 142 places where the
+`location` of `14-lock` changes there is no boundary now; most name the same place in other words, or a place that is only spoken of. That list was
+looked through and not read against the verse.
+
+`dante-dravidian` read some of these files and is adapted later.
+
+The first redesign, two calls to a model for each scene, came between v1 and the present design. Its results are in
+[`interpretations/RESULTS.md`](interpretations/RESULTS.md), its code and the long design document in commit `3020d9b`.
