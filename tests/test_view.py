@@ -1,5 +1,5 @@
 """The view by scene, joined from the journey and dante-corpus."""
-from test_journey import PURGATORIO
+from test_journey import PARADISO, PURGATORIO
 
 from dante_analyze.journey import Journey
 from dante_analyze.view import region_at, regions, text, views
@@ -45,15 +45,23 @@ def test_every_region_begins_with_a_scene():
         assert set(by_canto[canto]) <= firsts
     for (canto, line), *_ in regions("purgatorio"):
         assert line in PURGATORIO[canto]
+    for (canto, line), *_ in regions("paradiso"):
+        assert line in PARADISO[canto]
 
 
 def test_the_region_holds_until_the_next():
     assert region_at("inferno", 11, 50) == ("sesto cerchio", "eretici")
     assert region_at("inferno", 22, 1)[1] == "barattieri"
     assert region_at("purgatorio", 20, 50) == ("quinta cornice", "avari e prodighi")
+    assert region_at("paradiso", 16, 50) == ("cielo di Marte", "combattenti per la fede")
     assert region_at("paradiso", 1, 1) == ("", "")
 
 
 def test_souls_pointed_out_are_there():
     stage = [n for v in views("inferno", 12) for n in (*v["cast"], *v["others"])]
     assert {"Attila", "Pirro"} <= set(stage)
+
+
+def test_the_guide_is_there_until_he_is_gone():
+    assert [v["company"][1:] for v in views("purgatorio", 30)] == [["Virgilio"], ["Virgilio"], []]
+    assert [v["company"][1:] for v in views("paradiso", 31)] == [["Beatrice"], ["Beatrice"], [], []]

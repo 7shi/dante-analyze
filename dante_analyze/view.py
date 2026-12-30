@@ -106,8 +106,9 @@ def scene_view(journey: Journey, scene: Scene, everything: bool = False) -> dict
     named = [p.figure.label for p in canto.presence() if any(n in inside for n in p.mentioned) and p.figure.label not in seen
              and p.figure.id not in journey.company]
     region, cohort = region_at(canto.canticle, canto.number, scene.first)
+    with_guide = journey.guide and (journey.guide in scene.cast or all(s.name != journey.guide for s in journey.stays))    # until he is gone
     return {"lines": [scene.first, scene.last], "region": region, "cohort": cohort, "place": scene.place, "why": list(scene.reasons),
-            "company": ["Dante", journey.guide] if journey.guide else ["Dante"],
+            "company": ["Dante", journey.guide] if with_guide else ["Dante"],
             "cast": [n for n in scene.cast if n != journey.guide], "others": list(scene.others), "mentioned": named,
             "happens": [row for _, row in sorted(happens, key=lambda x: x[0])], "similes": _spans(similes)}
 

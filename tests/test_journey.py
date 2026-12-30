@@ -9,11 +9,6 @@ def starts(canticle, number, rows=None):
     return [s.first for s in Journey(canticle, number, rows).scenes]
 
 
-def test_scenes_of_other_cantos():
-    assert starts("paradiso", 22) == [1, 25, 100, 106]
-
-
-# Read in the verse, canto by canto.
 INFERNO = {
     1: [1, 13, 28, 31, 37, 49, 61],
     2: [1, 141],
@@ -89,6 +84,48 @@ PURGATORIO = {
 }
 
 
+PARADISO = {
+    1: [1, 43, 76],
+    2: [1, 22],
+    3: [1, 10, 34],
+    4: [1],
+    5: [1, 88, 100, 115],
+    6: [1],
+    7: [1, 10],
+    8: [1, 13, 16, 31],
+    9: [1, 13, 67],
+    10: [1, 28, 64, 82],
+    11: [1],
+    12: [1, 22],
+    13: [1, 31],
+    14: [1, 34, 67, 82, 91],
+    15: [1, 13],
+    16: [1],
+    17: [1],
+    18: [1, 52, 64, 73, 100],
+    19: [1],
+    20: [1],
+    21: [1, 31, 43],
+    22: [1, 25, 100, 106],
+    23: [1, 16, 88, 121],
+    24: [1, 19],
+    25: [1, 13, 100],
+    26: [1, 70],
+    27: [1, 76, 97],
+    28: [1, 13],
+    29: [1],
+    30: [1, 16, 34, 64, 124],
+    31: [1, 58, 94, 118],
+    32: [1, 88],
+    33: [1, 55, 127],
+}
+
+
+def test_scenes_of_paradiso():
+    with ProcessPoolExecutor(4) as pool:
+        assert dict(zip(PARADISO, pool.map(starts, ["paradiso"] * 33, PARADISO))) == PARADISO
+
+
 def test_scenes_of_purgatorio():
     with ProcessPoolExecutor(4) as pool:
         assert dict(zip(PURGATORIO, pool.map(starts, ["purgatorio"] * 33, PURGATORIO))) == PURGATORIO
@@ -136,3 +173,7 @@ def test_who_goes_on_into_the_next_canto_does_not_appear_again():
 def test_who_vanishes_is_gone_though_named_later():
     catone = next(s for s in Journey("purgatorio", 1).stays if s.name == "Catone")
     assert (catone.leave, catone.told) == (109, True)           # Così sparì
+
+
+def test_eyes_and_thoughts_do_not_move_the_travellers():
+    assert {m.place for m in Journey("paradiso", 25, ()).own_moves} <= {""}      # leväi li occhi a' monti; ne la fede ... intra' io

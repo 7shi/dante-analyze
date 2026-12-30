@@ -47,7 +47,8 @@ _TAKING = frozenset({"mettere", "trarre", "menare", "condurre", "portare", "porr
 _BEING = frozenset({"essere", "stare", "ristare", "restare", "sedere"})
 _FINDING = frozenset({"trovare", "ritrovare"})                  # oneself: *mi ritrovai per una selva*
 _CROSSED = frozenset({"passare", "trapassare", "varcare", "salire", "scendere", "discendere", "montare", "girare", "correre"})
-_NO_PLACE = frozenset({"notte", "giorno", "ora", "tempo", "passo", "compagnia", "mezzo", "arco", "pena", "vespero", "guisa", "tale", "rene", "forse", "disio"})
+_NO_PLACE = frozenset({"notte", "giorno", "ora", "tempo", "passo", "compagnia", "mezzo", "arco", "pena", "vespero", "guisa", "tale", "rene", "forse", "disio",
+                       "mente", "pensiero", "errore", "cura", "fede", "libertà", "parola", "vista"})       # nor what one thinks, says or sees
 _WAY = frozenset({"via", "cammino", "sentiero", "strada"})
 _TOWARD = ("inver", "ver'", "ver’", "verso")                   # not there yet: *inver' la terra*
 _PARTING = {"lasciare": "obj", "partire": "obl:da", "dipartire": "obl:da"}
@@ -169,7 +170,7 @@ class Journey:
             return found[role].label
         for d in (d for n in (e.at[0], e.at[0] + 1) if n in self.canto.dep() for d in self.canto.dep()[n]):
             if (d.head_line, d.head_token) == e.at and d.deprel == "advmod" and d.word.lower() in _THERE:
-                if (who := self.canto.referent((d.line, d.token))) and len(who.figures) == 1:
+                if (who := self.canto.referent((d.line, d.token))) and len(who.figures) == 1 and not self._no_place(who.figures[0]):
                     return who.figures[0].label                 # *divenimmo là 've spiccia ... un picciol fiumicello*
         return ""
 
@@ -181,7 +182,9 @@ class Journey:
             return None
         if said and ("perfect" not in form or "remote" in form):      # *siam venuti*, not what they once did
             return None
-        goes = (lemma in _GOING or self._takes_way(e) or lemma in _TAKING | _FINDING and not self._ids(e, "obj") - _US) and self._ids(e, "subj") & _US or lemma in _TAKING and self._ids(e, "obj") & _US
+        # *leväi li occhi a' monti*: only the eyes go
+        moves_else = lemma not in _CROSSED and any(role == "obj" for role, _ in self.arguments_at(e)) and not self._ids(e, "obj") & _US
+        goes = (lemma in _GOING and not moves_else or self._takes_way(e) or lemma in _TAKING | _FINDING and not self._ids(e, "obj") - _US) and self._ids(e, "subj") & _US or lemma in _TAKING and self._ids(e, "obj") & _US
         is_there = lemma in _BEING and not said and not any(a.role == "attr" for a in e.args) and self._ids(e, "subj") & _US and self._where(e)
         return ("told" if e.told else f"said by {said}") if goes or is_there else None
 
