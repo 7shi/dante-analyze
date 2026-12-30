@@ -1,9 +1,9 @@
 # Re-architecture: who does what, and on whose word, over `dante-corpus`
 
-**Status (2026-12-30)**: v1 is being tidied up. What `dante-corpus` or another output holds has been removed;
-[three directories](#what-is-left-of-v1) are left. Events, contexts, presence and the [graph of figures](#events-graph-and-presence),
-which has replaced `08-kg`, are read off the annotations by code and are now part of [`dante-corpus`](../dante-corpus/docs/EVENTS.md). Next are the [journey](#journey) and the [scenes](#scenes) made
-from both, done for all cantos. They are to replace `01-scenes` and `14-lock`. The [translation trial](#translation-trial) is **on hold** until then.
+**Status (2026-12-31)**: v1 is tidied up: all fifteen passes are [removed](#what-became-of-v1). Events, contexts, presence and the
+[graph of figures](#events-graph-and-presence) are read off the annotations by code and are part of [`dante-corpus`](../dante-corpus/docs/EVENTS.md).
+The [journey](#journey), the [scenes](#scenes) and the view by scene are made here from both, for all cantos. The [translation trial](#translation-trial) is
+**on hold** until this document is reviewed.
 
 The first redesign (two scene-wide model calls) is closed and removed. Its results are in
 [`interpretations/RESULTS.md`](interpretations/RESULTS.md), its code and the long design document in commit `3020d9b`.
@@ -205,7 +205,7 @@ Provisional answers, to be settled when more cantos are read:
   since the arrival belongs to the next canto (*Inf.* 4:151, 7:130).
 
 **View by scene**: place, figures present, speakers and addressees, and relations, cut by these ranges from the journey, presence,
-`coref` and the events. It is to replace `14-lock`. A first form is `dante_analyze/view.py` (`dante-analyze view`), run on all cantos: code only, nothing stored.
+`coref` and the events. It has replaced `14-lock`: it is `dante_analyze/view.py` (`dante-analyze view`), run on all cantos: code only, nothing stored.
 What is said in a quote stands under the quote, as a claim of its speaker.
 
 | In `14-lock` | In the view |
@@ -225,7 +225,7 @@ Of the 172 scenes of the *Inferno*, 41 have 36 verses or more; the longest views
 
 ## Translation trial
 
-**On hold until `01-scenes` and `14-lock` are replaced.** A few verses are to be translated into Lojban **by rule**,
+**On hold until this document is reviewed.** A few verses are to be translated into Lojban **by rule**,
 from the corpus and the events, as a model case for other languages. Lojban is not a store of meaning here but a target, and a strict one:
 
 - A parser (`camxes`) decides whether a sentence is well-formed, so nobody has to judge the grammar.
@@ -241,32 +241,26 @@ It needs a table from lemmas to Lojban words for these verses. Where a verb has 
 which is the first real use of word senses. The trial says nothing about agreement, politeness, natural order, style or metre;
 those are left to `dante-dravidian`.
 
-## What is left of v1
+## What became of v1
 
-The v1 pipeline (`01-scenes` to `15-digest`) was completed for all 100 cantos. Removed, each after a comparison with the corpus:
+The v1 pipeline (`01-scenes` to `15-digest`) was completed for all 100 cantos, and each pass was compared with its successor before it was removed:
 
-| Pass | Where its content is now |
-|---|---|
-| `02` to `06`, `12`: who is meant, who speaks to whom | `coref` of `dante-corpus`, reviewed word by word |
-| `07-relations`, `08-kg`: who does what | the [graph of figures](#events-graph-and-presence) of `dante-corpus`, compared with all 5,756 edges |
-| `09-location`, `10-topography`: setting and region | `location` and `region` of `14-lock` |
-| `11-presence`: who is there | `presence()` of `dante-corpus`; the v1 verdicts in the `cast` of `14-lock` |
-| `13-cohort`: which souls are there | names in the `cohort` of `14-lock` |
+| Pass | Where its content is now | In git up to |
+|---|---|---|
+| `01-scenes`: boundaries, titles, summaries | the [scenes](#scenes); titles and summaries have no successor yet | `0e00478` |
+| `02` to `06`, `12`: who is meant, who speaks to whom | `coref` of `dante-corpus`, reviewed word by word | `40ba9e9` |
+| `07-relations`, `08-kg`: who does what | the [graph of figures](#events-graph-and-presence) of `dante-corpus`, compared with all 5,756 edges | `51467aa` |
+| `09-location`, `10-topography`: setting and region | the [journey](#journey) and `interpretations/regions/` | `357e935` |
+| `11-presence`: who is there | `presence()` of `dante-corpus` and the view by [scene](#scenes) | `40ba9e9` |
+| `13-cohort`: which souls are there | `interpretations/regions/` | `40ba9e9` |
+| `14-lock`: all of this by scene | the view by [scene](#scenes) | `0e00478` |
+| `15-digest`: a retelling in English and Japanese | nothing. It repeated the mistakes of the lock, such as *San Francesco* for San Pietro in *Par.* 24, and if one is wanted it is better made anew from the view | `0e00478` |
 
-Code and data are in git up to `40ba9e9`, those of `09` and `10` up to `357e935`, those of `08` up to `51467aa`.
+Of the 298 boundaries inside the cantos, 223 are where `01-scenes` has one and 69 within three verses. In 85 of the 142 places where the
+`location` of `14-lock` changes there is no boundary now; most name the same place in other words, or a place that is only spoken of. That list was
+looked through and not read against the verse.
 
-Three are left. Each holds something that nothing else has yet:
-
-| Output | Used by | What it alone has | What would replace it |
-|---|---|---|---|
-| `01-scenes` | `15-digest`, the commands `scenes` and `digest` | boundaries, titles and summaries of 1,796 scenes. The only pass that can still run | the [scenes](#scenes) |
-| `14-lock` | the check of `15-digest`, the command `digest` | place, region, cast and cohort by scene. Who is meant and who speaks to whom, most of its use, is in `coref` | the view by [scene](#scenes) |
-| `15-digest` | the command `digest` | a retelling in English and Japanese, 99.5% within the lock | nothing planned. It is written by the v1 scenes and checked against the lock |
-
-The tidying is complete when `01` and `14` are replaced, each compared with its successor before it goes. The ranges of
-`15-digest` no longer fit once the scenes change and its check reads the lock, so with them it is either removed or made anew.
-
-What `dante-dravidian` reads, and whether these formats suit it, is checked once the new flow is complete.
+`dante-dravidian` read some of these files and is adapted later.
 
 ## What belongs to `dante-corpus`
 
@@ -286,8 +280,7 @@ agree, it can be written with coordinates or a closed list, and more than one pr
 2. ~~Tidying up v1: compare and remove what is held elsewhere.~~ Done.
 3. The [graph](#events-graph-and-presence) of one figure: ~~Francesca, Ulisse, Virgilio~~, ~~then all cantos, compared with `08-kg`, and its removal; events, graph and presence moved to `dante-corpus`~~. Done.
 4. ~~The [journey](#journey) of all cantos, with the regions.~~ Done.
-5. **Next.** The [scenes](#scenes), compared with `01-scenes`, and the view by scene, compared with `14-lock`. Then both go, and it is
-   decided what becomes of `15-digest`. This completes the tidying, and this document is reviewed again.
+5. ~~The [scenes](#scenes) and the view by scene, compared with `01-scenes` and `14-lock`; removal of these and of `15-digest`.~~ Done. **Next**: this document is reviewed.
 6. The [translation trial](#translation-trial), and what it shows to be missing.
 7. `dante-dravidian`.
 
@@ -312,10 +305,10 @@ noticed; rows that no longer fit are listed, not dropped. In v1 stored answers w
 | Path | State |
 |---|---|
 | `dante_analyze/journey.py`, `interpretations/journey/` | the [journey](#journey) and scenes of level one; tested in `tests/test_journey.py` |
-| `dante_analyze/llm.py` | `call_llm`, for the questions to come. Nothing calls it now |
-| `dante_analyze/corpus.py`, `checkpoint.py`, `labels.py`, `cli.py` | loaders and commands for what is left of v1 |
+| `dante_analyze/view.py`, `interpretations/regions/` | the view by [scene](#scenes); tested in `tests/test_view.py` |
+| `dante_analyze/cli.py` | the commands `view` and `journey` |
+| `dante_analyze/llm.py`, `model.mk` | `call_llm` and the choice of a model, for the questions to come. Nothing uses them now |
 | `experiments/lean/` | trial of the DSL |
-| `01-scenes`, `14-lock`, `15-digest` | [what is left of v1](#what-is-left-of-v1) |
 
 ## Settled by experiment
 

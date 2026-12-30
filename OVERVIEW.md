@@ -1,13 +1,9 @@
-# Overview
+# Overview of v1
 
-> **How v1 was made.** The passes `02` to `06` and `12`, and the scripts of `07`, `08`, `11`, `14` and partly of `13` and `15`, are
-> removed: who is meant and who speaks to whom is now in the `coref` layer of `dante-corpus`. The output of `14` and `15` stays, but
-> v1 cannot be rebuilt from this tree. The removed code and data are in git up to commit `40ba9e9`.
-> The output of `11` went later, replaced by `presence()` of `dante-corpus`; its verdicts are still in the `cast` of `14-lock`.
-> The output of `07` and `08` went too, replaced by `graph()` of `dante-corpus`; it is in git up to `51467aa`. So did that of `13`: its names are in the `cohort` of `14-lock`.
-> Those of `09` and `10` went last: the setting and region of each scene are in the `location` and `region` of `14-lock`.
+> **This is history.** All fifteen passes described here are removed; [`REARCHITECTURE.md`](REARCHITECTURE.md#what-became-of-v1) says what
+> replaced each and up to which commit it is in git. What exists now is in [`README.md`](README.md).
 
-A single-page map of the whole pipeline: how the analysis flows from Dante's source text to a
+A single-page map of the v1 pipeline: how the analysis flowed from Dante's source text to a
 referent-resolved knowledge graph, a per-scene translation context lock, and the digest edition that
 proves the lock holds. For usage and per-stage prose see [`README.md`](README.md); for the durable
 engineering rules behind every pass see [`ARCHITECTURE.md`](ARCHITECTURE.md).
@@ -123,12 +119,11 @@ flowchart TD
 
 ## Per-pass reference
 
-Each pass writes per-canto checkpoint files; see the linked README for run commands, model choice,
-and measured results.
+Each pass wrote per-canto checkpoint files.
 
 | Pass | Purpose | Reads | Writes | Type | Key check |
 |------|---------|-------|--------|------|-----------|
-| [01-scenes](01-scenes/README.md) | Cut each canto into ordered gap-free scenes | corpus | `NN.json`, `<canticle>.md` | LLM (+CoT plan) | ranges cover canto, no gap/overlap |
+| 01-scenes (removed) | Cut each canto into ordered gap-free scenes | corpus | `NN.json`, `<canticle>.md` | LLM (+CoT plan) | ranges cover canto, no gap/overlap |
 | 02-markup (removed) | Mark every person reference inline (not resolve) | corpus, 01 | `NN.txt` | LLM (+CoT) | round-trip: strip marks ⇒ source verbatim |
 | 03-reading (removed) | Free prose reading per scene — the source of truth for WHO | 02, 01 | `NN.txt` | LLM (+CoT) | none (free prose; errors accepted as data) |
 | 04-tags (removed) | Enumerate the reading's identifications, one `n. Name` per tag | 03, 02 | `NN.txt`; `types.txt`, `coref.txt` | LLM (+CoT) | every tag named once; pronoun ≠ own surface |
@@ -141,8 +136,8 @@ and measured results.
 | 11-presence (removed) | Label roster figures present vs mentioned | 04, 05 (roster); 06, 08 (soft anchors) | `NN.txt` | code + LLM | closed-set roster; basis within scene |
 | 12-addressee (removed) | Who each speech span is addressed to | 06, 11 | `NN.txt` | hybrid (code-first, LLM ≥2) | addressee in candidate pool; basis in span |
 | 13-cohort (removed) | Resident soul-class per scene, + per-region rollup | 11, 05, 10 (rollup) | `NN.txt`, `<canticle>.txt` | hybrid (code-first, LLM ≥2) | cohort in candidate list; basis within scene |
-| [14-lock](14-lock/README.md) | Final join: all five layers + KG → per-scene lock | 09, 10, 11, 12, 13, 08 | `NN.toml` | code | one entry/scene; region totality; basis ranges |
-| [15-digest](15-digest/README.md) | Bilingual retelling bounded to the lock vocabulary | 03, 14, 01 | `NN.txt` | LLM (+CoT); code proof | conformance: names/settings ∈ lock vocabulary |
+| 14-lock (removed) | Final join: all five layers + KG → per-scene lock | 09, 10, 11, 12, 13, 08 | `NN.toml` | code | one entry/scene; region totality; basis ranges |
+| 15-digest (removed) | Bilingual retelling bounded to the lock vocabulary | 03, 14, 01 | `NN.txt` | LLM (+CoT); code proof | conformance: names/settings ∈ lock vocabulary |
 
 ## Code vs LLM split
 
@@ -153,10 +148,7 @@ nodes), never by re-reading text. This is why the hybrid lock passes (12/13) res
 units in code, and why the pure-code passes (05/06/08/14) carry no LLM at all. The rationale and the
 full rule set live in [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
-## Status
+## Result
 
-The output is complete for all three canticles (100 cantos); `01-scenes`, `14-lock` and `15-digest` are kept.
-The digest stays within the lock vocabulary 99.5% of the time, with every residual non-name material. Next priorities
-are listed in [`PLAN.md`](PLAN.md). The re-architecture over
-`dante-corpus`, which reads events with their figures and contexts off the corpus and derives the graph from them, is under way in
-[`REARCHITECTURE.md`](REARCHITECTURE.md).
+The output was complete for all three canticles (100 cantos). The digest stayed within the lock vocabulary 99.5% of the time. That
+measured agreement with the lock and not with the poem: where the lock was wrong, as with *San Francesco* for San Pietro in *Par.* 24, so was the digest.

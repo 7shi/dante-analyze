@@ -7,8 +7,8 @@ coreference. The architecture is built around one rule:
 
 **The model proposes; code checks, normalizes, joins, and resumes.**
 
-Read this before changing an existing pass or creating a new one. Many examples come from passes of v1 that are removed
-(`02` to `13`; see [`OVERVIEW.md`](OVERVIEW.md)). They are kept because the rules were learned there.
+Read this before changing an existing pass or creating a new one. The examples come from the passes of v1, which are
+removed (see [`OVERVIEW.md`](OVERVIEW.md)). They are kept because the rules were learned there.
 
 ## Core Principles
 
@@ -349,11 +349,8 @@ Do not import another numbered pass's script. Do not copy helpers across passes.
 
 Existing shared primitives include:
 
-- project path constants;
 - `call_llm`;
-- checkpoint loaders;
-- the inputs: `read_lines` (verses of `dante-corpus`), `available_cantos`, `load_scenes`;
-- labels: `norm_label`, `fold_key`, `split_set`.
+- `Journey` and `views`, the scenes of a canto and what each holds.
 
 The redesign ([`REARCHITECTURE.md`](REARCHITECTURE.md)) works from corpus coordinates instead of tags. The predicates
 with their figures and contexts, the graph of figures and presence are [views of `dante-corpus`](../dante-corpus/docs/EVENTS.md).

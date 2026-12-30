@@ -1,8 +1,8 @@
 # dante-analyze
 
 The formalization / knowledge-graph layer for Dante's *Divine Comedy*. It consumes the
-shared corpus from `dante-corpus`, owns the scene segmentation, and keeps the output of the LLM
-analysis passes (v1) while a redesign over the corpus replaces them one by one.
+shared corpus from `dante-corpus` and adds what takes a judgement about the work: where the travellers are, who comes
+and goes, and the scenes cut by them. The purpose is translation; the design is in [`REARCHITECTURE.md`](REARCHITECTURE.md).
 
 ## Premise
 
@@ -20,23 +20,14 @@ measured against — not a shortcut poured in.
 
 ## Layout
 
-- `dante_analyze/` — shared library (loaders of the outputs, LLM gateway, CLI)
-- `01-scenes/` — scene segmentation JSON (committed)
-- `14-lock/` — the per-scene translation context lock: a pure-code join of all layers plus the KG (output only)
-- `15-digest/` — the digest edition: a bilingual per-scene retelling constrained to the lock, and its conformance proof (output, and the proof)
-- `interpretations/` — measurements of the first redesign; exceptions to the rules of the journey
-- `ref/` — hand-written reference material, kept as an evaluation anchor (per "Premise": a reference
-  is for evaluation, never an input): `inferno-01.toml`, a full hand-built Inferno 1 lock the
-  generated `14-lock` is compared against structurally, and `PLAN.md`, the parked design sketch the
-  built lock refines
+- `dante_analyze/` — the journey, the scenes, the view by scene, the gateway for calls to a model, and the command
+- `interpretations/` — what is written by hand: exceptions to the rules of the journey, and the regions of the other world
+- `tests/` — the scenes of all 100 cantos, and the rules
+- `experiments/` — a trial of a formal language in Lean
 
-"Output only" means that the pass can no longer be run. `02-markup` to `06-speech` and `12-addressee` worked out who is meant and
-who speaks to whom; `dante-corpus` now has this reviewed, word by word, so they are removed, and with them the scripts that read
-them. `11-presence`, who is there and who is only mentioned, is replaced by the view `presence` of `dante-corpus`; its verdicts are still in
-the `cast` of `14-lock`. `07-relations` and `08-kg`, who does what, are
-replaced by its view `graph`, and `13-cohort`, the class of souls in each scene, in the `cohort` of `14-lock`. `09-location` and
-`10-topography`, the setting and region of each scene, are in its `location` and `region`. Code and data are in git up to commit `40ba9e9`,
-those of `09` and `10` as last used up to `357e935`, those of `08` up to `51467aa`.
+The fifteen passes of v1, made with a local model, are removed; each was compared with what replaces it. How they were made is told in
+[`OVERVIEW.md`](OVERVIEW.md), and [`REARCHITECTURE.md`](REARCHITECTURE.md#what-became-of-v1) says where their content is now and up to which
+commit they are in git.
 
 ## Usage
 
@@ -71,10 +62,12 @@ your-workspace/
 See [`dante_analyze/README.md`](dante_analyze/README.md) for the full CLI and API reference.
 
 ```bash
-uv run dante-analyze scenes  show inferno 1
-uv run dante-analyze lock    show inferno 1
-uv run dante-analyze digest  show inferno 1
+uv run dante-analyze view inferno 8               # each scene: where, who, and who does what
+uv run dante-analyze view inferno 8 --line 41     # the scene of a verse
+uv run dante-analyze journey inferno 8            # places, who comes and goes, and why a scene begins
 ```
+
+Nothing is stored, and no model is asked: both are computed from the annotations of `dante-corpus` and the exceptions in `interpretations/`.
 
 ## Knowledge graph
 
@@ -87,43 +80,6 @@ uv run dante-corpus text events inferno 13                      # the events it 
 ```
 
 It replaces the graph of v1, `08-kg`; its [history](../dante-corpus/docs/history/events/README.md) tells how that was made and how the two compare.
-
-## Context lock
-
-The context lock is a per-scene **identity-and-setting record** that fixes what a translation or
-digest must not get wrong — where the scene is set, which class of souls dwells there, who is
-present versus merely mentioned, who speaks and is addressed, and who/what each referring expression
-resolves to. Identity and setting **only**: never the source's meaning or a paraphrase. Each scene
-carries its line range as a verifiable `basis` anchor. It was built from the text (no external geography
-or canon), one judgment per pass; design and measured results are in each subdir's `README.md`:
-
-1. **Location** (`09-location`, removed) — each scene's current physical setting in the source's own place-words.
-2. **Topography** (`10-topography`, removed) — folds those into canonical **regions**, one per scene.
-3. **Presence** (`11-presence`, removed) — each figure **present** (bodily on stage) or **mentioned** (named but absent).
-4. **Cohort** (`13-cohort`, removed) — which class of souls dwells in each scene.
-5. **Lock** (`14-lock/`) — the join: per-canto TOML, one `[[scene]]` table per scene, with these layers, speaker and addressee of
-   each speech, and the KG's resolved `refer`/`relations`/`simile`.
-
-## Digest edition
-
-The context lock's first **consumer**, and its proof (`15-digest/`). A 1–2 sentence bilingual
-(English + Japanese) retelling per scene at story-reading density — more than a plot summary, lighter
-than a line-by-line translation — built with the scene's `14-lock` entry as the **closed *who/where*
-vocabulary**. The digest may not introduce a name, place, or
-soul-class the lock does not list for the scene, so a pure-code conformance check measures whether the
-lock kept the retelling from drifting. Generated for all three canticles (100 cantos); LLM prose plus
-a code-only proof. → `15-digest/README.md`
-
-```bash
-make -C 15-digest check                    # measure 14-lock conformance (no LLM)
-uv run dante-analyze digest show inferno 1 # render as paragraphed bilingual prose
-```
-
-Across all 100 cantos the digest stays within the lock vocabulary **99.5%** of the time (15757/15838
-asserted names and settings), and every residual is non-name material the lock does not vocabularize
-(liturgical Latin quotations, capitalized theological abstractions, reverent pronouns) — never a
-wrong figure or place. The lock prevents the identity-and-setting drift it is built to prevent. See
-`PLAN.md` for the remaining deferred quality work.
 
 ## Downstream Projects
 

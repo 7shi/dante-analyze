@@ -1,121 +1,20 @@
-"""Read-only query CLI: `view` and `journey`, computed each time, and the committed outputs of v1
-(scenes / lock / digest)."""
-import argparse
-import json
+"""The commands `view` and `journey`, each computed when it is asked for."""
 import sys
 
 from . import journey, view
-from ._paths import (
-    SCENE_DIR, LOCK_DIR,
-)
-from .checkpoint import load_digest, load_lock
-from .corpus import load_scenes
+
+COMMANDS = {"view": (view.main, "what each scene holds: where, who, and who does what"),
+            "journey": (journey.main, "places, who comes and goes, and the scenes cut by them")}
 
 
-def _show_lock(canticle, canto):
-    path = LOCK_DIR / canticle / f"{canto:02d}.toml"
-    if not path.exists():
-        raise FileNotFoundError(path)
-    print(path.read_text(encoding="utf-8"), end="")
-
-
-def _digest_paragraphs(scenes, locations, max_run=5):
-    """Group consecutive scenes into reader paragraphs: a new paragraph begins where the 14-lock
-    `location` changes, and a long same-location run is split so paragraphs stay ~3-5 per canto.
-    `scenes` is [(s, e, name)] in order; `locations` is {(s, e): location}. Yields scene-key lists."""
-    groups, cur, prev_loc = [], [], None
-    for s, e, _name in scenes:
-        loc = locations.get((s, e))
-        if cur and (loc != prev_loc or len(cur) >= max_run):
-            groups.append(cur)
-            cur = []
-        cur.append((s, e))
-        prev_loc = loc
-    if cur:
-        groups.append(cur)
-    return groups
-
-
-def _show_digest(canticle, canto, lang):
-    """Render the committed digest as continuous prose under `## Canto N`, scenes grouped into
-    paragraphs on 14-lock `location` change. `lang` is `en`, `ja`, or `both`."""
-    digest = load_digest(canticle, canto)
-    canto_title, scenes = load_scenes(canticle, canto)
-    locations = {tuple(int(x) for x in sc["lines"].split("-")): sc.get("location")
-                 for sc in load_lock(canticle, canto)["scenes"]}
-    langs = ("en", "ja") if lang == "both" else (lang,)
-
-    print(f"# Canto {canto:02d} — {canto_title}")
-    for group in _digest_paragraphs(scenes, locations):
-        print()
-        for code in langs:
-            sentences = [digest[key][code] for key in group
-                         if key in digest and digest[key].get(code)]
-            if sentences:
-                print(" ".join(sentences))
-
-
-def _show_scenes(canticle, canto):
-    path = SCENE_DIR / canticle / f"{canto:02d}.json"
-    if not path.exists():
-        raise FileNotFoundError(path)
-    payload = json.loads(path.read_text(encoding="utf-8"))
-    print(f"# Canto {canto:02d} — {payload['canto_title']}")
-    for sc in sorted(payload["scenes"], key=lambda s: s["start_line"]):
-        print(f"\n## Scene {sc['start_line']}-{sc['end_line']}: {sc['scene_name']}")
-        if summary := sc.get("summary", ""):
-            print(summary)
-
-
-def build_parser():
-    parser = argparse.ArgumentParser(prog="dante-analyze")
-    roots = parser.add_subparsers(dest="layer", required=True)
-
-    scenes_parser = roots.add_parser("scenes")
-    scenes_sub = scenes_parser.add_subparsers(dest="action", required=True)
-    scenes_show = scenes_sub.add_parser("show")
-    scenes_show.add_argument("canticle")
-    scenes_show.add_argument("canto", type=int)
-
-    lock_parser = roots.add_parser("lock")
-    lock_sub = lock_parser.add_subparsers(dest="action", required=True)
-    lock_show = lock_sub.add_parser("show")
-    lock_show.add_argument("canticle")
-    lock_show.add_argument("canto", type=int)
-
-    for name, about in (("view", "what each scene holds"), ("journey", "places, figures and scenes")):
-        roots.add_parser(name, help=about, add_help=False)
-
-    digest_parser = roots.add_parser("digest")
-    digest_sub = digest_parser.add_subparsers(dest="action", required=True)
-    digest_show = digest_sub.add_parser("show")
-    digest_show.add_argument("canticle")
-    digest_show.add_argument("canto", type=int)
-    digest_show.add_argument("--lang", choices=("en", "ja", "both"), default="both",
-                             help="which language(s) to render (default: both)")
-    return parser
-
-
-def main():
-    computed = {"view": view.main, "journey": journey.main}
-    if len(sys.argv) > 1 and sys.argv[1] in computed:
-        return computed[sys.argv[1]](sys.argv[2:], prog=f"dante-analyze {sys.argv[1]}")
-    parser = build_parser()
-    args = parser.parse_args()
-    try:
-        if args.action == "show":
-            if args.layer == "scenes":
-                _show_scenes(args.canticle, args.canto)
-            elif args.layer == "lock":
-                _show_lock(args.canticle, args.canto)
-            elif args.layer == "digest":
-                _show_digest(args.canticle, args.canto, args.lang)
-            return 0
-    except (FileNotFoundError, ValueError) as exc:
-        print(f"Error: {exc}", file=sys.stderr)
-        return 1
-    parser.error(f"unknown action: {args.action}")
-    return 2
+def main() -> int:
+    name = sys.argv[1] if len(sys.argv) > 1 else ""
+    if name in COMMANDS:
+        return COMMANDS[name][0](sys.argv[2:], prog=f"dante-analyze {name}")
+    asked = name in ("-h", "--help")
+    print("usage: dante-analyze <command> <canticle> <canto> [-h]\n\n" + "\n".join(f"  {k:8} {about}" for k, (_, about) in COMMANDS.items()),
+          file=sys.stdout if asked else sys.stderr)
+    return 0 if asked else 2
 
 
 if __name__ == "__main__":
