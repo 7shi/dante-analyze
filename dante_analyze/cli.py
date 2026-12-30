@@ -1,17 +1,17 @@
 """Read-only query CLI over the committed analysis outputs
-(scenes / kg / topography / cohort / lock / digest)."""
+(scenes / kg / topography / lock / digest)."""
 import argparse
 import json
 import sys
 
 from ._paths import (
-    SCENE_DIR, KG_DIR, TOPOGRAPHY_DIR, COHORT_DIR, LOCK_DIR,
+    SCENE_DIR, KG_DIR, TOPOGRAPHY_DIR, LOCK_DIR,
 )
 from .checkpoint import load_digest, load_lock
 from .corpus import load_scenes
 
 # Per-canticle outputs: one <canticle>.txt file (not per-canto).
-_CANTICLE_DIRS = {"topography": TOPOGRAPHY_DIR, "cohort": COHORT_DIR}
+_CANTICLE_DIRS = {"topography": TOPOGRAPHY_DIR}
 
 
 def _show_canticle(layer, canticle):

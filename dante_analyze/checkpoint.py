@@ -5,7 +5,7 @@ import re
 import sys
 
 from ._paths import (
-    KG_DIR, LOCATION_DIR, TOPOGRAPHY_DIR, COHORT_DIR, LOCK_DIR, DIGEST_DIR,
+    KG_DIR, LOCATION_DIR, TOPOGRAPHY_DIR, LOCK_DIR, DIGEST_DIR,
 )
 
 SCENE_HEAD_RE = re.compile(r"^## Scene (\d+)-(\d+):")
@@ -135,43 +135,6 @@ def load_locations(canticle, canto):
                     "basis_end": int(m.group("be")) if m.group("be") else bs,
                 })
         out[(s, e)] = locs
-    return out
-
-
-# A cohort line: "- cohort: <name>|(none) | source: code|llm|none | basis: bs[-be]". One per
-# soul-class a scene's present cast resolves to (a scene with none carries a `#` marker).
-COHORT_LINE_RE = re.compile(
-    r"^-\s*cohort:\s*(?P<cohort>.*?)\s*\|\s*source:\s*(?P<src>\w+)\s*\|\s*"
-    r"basis:\s*(?P<bs>\d+)(?:-(?P<be>\d+))?\s*$"
-)
-
-
-def load_cohort(canticle, canto):
-    """{(start, end): [cohort, …]} for a canto from 13-cohort/<canticle>/NN.txt, or exit if absent.
-
-    Each cohort is a dict {cohort, source, basis_start, basis_end}: `cohort` is the canonical
-    soul-class label (source spelling, a `class`/`generic` node of the graph), `source` is `code`
-    (one present candidate), `llm` (chosen from several), or `none` (no present soul-class), and
-    `basis_start`/`basis_end` the supporting source line range (within the scene). A scene with no
-    present soul-class carries an empty list."""
-    path = out_path(COHORT_DIR, canticle, canto)
-    if not path.exists():
-        print(f"Error: cohort not found: {path}", file=sys.stderr)
-        sys.exit(1)
-    out = {}
-    for (s, e), body in scene_bodies(path).items():
-        cohorts = []
-        for line in body.splitlines():
-            m = COHORT_LINE_RE.match(line)
-            if m and m.group("src") != "none":
-                bs = int(m.group("bs"))
-                cohorts.append({
-                    "cohort": m.group("cohort"),
-                    "source": m.group("src"),
-                    "basis_start": bs,
-                    "basis_end": int(m.group("be")) if m.group("be") else bs,
-                })
-        out[(s, e)] = cohorts
     return out
 
 

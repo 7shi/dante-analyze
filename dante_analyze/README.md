@@ -27,11 +27,10 @@ rest print the committed file verbatim.
 | `scenes`    | `<canticle> <canto>` | rendered scene digest for the canto (from `01-scenes/<canticle>/NN.json`) |
 | `kg`        | `<canticle> [<part>]`| graph JSONL; `<part>` = `nodes` / `edges` / `speech_edges` (default `edges`) (`08-kg/<canticle>/<part>.jsonl`) |
 | `topography`| `<canticle>`         | canonical regions (`10-topography/<canticle>.txt`) |
-| `cohort`    | `<canticle>`         | soul-classes per region (`13-cohort/<canticle>.txt`) |
 | `lock`      | `<canticle> <canto>` | context lock (`14-lock/<canticle>/NN.toml`) |
 | `digest`    | `<canticle> <canto>` | bilingual digest as prose, `--lang en\|ja\|both` (`15-digest/<canticle>/NN.txt`) |
 
-`<canticle>` is `inferno` / `purgatorio` / `paradiso`; `<canto>` is an integer. `kg`, `topography` and `cohort`
+`<canticle>` is `inferno` / `purgatorio` / `paradiso`; `<canto>` is an integer. `kg` and `topography`
 cover a canticle, so they take no canto.
 
 **Examples**
@@ -55,7 +54,6 @@ load_scenes(canticle, canto)    -> (canto_title: str, [(start, end, scene_name),
 load_kg(canticle)               -> {nodes: […], edges: […], speech_edges: […]}            # 08-kg graph
 load_locations(canticle, canto) -> {(start, end): [{it, en, basis_start, basis_end}, …]}
 load_topography(canticle)       -> {region: {en, surfaces, runs}}
-load_cohort(canticle, canto)    -> {(start, end): [{cohort, source, basis_start, basis_end}, …]}
 load_lock(canticle, canto)      -> {canticle, canto, scenes: […]}
 load_digest(canticle, canto)    -> {(start, end): {en, ja}}
 ```
@@ -78,7 +76,7 @@ available_cantos(canticle)      -> [canto, …]       # those with scenes
 ### Path constants
 
 ```python
-SCENE_DIR  KG_DIR  LOCATION_DIR  TOPOGRAPHY_DIR  COHORT_DIR  LOCK_DIR  DIGEST_DIR
+SCENE_DIR  KG_DIR  LOCATION_DIR  TOPOGRAPHY_DIR  LOCK_DIR  DIGEST_DIR
 INTERPRETATIONS_DIR
 ```
 

@@ -5,7 +5,7 @@
 # directories hold output whose inputs are gone, so it cannot be made again.
 # Per-pass options (targets, model, etc.) live in each subdir's Makefile.
 
-all: scenes location topography cohort digest
+all: scenes location topography digest
 
 scenes:
 	$(MAKE) -C 01-scenes
@@ -16,10 +16,7 @@ location:
 topography:
 	$(MAKE) -C 10-topography
 
-cohort:
-	$(MAKE) -C 13-cohort
-
 digest:
 	$(MAKE) -C 15-digest
 
-.PHONY: all scenes location topography cohort digest
+.PHONY: all scenes location topography digest

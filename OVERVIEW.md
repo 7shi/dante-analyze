@@ -4,7 +4,7 @@
 > removed: who is meant and who speaks to whom is now in the `coref` layer of `dante-corpus`. Their output from `08` on stays, but
 > v1 cannot be rebuilt from this tree. The removed code and data are in git up to commit `40ba9e9`.
 > The output of `11` went later, replaced by `dante_analyze/presence.py`; its verdicts are still in the `cast` of `14-lock`.
-> The output of `07` went too: every edge of it is in `08-kg`.
+> The output of `07` went too: every edge of it is in `08-kg`. So did that of `13`: its names are in the `cohort` of `14-lock`.
 
 A single-page map of the whole pipeline: how the analysis flows from Dante's source text to a
 referent-resolved knowledge graph, a per-scene translation context lock, and the digest edition that
@@ -139,7 +139,7 @@ and measured results.
 | [10-topography](10-topography/README.md) | Fold settings into canonical regions (positional walk) | 09 | `<canticle>.txt`, `.clusters.txt` | hybrid (LLM boundary, code naming) | every term gets a region |
 | 11-presence (removed) | Label roster figures present vs mentioned | 04, 05 (roster); 06, 08 (soft anchors) | `NN.txt` | code + LLM | closed-set roster; basis within scene |
 | 12-addressee (removed) | Who each speech span is addressed to | 06, 11 | `NN.txt` | hybrid (code-first, LLM ≥2) | addressee in candidate pool; basis in span |
-| [13-cohort](13-cohort/README.md) | Resident soul-class per scene, + per-region rollup | 11, 05, 10 (rollup) | `NN.txt`, `<canticle>.txt` | hybrid (code-first, LLM ≥2) | cohort in candidate list; basis within scene |
+| 13-cohort (removed) | Resident soul-class per scene, + per-region rollup | 11, 05, 10 (rollup) | `NN.txt`, `<canticle>.txt` | hybrid (code-first, LLM ≥2) | cohort in candidate list; basis within scene |
 | [14-lock](14-lock/README.md) | Final join: all five layers + KG → per-scene lock | 09, 10, 11, 12, 13, 08 | `NN.toml` | code | one entry/scene; region totality; basis ranges |
 | [15-digest](15-digest/README.md) | Bilingual retelling bounded to the lock vocabulary | 03, 14, 01 | `NN.txt` | LLM (+CoT); code proof | conformance: names/settings ∈ lock vocabulary |
 
