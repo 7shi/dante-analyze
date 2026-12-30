@@ -13,12 +13,12 @@ For LLM engineering principles, read [`ARCHITECTURE.md`](ARCHITECTURE.md).
 1. `01-scenes` segments all 100 cantos into 1,796 gap-free scenes.
 2. `02-markup -> 03-reading -> 04-tags` resolved person references per scene. **Removed.**
 3. `05-registry -> 06-speech -> 07-relations` (**removed**) `-> 08-kg` built the per-canticle knowledge graph.
-4. `09-location -> 10-topography -> 11-presence -> 12-addressee -> 13-cohort (all three removed) -> 14-lock` produced
+4. `09-location -> 10-topography -> 11-presence -> 12-addressee -> 13-cohort` (**removed**) `-> 14-lock` produced
    the per-scene translation context lock (`14-lock/<canticle>/NN.toml`).
 5. `15-digest` holds the bilingual scene digest and verifies 99.5% conformance against the lock.
 
 The output of `08-kg`, `14-lock` and `15-digest` stays without the scripts that made it,
-until the redesign replaces it. `01-scenes`, `09-location` and `10-topography` can still be run.
+until the redesign replaces it. `01-scenes` can still be run.
 
 ## Next milestone — Re-architecture over `dante-corpus`
 

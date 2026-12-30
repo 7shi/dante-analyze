@@ -5,6 +5,7 @@
 > v1 cannot be rebuilt from this tree. The removed code and data are in git up to commit `40ba9e9`.
 > The output of `11` went later, replaced by `dante_analyze/presence.py`; its verdicts are still in the `cast` of `14-lock`.
 > The output of `07` went too: every edge of it is in `08-kg`. So did that of `13`: its names are in the `cohort` of `14-lock`.
+> Those of `09` and `10` went last: the setting and region of each scene are in the `location` and `region` of `14-lock`.
 
 A single-page map of the whole pipeline: how the analysis flows from Dante's source text to a
 referent-resolved knowledge graph, a per-scene translation context lock, and the digest edition that
@@ -135,8 +136,8 @@ and measured results.
 | 06-speech (removed) | Speaker per quote span via first-person referent join | 05, 04, corpus | `NN.txt` | code | round-trip; every span emitted once |
 | 07-relations (removed) | Event edges per scene over a closed predicate vocabulary | 03, 04 | `NN.txt` | LLM (+CoT) | cited `[n]` exists; predicate/frame/lines valid |
 | [08-kg](08-kg/README.md) | Assemble the graph: join edges + speakers → JSONL | 04, 05, 06, 07 | `nodes/edges/speech_edges.jsonl` | code | geometry: each edge in one scene, `[n]` exists |
-| [09-location](09-location/README.md) | Current physical setting per scene, source place-words | 02, 01 (self-recap) | `NN.txt` | LLM (+CoT) | basis range within scene |
-| [10-topography](10-topography/README.md) | Fold settings into canonical regions (positional walk) | 09 | `<canticle>.txt`, `.clusters.txt` | hybrid (LLM boundary, code naming) | every term gets a region |
+| 09-location (removed) | Current physical setting per scene, source place-words | 02, 01 (self-recap) | `NN.txt` | LLM (+CoT) | basis range within scene |
+| 10-topography (removed) | Fold settings into canonical regions (positional walk) | 09 | `<canticle>.txt`, `.clusters.txt` | hybrid (LLM boundary, code naming) | every term gets a region |
 | 11-presence (removed) | Label roster figures present vs mentioned | 04, 05 (roster); 06, 08 (soft anchors) | `NN.txt` | code + LLM | closed-set roster; basis within scene |
 | 12-addressee (removed) | Who each speech span is addressed to | 06, 11 | `NN.txt` | hybrid (code-first, LLM ≥2) | addressee in candidate pool; basis in span |
 | 13-cohort (removed) | Resident soul-class per scene, + per-region rollup | 11, 05, 10 (rollup) | `NN.txt`, `<canticle>.txt` | hybrid (code-first, LLM ≥2) | cohort in candidate list; basis within scene |

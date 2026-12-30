@@ -215,7 +215,7 @@ those are left to `dante-dravidian`.
 | Graph of figures (`08-kg`) | stays. An edge has verb, role, label if any, contexts, speaker and verse. Tried first on Francesca and Ulisse, small enough to check in full, then on Virgilio |
 | `14-lock` | open. `coref` gives who is meant and who speaks to whom for each word, which was most of its use. Kept as a view by scene only if a translation asks for one |
 | `15-digest` | open. It verified the lock, and goes or stays with it |
-| `10-topography` | reads places from the journey, if that is made |
+| `10-topography` | removed. Its regions are in `14-lock`; places are read from the journey, if that is made |
 
 What `dante-dravidian` reads, and whether these formats suit it, is checked once the new flow is complete.
 

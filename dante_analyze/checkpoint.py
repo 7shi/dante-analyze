@@ -5,7 +5,7 @@ import re
 import sys
 
 from ._paths import (
-    KG_DIR, LOCATION_DIR, TOPOGRAPHY_DIR, LOCK_DIR, DIGEST_DIR,
+    KG_DIR, LOCK_DIR, DIGEST_DIR,
 )
 
 SCENE_HEAD_RE = re.compile(r"^## Scene (\d+)-(\d+):")
@@ -85,11 +85,6 @@ def append_canto(path, canto, canto_title, blocks, recap=None):
     path.write_text("\n".join(parts), encoding="utf-8")
 
 
-# A `## <name>` heading and a `- key: value` field line.
-HEAD_RE = re.compile(r"^##\s+(.*\S)\s*$")
-FIELD_RE = re.compile(r"^-\s+(\w+):\s*(.*)$")
-
-
 def _load_kg_jsonl(canticle, part):
     """[record, …] from a per-canticle 08-kg/<canticle>/<part>.jsonl, or exit if absent.
 
@@ -100,89 +95,6 @@ def _load_kg_jsonl(canticle, part):
         print(f"Error: kg {part} not found: {path}", file=sys.stderr)
         sys.exit(1)
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
-
-
-# A location line: "- it: <source term> | en: <english gloss> | basis: <s>[-<e>]".
-LOCATION_LINE_RE = re.compile(
-    r"^-\s*it:\s*(?P<it>.*?)\s*\|\s*en:\s*(?P<en>.*?)\s*\|\s*"
-    r"basis:\s*(?P<bs>\d+)(?:-(?P<be>\d+))?\s*$"
-)
-
-
-def load_locations(canticle, canto):
-    """{(start, end): [loc, …]} for a canto from 09-location/<canticle>/NN.txt, or exit if absent.
-
-    Each loc is a dict {it, en, basis_start, basis_end}: `it` is the source-text place term (the
-    surface 10-topography folds; `-` when the setting is purely carried), `en` an English gloss,
-    and `basis_start`/`basis_end` the source line range that supports the setting (within the
-    scene). The first loc of a scene is the primary current setting. Built by 09-location/location.py."""
-    path = out_path(LOCATION_DIR, canticle, canto)
-    if not path.exists():
-        print(f"Error: location not found: {path} (run 09-location/location.py first)",
-              file=sys.stderr)
-        sys.exit(1)
-    out = {}
-    for (s, e), body in scene_bodies(path).items():
-        locs = []
-        for line in body.splitlines():
-            m = LOCATION_LINE_RE.match(line)
-            if m:
-                bs = int(m.group("bs"))
-                locs.append({
-                    "it": m.group("it"),
-                    "en": m.group("en"),
-                    "basis_start": bs,
-                    "basis_end": int(m.group("be")) if m.group("be") else bs,
-                })
-        out[(s, e)] = locs
-    return out
-
-
-# A topography `## <region-id>` heading and a `- runs:` run "<canto>:<ls>-<le>" item.
-TOPO_RUN_RE = re.compile(r"^(?P<canto>\d+):(?P<ls>\d+)-(?P<le>\d+)$")
-
-
-def load_topography(canticle):
-    """{region_id: region} for a canticle from 10-topography/<canticle>.txt, or exit if absent.
-
-    `region` is a dict: `en` (English gloss), `surfaces` (list of (form, count) source place-terms
-    folded into the region), and `runs` (list of (canto, ls, le) — the contiguous source-line spans
-    the region covers, in journey order). A scene (canto, s, e) belongs to the region whose run in
-    that canto contains it (ls <= s, e <= le); the runs partition every scene of the canticle, so
-    `region_of(canto, s, e)` is total. Built by 10-topography/topography.py; the region-id is a
-    source-spelled representative term, the piecewise-constant fold of 09-location's surfaces."""
-    path = TOPOGRAPHY_DIR / f"{canticle}.txt"
-    if not path.exists():
-        print(f"Error: topography not found: {path} (run 10-topography/topography.py first)",
-              file=sys.stderr)
-        sys.exit(1)
-    out = {}
-    region = None
-    for raw in path.read_text(encoding="utf-8").splitlines():
-        h = HEAD_RE.match(raw)
-        if h:
-            region = {"en": None, "surfaces": [], "runs": []}
-            out[h.group(1)] = region
-            continue
-        if region is None:
-            continue
-        f = FIELD_RE.match(raw)
-        if not f:
-            continue
-        key, val = f.group(1), f.group(2).strip()
-        if key == "en":
-            region["en"] = val
-        elif key == "surfaces":
-            for item in (s.strip() for s in val.split(",") if s.strip()):
-                m = re.match(r"^(.*\S)\s+\((\d+)\)$", item)
-                if m:
-                    region["surfaces"].append((m.group(1), int(m.group(2))))
-        elif key == "runs":
-            for item in (s.strip() for s in val.split(",") if s.strip()):
-                m = TOPO_RUN_RE.match(item)
-                if m:
-                    region["runs"].append((int(m.group("canto")), int(m.group("ls")), int(m.group("le"))))
-    return out
 
 
 def load_kg(canticle):

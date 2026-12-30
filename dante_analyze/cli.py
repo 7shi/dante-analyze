@@ -1,24 +1,14 @@
 """Read-only query CLI over the committed analysis outputs
-(scenes / kg / topography / lock / digest)."""
+(scenes / kg / lock / digest)."""
 import argparse
 import json
 import sys
 
 from ._paths import (
-    SCENE_DIR, KG_DIR, TOPOGRAPHY_DIR, LOCK_DIR,
+    SCENE_DIR, KG_DIR, LOCK_DIR,
 )
 from .checkpoint import load_digest, load_lock
 from .corpus import load_scenes
-
-# Per-canticle outputs: one <canticle>.txt file (not per-canto).
-_CANTICLE_DIRS = {"topography": TOPOGRAPHY_DIR}
-
-
-def _show_canticle(layer, canticle):
-    path = _CANTICLE_DIRS[layer] / f"{canticle}.txt"
-    if not path.exists():
-        raise FileNotFoundError(path)
-    print(path.read_text(encoding="utf-8"), end="")
 
 
 def _show_kg(canticle, part):
@@ -93,12 +83,6 @@ def build_parser():
     scenes_show.add_argument("canticle")
     scenes_show.add_argument("canto", type=int)
 
-    for layer in _CANTICLE_DIRS:
-        layer_parser = roots.add_parser(layer)
-        sub = layer_parser.add_subparsers(dest="action", required=True)
-        show = sub.add_parser("show")
-        show.add_argument("canticle")
-
     kg_parser = roots.add_parser("kg")
     kg_sub = kg_parser.add_subparsers(dest="action", required=True)
     kg_show = kg_sub.add_parser("show")
@@ -128,8 +112,6 @@ def main():
         if args.action == "show":
             if args.layer == "scenes":
                 _show_scenes(args.canticle, args.canto)
-            elif args.layer in _CANTICLE_DIRS:
-                _show_canticle(args.layer, args.canticle)
             elif args.layer == "kg":
                 _show_kg(args.canticle, args.part)
             elif args.layer == "lock":

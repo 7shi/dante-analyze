@@ -5,6 +5,7 @@
 > v1 cannot be rebuilt from this tree. The removed code and data are in git up to commit `40ba9e9`.
 > The output of `11` went later, replaced by `dante_analyze/presence.py`; its verdicts are still in the `cast` of `14-lock`.
 > The output of `07` went too: every edge of it is in `08-kg`. So did that of `13`: its names are in the `cohort` of `14-lock`.
+> Those of `09` and `10` went last: the setting and region of each scene are in the `location` and `region` of `14-lock`.
 
 > **Scope.** The identity-resolution *mechanism* lives where it is used, not here: Fix 1 (deterministic
 > alias merge) and Fix 2 (per-tag coreference overlay) in `05-registry/README.md` ("Identity resolution

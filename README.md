@@ -23,8 +23,6 @@ measured against — not a shortcut poured in.
 - `dante_analyze/` — shared library (LLM gateway, prompt builders, checkpoint I/O, CLI)
 - `01-scenes/` — scene segmentation JSON (committed)
 - `08-kg/` — the assembled per-canticle graph as JSONL (output only)
-- `09-location/` — per-scene current setting (committed)
-- `10-topography/` — canonical regions per canticle (committed)
 - `14-lock/` — the per-scene translation context lock: a pure-code join of all layers plus the KG (output only)
 - `15-digest/` — the digest edition: a bilingual per-scene retelling constrained to the lock, and its conformance proof (output, and the proof)
 - `interpretations/` — hand-edited tables of the redesign
@@ -37,7 +35,9 @@ measured against — not a shortcut poured in.
 who speaks to whom; `dante-corpus` now has this reviewed, word by word, so they are removed, and with them the scripts that read
 them. `11-presence`, who is there and who is only mentioned, is replaced by `dante_analyze/presence.py`; its verdicts are still in
 the `cast` of `14-lock`. `07-relations`, the event edges, is all contained in `08-kg`, and
-`13-cohort`, the class of souls in each scene, in the `cohort` of `14-lock`. Code and data are in git up to commit `40ba9e9`.
+`13-cohort`, the class of souls in each scene, in the `cohort` of `14-lock`. `09-location` and
+`10-topography`, the setting and region of each scene, are in its `location` and `region`. Code and data are in git up to commit `40ba9e9`,
+those of `09` and `10` as last used up to `357e935`.
 
 ## Usage
 
@@ -99,8 +99,8 @@ resolves to. Identity and setting **only**: never the source's meaning or a para
 carries its line range as a verifiable `basis` anchor. It was built from the text (no external geography
 or canon), one judgment per pass; design and measured results are in each subdir's `README.md`:
 
-1. **Location** (`09-location/`, LLM) — each scene's current physical setting in the source's own place-words.
-2. **Topography** (`10-topography/`, LLM + code) — folds those into canonical **regions**, one per scene.
+1. **Location** (`09-location`, removed) — each scene's current physical setting in the source's own place-words.
+2. **Topography** (`10-topography`, removed) — folds those into canonical **regions**, one per scene.
 3. **Presence** (`11-presence`, removed) — each figure **present** (bodily on stage) or **mentioned** (named but absent).
 4. **Cohort** (`13-cohort`, removed) — which class of souls dwells in each scene.
 5. **Lock** (`14-lock/`) — the join: per-canto TOML, one `[[scene]]` table per scene, with these layers, speaker and addressee of
