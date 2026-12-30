@@ -1,9 +1,8 @@
 """The loaders of the committed outputs, and the reader of their `## Scene s-e` blocks."""
-import json
 import re
 import sys
 
-from ._paths import KG_DIR, LOCK_DIR, DIGEST_DIR
+from ._paths import LOCK_DIR, DIGEST_DIR
 
 SCENE_HEAD_RE = re.compile(r"^## Scene (\d+)-(\d+):")
 RECAP_HEAD = "# recap"
@@ -35,35 +34,6 @@ def scene_bodies(path):
         body = block.split("\n", 1)[1].strip() if "\n" in block else ""
         out[(s, e)] = body
     return out
-
-
-def _load_kg_jsonl(canticle, part):
-    """[record, …] from a per-canticle 08-kg/<canticle>/<part>.jsonl, or exit if absent.
-
-    The assembled graph is JSONL — one record per line, all cantos aggregated.
-    See 08-kg/README.md."""
-    path = KG_DIR / canticle / f"{part}.jsonl"
-    if not path.exists():
-        print(f"Error: kg {part} not found: {path}", file=sys.stderr)
-        sys.exit(1)
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
-
-
-def load_kg(canticle):
-    """The assembled KG for a canticle: {nodes, edges, speech_edges}, each a list read from the
-    per-canticle 08-kg/<canticle>/{nodes,edges,speech_edges}.jsonl (exit if any is absent). One call
-    for the whole graph; see 08-kg/README.md.
-
-    - nodes:       {id, type, members}  (members None unless a set node).
-    - edges:       {canto, scene, subj, predicate, obj, frame, lines, asserter}; subj/obj are
-                   {tag, name, node} (node None if the label didn't resolve to a node).
-    - speech_edges: {canto, quote_id, lines, speaker, signal, flags} — the speaker of each quote span.
-    Files: 08-kg/<canticle>/{nodes,edges,speech_edges}.jsonl"""
-    return {
-        "nodes": _load_kg_jsonl(canticle, "nodes"),
-        "edges": _load_kg_jsonl(canticle, "edges"),
-        "speech_edges": _load_kg_jsonl(canticle, "speech_edges"),
-    }
 
 
 def load_lock(canticle, canto):

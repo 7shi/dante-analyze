@@ -12,12 +12,12 @@ For LLM engineering principles, read [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
 1. `01-scenes` segments all 100 cantos into 1,796 gap-free scenes.
 2. `02-markup -> 03-reading -> 04-tags` resolved person references per scene. **Removed.**
-3. `05-registry -> 06-speech -> 07-relations` (**removed**) `-> 08-kg` built the per-canticle knowledge graph.
+3. `05-registry -> 06-speech -> 07-relations -> 08-kg` built the per-canticle knowledge graph. **Removed.**
 4. `09-location -> 10-topography -> 11-presence -> 12-addressee -> 13-cohort` (**removed**) `-> 14-lock` produced
    the per-scene translation context lock (`14-lock/<canticle>/NN.toml`).
 5. `15-digest` holds the bilingual scene digest and verifies 99.5% conformance against the lock.
 
-The output of `08-kg`, `14-lock` and `15-digest` stays without the scripts that made it,
+The output of `14-lock` and `15-digest` stays without the scripts that made it,
 until the redesign replaces it. `01-scenes` can still be run.
 
 ## Next milestone — Re-architecture over `dante-corpus`
@@ -28,7 +28,7 @@ translation. In short:
 1. The corpus gives sentences, arguments and, with its `coref` layer, figures and speakers.
 2. Code reads events off it: arguments with their figures, and the contexts in which they hold (narration, speech, negation,
    condition, simile and others). **Done**: `dante_analyze/events.py`. Nothing is stored.
-3. The graph of one figure, then of all, which replaces `08-kg`. **Begun**: `dante_analyze/graph.py`.
+3. The graph of one figure, then of all, which replaces `08-kg`. **Done**: `dante_analyze/graph.py`.
 4. A table of the journey: places, entrances and exits.
 5. Scenes made from graph and journey, with the long ones divided into sections, which replace `01-scenes`, and a view by scene,
    which replaces `14-lock`.
@@ -47,7 +47,7 @@ corpus, as a benchmark for obscure works, may follow after cutover.
 ## Durable conventions
 
 - Keep canonical names in **source (Italian) spelling** (`Virgilio`, not `Virgil`).
-- Preserve external consumer schemas (`08-kg` JSONL and `14-lock` TOML) across the internal
+- Preserve the external consumer schema (`14-lock` TOML) across the internal
   re-architecture unless a versioned consumer migration is agreed.
 - Put shared code in `dante_analyze/`; never import across numbered pass directories.
 - Route LLM generation through `dante_analyze.llm.call_llm` (or structured `llm7shi.Client` helpers),

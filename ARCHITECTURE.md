@@ -8,7 +8,7 @@ coreference. The architecture is built around one rule:
 **The model proposes; code checks, normalizes, joins, and resumes.**
 
 Read this before changing an existing pass or creating a new one. Many examples come from passes of v1 that are removed
-(`02` to `06`, `11`, `12`; see [`OVERVIEW.md`](OVERVIEW.md)). They are kept because the rules were learned there.
+(`02` to `13`; see [`OVERVIEW.md`](OVERVIEW.md)). They are kept because the rules were learned there.
 
 ## Core Principles
 

@@ -8,7 +8,7 @@ from ._paths import INTERPRETATIONS_DIR
 
 TABLES_DIR = INTERPRETATIONS_DIR / "tables"
 
-# The relation labels of v1 (those of the edges in `08-kg`), without the residual `relates-to`.
+# The relation labels of v1 (those of the edges of the removed `08-kg`), without the residual `relates-to`.
 LABELS = frozenset({
     "speaks-to", "addresses", "asks", "answers", "tells", "commands", "warns", "rebukes", "praises", "prophesies",
     "calls", "pleads-with", "names", "sees", "hears", "meets", "recognizes", "guides", "follows", "brings", "sends",

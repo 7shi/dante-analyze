@@ -1,21 +1,14 @@
 """Read-only query CLI over the committed analysis outputs
-(scenes / kg / lock / digest)."""
+(scenes / lock / digest)."""
 import argparse
 import json
 import sys
 
 from ._paths import (
-    SCENE_DIR, KG_DIR, LOCK_DIR,
+    SCENE_DIR, LOCK_DIR,
 )
 from .checkpoint import load_digest, load_lock
 from .corpus import load_scenes
-
-
-def _show_kg(canticle, part):
-    path = KG_DIR / canticle / f"{part}.jsonl"
-    if not path.exists():
-        raise FileNotFoundError(path)
-    print(path.read_text(encoding="utf-8"), end="")
 
 
 def _show_lock(canticle, canto):
@@ -83,12 +76,6 @@ def build_parser():
     scenes_show.add_argument("canticle")
     scenes_show.add_argument("canto", type=int)
 
-    kg_parser = roots.add_parser("kg")
-    kg_sub = kg_parser.add_subparsers(dest="action", required=True)
-    kg_show = kg_sub.add_parser("show")
-    kg_show.add_argument("canticle")
-    kg_show.add_argument("part", nargs="?", default="edges", choices=("nodes", "edges", "speech_edges"))
-
     lock_parser = roots.add_parser("lock")
     lock_sub = lock_parser.add_subparsers(dest="action", required=True)
     lock_show = lock_sub.add_parser("show")
@@ -112,8 +99,6 @@ def main():
         if args.action == "show":
             if args.layer == "scenes":
                 _show_scenes(args.canticle, args.canto)
-            elif args.layer == "kg":
-                _show_kg(args.canticle, args.part)
             elif args.layer == "lock":
                 _show_lock(args.canticle, args.canto)
             elif args.layer == "digest":

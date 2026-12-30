@@ -1,10 +1,10 @@
 # Overview
 
 > **How v1 was made.** The passes `02` to `06` and `12`, and the scripts of `07`, `08`, `11`, `14` and partly of `13` and `15`, are
-> removed: who is meant and who speaks to whom is now in the `coref` layer of `dante-corpus`. Their output from `08` on stays, but
+> removed: who is meant and who speaks to whom is now in the `coref` layer of `dante-corpus`. The output of `14` and `15` stays, but
 > v1 cannot be rebuilt from this tree. The removed code and data are in git up to commit `40ba9e9`.
 > The output of `11` went later, replaced by `dante_analyze/presence.py`; its verdicts are still in the `cast` of `14-lock`.
-> The output of `07` went too: every edge of it is in `08-kg`. So did that of `13`: its names are in the `cohort` of `14-lock`.
+> The output of `07` and `08` went too, replaced by `dante_analyze/graph.py`; it is in git up to `51467aa`. So did that of `13`: its names are in the `cohort` of `14-lock`.
 > Those of `09` and `10` went last: the setting and region of each scene are in the `location` and `region` of `14-lock`.
 
 A single-page map of the whole pipeline: how the analysis flows from Dante's source text to a
@@ -135,7 +135,7 @@ and measured results.
 | 05-registry (removed) | Fold labels into one canonical node per figure, typed | 04, `types.txt`, `coref.txt`, `aliases.txt` | `<canticle>.txt` | code | every label assigned once; type in vocabulary |
 | 06-speech (removed) | Speaker per quote span via first-person referent join | 05, 04, corpus | `NN.txt` | code | round-trip; every span emitted once |
 | 07-relations (removed) | Event edges per scene over a closed predicate vocabulary | 03, 04 | `NN.txt` | LLM (+CoT) | cited `[n]` exists; predicate/frame/lines valid |
-| [08-kg](08-kg/README.md) | Assemble the graph: join edges + speakers → JSONL | 04, 05, 06, 07 | `nodes/edges/speech_edges.jsonl` | code | geometry: each edge in one scene, `[n]` exists |
+| 08-kg (removed) | Assemble the graph: join edges + speakers → JSONL | 04, 05, 06, 07 | `nodes/edges/speech_edges.jsonl` | code | geometry: each edge in one scene, `[n]` exists |
 | 09-location (removed) | Current physical setting per scene, source place-words | 02, 01 (self-recap) | `NN.txt` | LLM (+CoT) | basis range within scene |
 | 10-topography (removed) | Fold settings into canonical regions (positional walk) | 09 | `<canticle>.txt`, `.clusters.txt` | hybrid (LLM boundary, code naming) | every term gets a region |
 | 11-presence (removed) | Label roster figures present vs mentioned | 04, 05 (roster); 06, 08 (soft anchors) | `NN.txt` | code + LLM | closed-set roster; basis within scene |
@@ -155,8 +155,8 @@ full rule set live in [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
 ## Status
 
-The output is complete for all three canticles (100 cantos) from 08-kg through 15-digest; the digest stays
-within the lock vocabulary 99.5% of the time, with every residual non-name material. Next priorities
+The output is complete for all three canticles (100 cantos); `01-scenes`, `14-lock` and `15-digest` are kept.
+The digest stays within the lock vocabulary 99.5% of the time, with every residual non-name material. Next priorities
 are listed in [`PLAN.md`](PLAN.md). The re-architecture over
 `dante-corpus`, which reads events with their figures and contexts off the corpus and derives the graph from them, is under way in
 [`REARCHITECTURE.md`](REARCHITECTURE.md).

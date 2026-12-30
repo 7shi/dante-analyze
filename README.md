@@ -22,7 +22,6 @@ measured against — not a shortcut poured in.
 
 - `dante_analyze/` — shared library (events and presence read off `dante-corpus`, loaders of the outputs, LLM gateway, CLI)
 - `01-scenes/` — scene segmentation JSON (committed)
-- `08-kg/` — the assembled per-canticle graph as JSONL (output only)
 - `14-lock/` — the per-scene translation context lock: a pure-code join of all layers plus the KG (output only)
 - `15-digest/` — the digest edition: a bilingual per-scene retelling constrained to the lock, and its conformance proof (output, and the proof)
 - `interpretations/` — hand-edited tables of the redesign
@@ -34,10 +33,10 @@ measured against — not a shortcut poured in.
 "Output only" means that the pass can no longer be run. `02-markup` to `06-speech` and `12-addressee` worked out who is meant and
 who speaks to whom; `dante-corpus` now has this reviewed, word by word, so they are removed, and with them the scripts that read
 them. `11-presence`, who is there and who is only mentioned, is replaced by `dante_analyze/presence.py`; its verdicts are still in
-the `cast` of `14-lock`. `07-relations`, the event edges, is all contained in `08-kg`, and
-`13-cohort`, the class of souls in each scene, in the `cohort` of `14-lock`. `09-location` and
+the `cast` of `14-lock`. `07-relations` and `08-kg`, who does what, are
+replaced by `dante_analyze/graph.py`, and `13-cohort`, the class of souls in each scene, in the `cohort` of `14-lock`. `09-location` and
 `10-topography`, the setting and region of each scene, are in its `location` and `region`. Code and data are in git up to commit `40ba9e9`,
-those of `09` and `10` as last used up to `357e935`.
+those of `09` and `10` as last used up to `357e935`, those of `08` up to `51467aa`.
 
 ## Usage
 
@@ -79,16 +78,15 @@ uv run dante-analyze digest  show inferno 1
 
 ## Knowledge graph
 
-`08-kg/` holds a graph of the poem for all 100 cantos (entities, who does what, on whose word) as per-canticle JSONL
-(`{nodes,edges,speech_edges}.jsonl`), joined from the event edges of `07-relations` over a closed 31-predicate vocabulary.
-See [KG-en.md](KG-en.md) / [KG-ja.md](KG-ja.md) for how it was made.
+Who does what to whom, and on whose word, is read off `dante-corpus` without a model, for one figure, a canto or the whole poem
+([REARCHITECTURE.md](REARCHITECTURE.md#graph-of-figures)):
 
 ```bash
-uv run dante-analyze kg        show inferno edges   # part: nodes | edges | speech_edges
+uv run python -m dante_analyze.graph inferno 5 --figure Francesca
+uv run python -m dante_analyze.events inferno 13 --verses           # the events it rests on
 ```
 
-The redesign over `dante-corpus`, under way in [REARCHITECTURE.md](REARCHITECTURE.md), reads who does what, and on whose word,
-off the corpus without a model: `uv run python -m dante_analyze.events inferno 13 --verses`.
+It replaces the graph of v1, `08-kg`; [KG-en.md](KG-en.md) / [KG-ja.md](KG-ja.md) tell how that was made.
 
 ## Context lock
 

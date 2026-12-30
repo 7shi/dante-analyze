@@ -14,7 +14,7 @@ label utilities, the `## Scene` block reader — is internal and is **not** part
 ## CLI
 
 ```
-dante-analyze <layer> show <canticle> [<canto> | <part>]
+dante-analyze <layer> show <canticle> <canto>
 ```
 
 Prints the committed output for the unit to stdout, exiting 1 with a message to stderr if it is
@@ -24,43 +24,33 @@ rest print the committed file verbatim.
 | `<layer>`   | arguments            | prints |
 |-------------|----------------------|--------|
 | `scenes`    | `<canticle> <canto>` | rendered scene digest for the canto (from `01-scenes/<canticle>/NN.json`) |
-| `kg`        | `<canticle> [<part>]`| graph JSONL; `<part>` = `nodes` / `edges` / `speech_edges` (default `edges`) (`08-kg/<canticle>/<part>.jsonl`) |
 | `lock`      | `<canticle> <canto>` | context lock (`14-lock/<canticle>/NN.toml`) |
 | `digest`    | `<canticle> <canto>` | bilingual digest as prose, `--lang en\|ja\|both` (`15-digest/<canticle>/NN.txt`) |
 
-`<canticle>` is `inferno` / `purgatorio` / `paradiso`; `<canto>` is an integer. `kg` covers
-a canticle, so it takes no canto.
+`<canticle>` is `inferno` / `purgatorio` / `paradiso`; `<canto>` is an integer.
 
 **Examples**
 
 ```bash
 dante-analyze scenes    show inferno 1
 dante-analyze lock      show paradiso 33
-dante-analyze kg        show inferno edges
 ```
 
 ## Public API
 
 The same committed outputs, as structured data. All names below are importable from the top-level
-package (`from dante_analyze import load_kg, KG_DIR`). Each `load_*` exits the process
+package (`from dante_analyze import load_lock, LOCK_DIR`). Each `load_*` exits the process
 with a message to stderr if its file is absent.
 
 ### Output loaders
 
 ```python
 load_scenes(canticle, canto)    -> (canto_title: str, [(start, end, scene_name), …])
-load_kg(canticle)               -> {nodes: […], edges: […], speech_edges: […]}            # 08-kg graph
 load_lock(canticle, canto)      -> {canticle, canto, scenes: […]}
 load_digest(canticle, canto)    -> {(start, end): {en, ja}}
 ```
 
-`canticle` is `inferno` / `purgatorio` / `paradiso`; `canto` is an integer. `load_kg` returns:
-
-- `nodes`:  `{id, type, members}` (members `None` unless a set node).
-- `edges`:  `{canto, scene, subj, predicate, obj, frame, lines, asserter}`; `subj`/`obj` are
-  `{tag, name, node}` (`tag` is the number of a person reference in the removed `02-markup`; `node` is `None` if the
-  label didn't resolve).
-- `speech_edges`: `{canto, quote_id, lines, speaker, signal, flags}` — the speaker of each quote.
+`canticle` is `inferno` / `purgatorio` / `paradiso`; `canto` is an integer.
 
 ### Inputs
 
@@ -72,7 +62,7 @@ available_cantos(canticle)      -> [canto, …]       # those with scenes
 ### Path constants
 
 ```python
-SCENE_DIR  KG_DIR  LOCK_DIR  DIGEST_DIR
+SCENE_DIR  LOCK_DIR  DIGEST_DIR
 INTERPRETATIONS_DIR
 ```
 

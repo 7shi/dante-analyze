@@ -1,9 +1,9 @@
 # Re-architecture: who does what, and on whose word, over `dante-corpus`
 
 **Status (2026-12-30)**: v1 is being tidied up. What `dante-corpus` or another output holds has been removed;
-[four directories](#what-is-left-of-v1) are left. Events, contexts and presence are read off the corpus by code. Next are the
-[graph of figures](#graph-of-figures), the [journey](#journey) and the [scenes](#scenes) made from both. They replace `08-kg`,
-`01-scenes` and `14-lock`. The graph is begun. The [translation trial](#translation-trial) is **on hold** until then.
+[three directories](#what-is-left-of-v1) are left. Events, contexts and presence are read off the corpus by code, and so is
+the [graph of figures](#graph-of-figures), which has replaced `08-kg`. Next are the [journey](#journey) and the [scenes](#scenes) made
+from both. They replace `01-scenes` and `14-lock`. The [translation trial](#translation-trial) is **on hold** until then.
 
 The first redesign (two scene-wide model calls) is closed and removed. Its results are in
 [`interpretations/RESULTS.md`](interpretations/RESULTS.md), its code and the long design document in commit `3020d9b`.
@@ -175,7 +175,7 @@ Functions over events, each result with the verse it rests on.
 
 ### Graph of figures
 
-[`dante_analyze/graph.py`](dante_analyze/graph.py), to replace `08-kg`. It is computed on each call, for all cantos in about half a
+[`dante_analyze/graph.py`](dante_analyze/graph.py), which replaced `08-kg`. It is computed on each call, for all cantos in about half a
 minute, and has no directory. New parts have names without a number: the flow above gives the order.
 
 ```bash
@@ -286,7 +286,7 @@ are a nuisance. The length also depends on what suits `dante-dravidian`.
 
 ## Translation trial
 
-**On hold until `08-kg`, `01-scenes` and `14-lock` are replaced.** A few verses are to be translated into Lojban **by rule**,
+**On hold until `01-scenes` and `14-lock` are replaced.** A few verses are to be translated into Lojban **by rule**,
 from the corpus and the events, as a model case for other languages. Lojban is not a store of meaning here but a target, and a strict one:
 
 - A parser (`camxes`) decides whether a sentence is well-formed, so nobody has to judge the grammar.
@@ -309,23 +309,22 @@ The v1 pipeline (`01-scenes` to `15-digest`) was completed for all 100 cantos. R
 | Pass | Where its content is now |
 |---|---|
 | `02` to `06`, `12`: who is meant, who speaks to whom | `coref` of `dante-corpus`, reviewed word by word |
-| `07-relations`: who does what | all 5,756 edges are in `08-kg` |
+| `07-relations`, `08-kg`: who does what | the [graph of figures](#graph-of-figures), compared with all 5,756 edges |
 | `09-location`, `10-topography`: setting and region | `location` and `region` of `14-lock` |
 | `11-presence`: who is there | `presence.py`; the v1 verdicts in the `cast` of `14-lock` |
 | `13-cohort`: which souls are there | names in the `cohort` of `14-lock` |
 
-Code and data are in git up to `40ba9e9`, those of `09` and `10` up to `357e935`.
+Code and data are in git up to `40ba9e9`, those of `09` and `10` up to `357e935`, those of `08` up to `51467aa`.
 
-Four are left. Each holds something that nothing else has yet:
+Three are left. Each holds something that nothing else has yet:
 
 | Output | Used by | What it alone has | What would replace it |
 |---|---|---|---|
 | `01-scenes` | `15-digest`, the commands `scenes` and `digest` | boundaries, titles and summaries of 1,796 scenes. The only pass that can still run | the [scenes](#scenes) |
-| `08-kg` | no code here, only the command `kg` | the edges of v1 with their labels | the graph of figures |
 | `14-lock` | the check of `15-digest`, the command `digest` | place, region, cast and cohort by scene. Who is meant and who speaks to whom, most of its use, is in `coref` | the view by [scene](#scenes) |
 | `15-digest` | the command `digest` | a retelling in English and Japanese, 99.5% within the lock | nothing planned. It is written by the v1 scenes and checked against the lock |
 
-The tidying is complete when `08`, `01` and `14` are replaced, each compared with its successor before it goes. The ranges of
+The tidying is complete when `01` and `14` are replaced, each compared with its successor before it goes. The ranges of
 `15-digest` no longer fit once the scenes change and its check reads the lock, so with them it is either removed or made anew.
 
 What `dante-dravidian` reads, and whether these formats suit it, is checked once the new flow is complete.
@@ -346,9 +345,8 @@ agree, it can be written with coordinates or a closed list, and more than one pr
 
 1. ~~Events and contexts, measured on an unused canto; sayings; presence.~~ Done.
 2. ~~Tidying up v1: compare and remove what is held elsewhere.~~ Done.
-3. The [graph](#graph-of-figures) of one figure: ~~Francesca, Ulisse, Virgilio~~, ~~then all cantos, compared with `08-kg`~~. Then the removal of
-   `08-kg`. **Next.**
-4. The [journey](#journey), compared with the places and the cast of `14-lock`. Measure a canto of *Paradiso* by then.
+3. The [graph](#graph-of-figures) of one figure: ~~Francesca, Ulisse, Virgilio~~, ~~then all cantos, compared with `08-kg`, and its removal~~. Done.
+4. **Next.** The [journey](#journey), compared with the places and the cast of `14-lock`. Measure a canto of *Paradiso* by then.
 5. The [scenes](#scenes), compared with `01-scenes`, and the view by scene, compared with `14-lock`. Then both go, and it is
    decided what becomes of `15-digest`. This completes the tidying, and this document is reviewed again.
 6. The [translation trial](#translation-trial), and what it shows to be missing.
@@ -380,7 +378,7 @@ noticed; rows that no longer fit are listed, not dropped. This settles [`KG-PROB
 | `dante_analyze/llm.py` | `call_llm`, for the questions to come. Nothing calls it now |
 | `dante_analyze/corpus.py`, `checkpoint.py`, `labels.py`, `cli.py` | loaders and commands for what is left of v1 |
 | `experiments/lean/` | trial of the DSL |
-| `01-scenes`, `08-kg`, `14-lock`, `15-digest` | [what is left of v1](#what-is-left-of-v1) |
+| `01-scenes`, `14-lock`, `15-digest` | [what is left of v1](#what-is-left-of-v1) |
 
 ## Settled by experiment
 
