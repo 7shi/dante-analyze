@@ -199,7 +199,7 @@ the graph before imperatives and nouns were added, 3 have a place or a thing at 
 Missing are:
 
 - **Whose, with *nostro* and *vostro***. With *mio* and *tuo* the speaker and the listener decide. *Suo* and *loro* have to be read, and
-  `coref` has the 73 on nouns that stand for a figure. The graph needs no more, but a translation does: over 700 are left (*sua vista*).
+  `coref` has the 73 on nouns that stand for a figure. The graph needs no more, but a translation does: 781 are left (*sua vista*).
 - **Whom a verb is aimed at, if it does not say so**: *ei verranno*.
 - **What is known but not said**: that the *figlio* of *Inf.* 26:94 is the son of Ulisse.
 
