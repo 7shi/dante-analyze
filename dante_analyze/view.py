@@ -71,7 +71,8 @@ def _spans(lines: set[int]) -> list[list[int]]:
 
 def scene_view(journey: Journey, scene: Scene, everything: bool = False) -> dict[str, object]:
     """`happens`: what the poet tells, in the order of the verse, with every quote as an act of speech. What is said in a
-    quote about figures stands under it, as claims of the speaker."""
+    quote about figures stands under it, as claims of the speaker. `aside`: who is seen in a dream, a vision or a carving, or only in what
+    the poet says to the reader."""
     canto, inside = journey.canto, range(scene.first, scene.last + 1)
     happens, similes = [], set()
     claims: dict[str, list[dict[str, object]]] = {}
@@ -105,11 +106,14 @@ def scene_view(journey: Journey, scene: Scene, everything: bool = False) -> dict
     seen = {*scene.cast, *scene.others}
     named = [p.figure.label for p in canto.presence() if any(n in inside for n in p.mentioned) and p.figure.label not in seen
              and p.figure.id not in journey.company]
+    aside = [p.figure.label for p in canto.presence() if any(n in inside and journey.off_stage(n) for n in p.shown)
+             and p.figure.label not in seen and p.figure.id not in journey.company]
     region, cohort = region_at(canto.canticle, canto.number, scene.first)
     with_guide = journey.guide and (journey.guide in scene.cast or all(s.name != journey.guide for s in journey.stays))    # until he is gone
     return {"lines": [scene.first, scene.last], "region": region, "cohort": cohort, "place": scene.place, "why": list(scene.reasons),
             "company": ["Dante", journey.guide] if with_guide else ["Dante"],
-            "cast": [n for n in scene.cast if n != journey.guide], "others": list(scene.others), "mentioned": named,
+            "cast": [n for n in scene.cast if n != journey.guide], "others": list(scene.others), "aside": aside,
+            "mentioned": [n for n in named if n not in aside],
             "happens": [row for _, row in sorted(happens, key=lambda x: x[0])], "similes": _spans(similes)}
 
 
@@ -136,7 +140,7 @@ def text(view: dict[str, object]) -> str:
     first, last = view["lines"]
     region = " · ".join(filter(None, (view["region"], view["cohort"])))
     out = [f"{first}-{last}  {view['place'] or '?'}{f'  [{region}]' if region else ''}", f"  cast       {', '.join([*view['company'], *view['cast']])}"]
-    out += [f"  {key:10} {', '.join(view[key])}" for key in ("others", "mentioned") if view[key]]
+    out += [f"  {key:10} {', '.join(view[key])}" for key in ("others", "aside", "mentioned") if view[key]]
     if view["similes"]:
         out.append(f"  similes    {', '.join(str(a) if a == b else f'{a}-{b}' for a, b in view['similes'])}")
     for row in view["happens"]:
@@ -149,14 +153,14 @@ def text(view: dict[str, object]) -> str:
     return "\n".join(out)
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+def main(argv: list[str] | None = None, prog: str | None = None) -> int:
+    ap = argparse.ArgumentParser(prog=prog, description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("canticle", choices=dc.canticles())
     ap.add_argument("canto", type=int)
     ap.add_argument("--line", type=int, help="only the scene of this verse")
     ap.add_argument("--all", action="store_true", help="also events without a figure")
     ap.add_argument("--format", choices=("text", "json"), default="text")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
     found = [v for v in views(args.canticle, args.canto, args.all) if args.line is None or v["lines"][0] <= args.line <= v["lines"][1]]
     print(json.dumps(found, ensure_ascii=False, indent=1) if args.format == "json" else "\n\n".join(map(text, found)))
     return 0

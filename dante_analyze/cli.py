@@ -1,9 +1,10 @@
-"""Read-only query CLI over the committed analysis outputs
+"""Read-only query CLI: `view` and `journey`, computed each time, and the committed outputs of v1
 (scenes / lock / digest)."""
 import argparse
 import json
 import sys
 
+from . import journey, view
 from ._paths import (
     SCENE_DIR, LOCK_DIR,
 )
@@ -82,6 +83,9 @@ def build_parser():
     lock_show.add_argument("canticle")
     lock_show.add_argument("canto", type=int)
 
+    for name, about in (("view", "what each scene holds"), ("journey", "places, figures and scenes")):
+        roots.add_parser(name, help=about, add_help=False)
+
     digest_parser = roots.add_parser("digest")
     digest_sub = digest_parser.add_subparsers(dest="action", required=True)
     digest_show = digest_sub.add_parser("show")
@@ -93,6 +97,9 @@ def build_parser():
 
 
 def main():
+    computed = {"view": view.main, "journey": journey.main}
+    if len(sys.argv) > 1 and sys.argv[1] in computed:
+        return computed[sys.argv[1]](sys.argv[2:], prog=f"dante-analyze {sys.argv[1]}")
     parser = build_parser()
     args = parser.parse_args()
     try:

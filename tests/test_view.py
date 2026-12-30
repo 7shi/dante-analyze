@@ -65,3 +65,14 @@ def test_souls_pointed_out_are_there():
 def test_the_guide_is_there_until_he_is_gone():
     assert [v["company"][1:] for v in views("purgatorio", 30)] == [["Virgilio"], ["Virgilio"], []]
     assert [v["company"][1:] for v in views("paradiso", 31)] == [["Beatrice"], ["Beatrice"], [], []]
+
+
+def test_figures_of_dreams_and_carvings_are_apart():
+    assert "Sirena" in views("purgatorio", 19)[0]["aside"]
+    carved = next(v for v in views("purgatorio", 10) if v["lines"][0] == 13)
+    assert "Traiano" in carved["aside"] and "Traiano" not in carved["cast"] + carved["others"] + carved["mentioned"]
+
+
+def test_stazio_goes_with_them_though_the_verse_is_silent():
+    assert all("Stazio" in v["cast"] for v in views("purgatorio", 26))
+    assert "Stazio" not in views("purgatorio", 21)[0]["cast"]

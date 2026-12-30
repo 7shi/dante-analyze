@@ -95,9 +95,9 @@ If the same exception comes again and again, the rule is mended instead.
 | Item | Rule | Exceptions are needed for |
 |---|---|---|
 | Where the travellers are | they go, are brought or are somewhere, told by the poet or said by one of them about what has happened; it holds until the next change, also into the next canto | places that the verse only describes, or names a few verses later |
-| Who comes and goes | on stage from the first verse that shows a figure; it goes where the verse says so | the guide going off alone; dreams |
+| Who comes and goes | on stage from the first verse that shows a figure; it goes where the verse says so | the guide going off alone; dreams. Stazio is with them from *Purg.* 21 to 33 by convention, like the guide |
 
-**All 100 cantos are done (2026-12-31)**, with 62 exceptions in the *Inferno* (at most four in a canto), 91 in the *Purgatorio* (nine, *Purg.* 32) and
+**All 100 cantos are done (2026-12-31)**, with 62 exceptions in the *Inferno* (at most four in a canto), 90 in the *Purgatorio* (nine, *Purg.* 32) and
 48 in the *Paradiso* (six, *Par.* 27). Each canto from *Inf.* 9 on was read after the rules had been run on it, and rules were mended before exceptions were written. The table
 sets what the rules alone gave, on cantos not used before, against the boundaries adopted in the end (without the beginning of the canto):
 
@@ -205,12 +205,13 @@ Provisional answers, to be settled when more cantos are read:
   since the arrival belongs to the next canto (*Inf.* 4:151, 7:130).
 
 **View by scene**: place, figures present, speakers and addressees, and relations, cut by these ranges from the journey, presence,
-`coref` and the events. It is to replace `14-lock`. A first form is `dante_analyze/view.py`, run on all cantos: code only, nothing stored.
+`coref` and the events. It is to replace `14-lock`. A first form is `dante_analyze/view.py` (`dante-analyze view`), run on all cantos: code only, nothing stored.
 What is said in a quote stands under the quote, as a claim of its speaker.
 
 | In `14-lock` | In the view |
 |---|---|
 | `lines`, `location`, `cast`, `speech`, `relations`, `simile` | there; events of things without a figure only with `--all` |
+| `cast` of dreams, visions and carvings | apart from those on stage, as `aside` |
 | `refer` | not shown apart: every name is already the one that `coref` gives |
 | `region`, `cohort` | from a small table by hand, `interpretations/regions/`: from which verse on, and the verses it rests on; the *Inferno* has 38 rows, the *Purgatorio* 24, the *Paradiso* 12 |
 | `title` | missing |

@@ -58,6 +58,7 @@ _LEAVING = _VANISHING | frozenset({"andare", "gire", "partire", "dipartire", "to
                       "raccogliere", "volare", "rimanere", "ascondere", "nascondere"})
 _AT = ("obl:in", "obl:dentro", "obl:su", "obl:sopra", "obl:a", "obl:per", "obl:lungo", "obl", "obj")
 _US = frozenset({"narrator", "travellers"})
+WITH_THEM = {"Stazio": (21, 33)}                 # from one canto of the Purgatorio to the other; a convention like `guide`: the verse seldom says that he is there
 LONG = 36                                       # verses from which a scene is looked at again
 
 
@@ -131,7 +132,7 @@ class Journey:
     def _by_hand(self, kind: str) -> list[Override]:
         return [e for e in self.rows if e.kind == kind]
 
-    def _off(self, line: int) -> bool:
+    def off_stage(self, line: int) -> bool:
         """Whether the verse is not on the stage of the journey."""
         return any(e.first <= line <= e.last for e in self.rows if e.kind in ("aside", "vision"))
 
@@ -193,7 +194,7 @@ class Journey:
         """Without the place carried over from the canto before."""
         found = {}
         for e in self.events:
-            if (source := self._moving(e)) and not self._off(e.at[0]):
+            if (source := self._moving(e)) and not self.off_stage(e.at[0]):
                 place = self._where(e)
                 if e.at[0] not in found or place and not found[e.at[0]].place:
                     found[e.at[0]] = Move(e.at[0], place, source)
@@ -223,18 +224,18 @@ class Journey:
         """Given who is there when the canto begins."""
         talkers = set()
         for s in self.events.sayings:
-            if s.told and s.speaker and not self._off(s.at[0]):
+            if s.told and s.speaker and not self.off_stage(s.at[0]):
                 for a, b in ((s.speaker, s.addressee), (s.addressee, s.speaker)) if s.addressee else ():
                     if any(f.id in self.company for f in a.figures):
                         talkers |= {f.id for f in b.figures}
                 talkers |= {f.id for f in s.speaker.figures if f.name}      # those hunted by dogs in *Inf.* 13
         for e in self.events:                                   # or who does something to them
-            if e.told and not self._off(e.at[0]):
+            if e.told and not self.off_stage(e.at[0]):
                 talkers |= {p.doer.id for p in e.pairs() if p.other.id in _US}
         reader = {f.id for c in self.events.calls for f in c.who.figures} - talkers     # not *o anima lombarda*, who answers
         gone, behind, vanished = {}, set(), {}
         for e in self.events:
-            if not e.told or self._off(e.at[0]):
+            if not e.told or self.off_stage(e.at[0]):
                 continue
             lemma = e.lemma.split("+")[0]
             if lemma in _LEAVING and not self._ids(e, "obj") - self._ids(e, "subj"):
@@ -248,7 +249,7 @@ class Journey:
                     gone.setdefault(i, []).append(e.at[0])
         out = []
         for p in self.canto.presence():
-            shown = [n for n in p.shown if not self._off(n)]
+            shown = [n for n in p.shown if not self.off_stage(n)]
             f = p.figure
             if not shown or f.id in _US or f.id in reader or f.name == self.guide:
                 continue
@@ -257,6 +258,14 @@ class Journey:
         for s in out:
             if s.name in before:                                # Stazio goes on with them
                 s.enter, s.main = 1, True
+        for name, (first, last) in WITH_THEM.items() if self.canto.canticle == "purgatorio" else ():
+            if first <= self.canto.number <= last:
+                stay = next((s for s in out if s.name == name), None)
+                if stay is None:
+                    out.append(stay := Stay(name, 1, self.end, False))
+                if self.canto.number > first:
+                    stay.enter = 1
+                stay.leave, stay.told, stay.main = self.end, False, True
         for x in self.rows:
             if x.kind == "among":
                 for s in out:
@@ -378,13 +387,13 @@ def check(workers: int = 1) -> list[str]:
         return [p for found in pool.map(_check_canto, *zip(*cantos)) for p in found]
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+def main(argv: list[str] | None = None, prog: str | None = None) -> int:
+    ap = argparse.ArgumentParser(prog=prog, description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("canticle", nargs="?", choices=dc.canticles())
     ap.add_argument("canto", nargs="?", type=int)
     ap.add_argument("--raw", action="store_true", help="without exceptions for this canto")
     ap.add_argument("--check", action="store_true", help="test the exceptions of all cantos")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
     if args.check:
         problems = check(workers=4)
         print("\n".join(problems) or "all exceptions fit")
@@ -400,7 +409,8 @@ def main() -> int:
         print(f"  {s.enter:4}-{s.leave:<4}{'leaves' if s.told else 'last seen':10} {'*' if s.main else ' '} {s.name}")
     print("scenes")
     for s in j.scenes:
-        print(f"  {s.first}-{s.last}  {s.place or '?'}  | {', '.join(s.cast) or '-'}{f" ({', '.join(s.others)})" if s.others else ''} | {'; '.join(s.reasons)}")
+        others = f" ({', '.join(s.others)})" if s.others else ""
+        print(f"  {s.first}-{s.last}  {s.place or '?'}  | {', '.join(s.cast) or '-'}{others} | {'; '.join(s.reasons)}")
         for n, why in s.turns:
             print(f"      {n}: {why}")
     return 0

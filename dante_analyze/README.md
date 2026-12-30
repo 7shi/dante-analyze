@@ -14,6 +14,14 @@ label utilities, the `## Scene` block reader — is internal and is **not** part
 ## CLI
 
 ```
+dante-analyze view <canticle> <canto> [--line N] [--all] [--format json]
+dante-analyze journey <canticle> <canto> [--raw]
+```
+
+Computed each time from `dante-corpus` and the exceptions in `interpretations/`: what each scene holds, and the places, figures and
+scenes. From Python: `dante_analyze.view.views(canticle, canto)` and `dante_analyze.journey.Journey(canticle, canto)`. What follows is v1.
+
+```
 dante-analyze <layer> show <canticle> <canto>
 ```
 
