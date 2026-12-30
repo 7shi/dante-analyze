@@ -167,8 +167,8 @@ class Saying(_InContexts):
 
 @dataclass(frozen=True)
 class Tie(_InContexts):
-    """What someone is to someone, said by a noun. Whose is known after *di* and with *mio* and *tuo*; *suo* and *loro* are
-    left open, since only reading tells whose they are."""
+    """What someone is to someone, said by a noun. Whose is known after *di*, with *mio* and *tuo* from who speaks to whom,
+    and with *suo* and *loro* from `coref`, where it has a row."""
     at: Pos                                     # the noun
     word: str
     lemma: str
@@ -272,6 +272,8 @@ class Events:
             who = self.canto.parties(q)[self._lemma(p) == "tuo"]
             if who and len(who.figures) > 1:
                 return ()
+        elif k.deprel.startswith("det") and self._lemma(p) in ("suo", "loro"):
+            who = self.canto.referent(p)
         else:
             return ()
         return who.figures if who else ()

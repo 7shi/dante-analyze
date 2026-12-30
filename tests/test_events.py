@@ -149,6 +149,7 @@ class EventsTest(unittest.TestCase):
         one = ties("inferno", 1)
         self.assertIn((74, "Enea", "figliuolo", "Anchise", 1), one)
         self.assertIn((85, "Virgilio", "maestro", "Dante", 1), one)                         # Tu se' lo mio maestro
+        self.assertIn((56, "Abele", "figlio", "Adamo", 1), ties("inferno", 4))              # d'Abèl suo figlio
         self.assertFalse([t for t in ties("inferno", 4) if t[2] == "ombra"])                # l'ombra d'Abèl
 
     def test_imperatives(self) -> None:
