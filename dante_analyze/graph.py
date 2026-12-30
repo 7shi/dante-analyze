@@ -4,8 +4,8 @@ Read off the events on each call. No model is asked and nothing is stored. An ed
 somebody; `--things` adds places and things:
 
 - a verb and two of its arguments. It has a label only where the verb table has one.
-- a quote: who speaks to whom.
-- an imperative: the speaker wants the listener to do something, whether as an order, a request or a prayer. *Non vi
+- a quote: who speaks to whom. Outside of any quote, whom the poet calls upon (role `vocative`): *O muse*.
+- an imperative: the speaker, or the poet, wants the listener to do something, whether as an order, a request or a prayer. *Non vi
   movete* has the role `prohibition`.
 - a noun that says what someone is to someone (role `of`): *lo mio maestro*, *figliuol d'Anchise*.
 
@@ -28,7 +28,7 @@ import dante_corpus as dc
 from dante_corpus.coref.tables import guide
 
 from .corpus_adapter import CantoAdapter
-from .events import COMMAND, NEGATED, SPEECH, Context, Event, Events, Saying
+from .events import COMMAND, NEGATED, SPEECH, Call, Context, Event, Events, Saying
 
 TRAVELLERS = "travellers"
 
@@ -76,28 +76,34 @@ def graph(events: Events, things: bool = False) -> list[Edge]:
     def add(e, doer: dc.Figure, role: str, label: str | None, other: dc.Figure, contexts: tuple[Context, ...]) -> None:
         if doer.id == other.id or not things and not (index.acts(doer) and index.acts(other)):
             return
-        lemma = "" if isinstance(e, Saying) else e.lemma.split("+")[0]
+        lemma = "" if isinstance(e, (Saying, Call)) else e.lemma.split("+")[0]
         for a in nodes(doer):
             for b in nodes(other):
                 if a != b:
                     out[Edge(canto.canticle, canto.number, e.at, a, lemma, role, label, b, contexts)] = None
 
-    for e in sorted((*events.sayings, *events.ties, *events), key=lambda e: e.at):
+    for e in sorted((*events.sayings, *events.calls, *events.ties, *events), key=lambda e: e.at):
+        if isinstance(e, Call):
+            for f in e.who.figures:
+                add(e, e.caller, "vocative", "addresses", f, ())
+            continue
         if isinstance(e, Event):
             role = "prohibition" if any(c.kind == NEGATED and c.at == e.at for c in e.contexts) else "imperative"
-            for speaker, listener, contexts in _wanted(e):
+            for speaker, listener, contexts in _wanted(e, events.poet):
                 add(e, speaker, role, None, listener, contexts)
         for p in e.pairs():
             add(e, p.doer, p.role, p.label, p.other, e.contexts)
     return list(out)
 
 
-def _wanted(e: Event) -> list[tuple[dc.Figure, dc.Figure, tuple[Context, ...]]]:
+def _wanted(e: Event, poet: dc.Figure | None) -> list[tuple[dc.Figure, dc.Figure, tuple[Context, ...]]]:
     """Who tells whom to do it. The contexts are those of the telling."""
     said = max((i for i, c in enumerate(e.contexts) if c.kind == SPEECH), default=None)
-    if said is None or not any(c.kind == COMMAND and c.at == e.at for c in e.contexts) or e.contexts[said].who is None:
+    if not any(c.kind == COMMAND and c.at == e.at for c in e.contexts):
         return []
-    return [(s, f, e.contexts[:said]) for s in e.contexts[said].who.figures
+    who = e.contexts[said].who if said is not None else None
+    speakers = who.figures if who else (poet,) if said is None and poet else ()
+    return [(s, f, e.contexts[:said or 0]) for s in speakers
             for a in e.args if a.role == "subj" and a.who for f in a.who.figures]
 
 
@@ -117,7 +123,7 @@ def _line(edges: list[Edge]) -> str:
     e = edges[0]
     doers, others = (" + ".join(dict.fromkeys(n.label for n in ns)) for ns in
                      ([x.doer for x in edges], [x.other for x in edges]))
-    role = "" if e.role in ("obj", "addressee") else f" ({re.sub('^obl:', '', e.role)})"
+    role = "" if e.role in ("obj", "addressee", "vocative") else f" ({re.sub('^obl:', '', e.role)})"
     where = " > ".join(map(str, e.contexts)) or "told"
     return f"{e.at[0]}.{e.at[1]} {doers} — {e.lemma or '«»'}{role}{f' [{e.label}]' if e.label else ''} → {others} | {where}"
 

@@ -183,13 +183,14 @@ uv run python -m dante_analyze.graph inferno 5 --figure Francesca      # one fig
 uv run python -m dante_analyze.graph --figure Ulisse                   # in the whole poem
 ```
 
-An edge has two figures, verb or noun, role, label if any, contexts, speaker and verse. There are 5,092:
+An edge has two figures, verb or noun, role, label if any, contexts, speaker and verse. There are 5,182:
 
 | Edge | Number | From |
 |---|---|---|
-| Verb with two of its arguments | 2,913, 1,301 of them with a label | `Event.pairs()` |
+| Verb with two of its arguments | 2,915, 1,303 of them with a label | `Event.pairs()` |
 | Who speaks to whom | 1,243 | `Events.sayings` |
-| Who tells whom to do or not to do something | 656 | an imperative in a quote. Order, request or prayer is not told apart |
+| Whom the poet calls upon | 51 | a vocative outside of any quote: *O muse*, `Events.calls` |
+| Who tells whom to do or not to do something | 693 | an imperative, in a quote or of the poet. Order, request or prayer is not told apart |
 | What someone is to someone | 280 | a noun with *di* or a possessive: *lo mio maestro*, *figliuol d'Anchise*, *Abèl suo figlio* |
 
 **Measured**: all 34 verb and speech edges of Francesca (*Inf.* 5) and Ulisse (*Inf.* 26) were read in the verse and held but for one label.
@@ -204,6 +205,21 @@ at the same verse; at the verses of 289 more the graph has another edge of him, 
 The other 170 name or describe someone (*names*, *relates-to*, *compares*: 49), are part of a saying, or are wrong, or say what the verse
 leaves to be understood: who walks ahead (*io dietro mi mossi*), who is met on the way. The order of walking belongs to the
 [journey](#journey).
+
+**All cantos against `08-kg`**, with things and places in the graph, names compared loosely and verses one line apart allowed:
+
+| Of 5,756 edges of `08-kg` | Number |
+|---|---|
+| the same two ends in the same direction | 2,531 |
+| the same two ends, reversed | 203 |
+| one end the same | 2,554 |
+| other edges at the verse | 433 |
+| none | 35 |
+
+Read in the verse, *names*, *relates-to* and *compares* left out: the rows "reversed", "other edges" and "none", and of "one end the same" the 576 edges
+whose two ends both have a name in the canto. The reversed ones are mostly another view of the same act (*m'apparve*: "Dante sees").
+The others give a figure another name, take what is seen or told from the situation, or are wrong. What the graph lacked was one kind: the poet
+calling and commanding outside of any quote, now added. The rest of the row "one end the same" was not read.
 
 Whose something is comes from `coref`, which says so for every *suo*, *loro*, *nostro* and *vostro* (1,136), also of things (*sua vista*):
 a translation needs it. With *mio* and *tuo* the speaker and the listener decide. Of a city or an order only the one who speaks for it is
@@ -330,8 +346,8 @@ agree, it can be written with coordinates or a closed list, and more than one pr
 
 1. ~~Events and contexts, measured on an unused canto; sayings; presence.~~ Done.
 2. ~~Tidying up v1: compare and remove what is held elsewhere.~~ Done.
-3. The [graph](#graph-of-figures) of one figure: ~~Francesca, Ulisse, Virgilio~~. Then all cantos, a comparison with `08-kg`, and its
-   removal. **Next.**
+3. The [graph](#graph-of-figures) of one figure: ~~Francesca, Ulisse, Virgilio~~, ~~then all cantos, compared with `08-kg`~~. Then the removal of
+   `08-kg`. **Next.**
 4. The [journey](#journey), compared with the places and the cast of `14-lock`. Measure a canto of *Paradiso* by then.
 5. The [scenes](#scenes), compared with `01-scenes`, and the view by scene, compared with `14-lock`. Then both go, and it is
    decided what becomes of `15-digest`. This completes the tidying, and this document is reviewed again.

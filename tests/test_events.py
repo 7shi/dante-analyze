@@ -165,6 +165,12 @@ class EventsTest(unittest.TestCase):
         self.assertIn((83, "Virgilio", "muovere", "Ulisse", 0, "prohibition"), told)        # non vi movete
         self.assertEqual({"Ulisse"}, {t[1] for t in told if t[0] in (116, 118)})            # to his companions
 
+    def test_the_poet_calls(self) -> None:
+        def poet(canticle: str, number: int) -> set[tuple]:
+            return {(e.at[0], e.role, e.other.label) for e in graph(canto(canticle, number)) if e.doer.label == "Dante" and not e.contexts}
+        self.assertLessEqual({(7, "vocative", "Muse"), (7, "imperative", "Muse")}, poet("inferno", 2))     # O muse ... m'aiutate
+        self.assertIn((71, "prohibition", "Umanità (figli d'Eva)"), poet("purgatorio", 12))                 # non chinate il volto
+
 
 if __name__ == "__main__":
     unittest.main()

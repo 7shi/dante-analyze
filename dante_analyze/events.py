@@ -195,6 +195,14 @@ class Tie(_InContexts):
         return f"{self.at[0]}.{self.at[1]} {self.lemma} ({self.who} of {' + '.join(f.label for f in self.whose)}) {where}"
 
 
+@dataclass(frozen=True)
+class Call:
+    """The poet calls upon someone outside of any quote: *O muse*, *Pensa, lettor*."""
+    at: Pos
+    caller: dc.Figure
+    who: dc.Referent
+
+
 class Events:
     """The events of one canto, in reading order."""
 
@@ -264,6 +272,21 @@ class Events:
             out.append(Tie(p, self._morph[p].word, self._morph[p].lemma, who, whose, contexts))
         return tuple(out)
 
+    @cached_property
+    def poet(self) -> dc.Figure | None:
+        """He who speaks outside of any quote."""
+        return next((f for f in self.canto.figures() if f.id == "narrator"), None)
+
+    @cached_property
+    def calls(self) -> tuple[Call, ...]:
+        out = []
+        for p, r in sorted(self._dep.items()):
+            if r.deprel == "vocative" and self.poet and self._quote(p) is None:
+                who = self.canto.referent(p)
+                if who and who.figures:
+                    out.append(Call(p, self.poet, who))
+        return tuple(out)
+
     def _owner(self, k) -> tuple[dc.Figure, ...]:
         """Whose the noun over `k` is, if `k` says so."""
         p = k.line, k.token
@@ -273,7 +296,7 @@ class Events:
         elif k.deprel.startswith("det") and self._lemma(p) in ("mio", "tuo"):
             q = self._quote(p)
             if q is None:                       # outside a quote *tuo* is said to someone whom the poet calls upon
-                return tuple(f for f in self.canto.figures() if f.id == "narrator") if self._lemma(p) == "mio" else ()
+                return (self.poet,) if self.poet and self._lemma(p) == "mio" else ()
             who = self.canto.parties(q)[self._lemma(p) == "tuo"]
             if who and len(who.figures) > 1:
                 return ()
