@@ -2,7 +2,7 @@
 
 Internal shared library: the project-root path anchors, the `call_llm` LLM gateway, label utilities, the
 loaders of the committed outputs, and the redesign over `dante-corpus`
-(`events`, `presence`, `tables`, `corpus_adapter`; see [`REARCHITECTURE.md`](../REARCHITECTURE.md)). Per-pass
+(`events`, `graph`, `presence`, `tables`, `corpus_adapter`; see [`REARCHITECTURE.md`](../REARCHITECTURE.md)). Per-pass
 design lives in each numbered subdirectory's `README.md`; the conventions every pass shares are in `ARCHITECTURE.md`.
 
 Functionality intended for use **from outside the project** is published in two parallel forms over

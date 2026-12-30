@@ -18,7 +18,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 
 import dante_corpus as dc
-from dante_corpus.coref.tables import guide, noun_kinds
+from dante_corpus.coref.tables import guide
 
 from .corpus_adapter import CantoAdapter
 from .events import Events
@@ -26,7 +26,6 @@ from .events import Events
 NARRATOR, TRAVELLERS = "narrator", "travellers"
 _GOD = "Dio"                                        # narration that names God does not show God
 _NEAR = 6                                           # verses, two tercets
-_ACTING = frozenset({"PERSON", "DEITY", "GROUP", "CREATURE"})
 
 
 @dataclass(frozen=True)
@@ -39,7 +38,6 @@ class Presence:
 def presence(events: Events) -> list[Presence]:
     canto = events.canto
     index = CantoAdapter(canto.canticle, canto.number)
-    category = {m.canonical: m.category for m in index.entities}
     figures = {f.id: f for f in canto.figures()}
     depth: dict[str, int] = {}
 
@@ -50,20 +48,12 @@ def presence(events: Events) -> list[Presence]:
 
     walk(canto.quotes(), 0)
 
-    def acts(f: dc.Figure) -> bool:
-        if f.id in (NARRATOR, TRAVELLERS) or f.speaks or f.addressed:
-            return True
-        if f.name:
-            return category.get(f.name, "PERSON") in _ACTING
-        return any(noun_kinds().get(index.morph_idx[m.pos].lemma.split("+")[0]) in ("person", "creature")
-                   for m in f.mentions)
-
     company = next((f.id for f in figures.values() if f.name == guide(canto.canticle, canto.number)), None)
     in_view = index.in_view
     shown: dict[str, set[int]] = defaultdict(set)
     told: dict[str, set[int]] = defaultdict(set)
     for f in figures.values():
-        if not acts(f):
+        if not index.acts(f):
             continue
         # The poet calls upon the reader, the Muses, a city: *O Muse*, *Aguzza qui, lettor*.
         called = not f.speaks and any(index.dep_idx[m.pos].deprel.startswith("vocative")
@@ -77,7 +67,7 @@ def presence(events: Events) -> list[Presence]:
                 here = m.pos in in_view or index.is_pointed_at(m.pos)
             (shown if here and f.name != _GOD else told)[f.id].add(m.line)
         # Someone who is nowhere else in the canto may be absent: *O buon Fabrizio*. Devils are ordered about.
-        there = bool(f.speaks or shown.get(f.id)) or f.id in (NARRATOR, TRAVELLERS) or category.get(f.name) == "CREATURE"
+        there = bool(f.speaks or shown.get(f.id)) or f.id in (NARRATOR, TRAVELLERS) or index.category.get(f.name) == "CREATURE"
         for q in (*f.speaks, *f.addressed):
             s = events.quote(q)
             here = not depth[q] and (q in f.speaks or there and f.name != _GOD)

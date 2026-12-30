@@ -3,7 +3,9 @@ from __future__ import annotations
 
 from functools import cached_property
 
+import dante_corpus as dc
 from dante_corpus.coref.index import CantoIndex
+from dante_corpus.coref.tables import noun_kinds
 
 Pos = tuple[int, int]
 
@@ -13,6 +15,7 @@ LOOKING_LEMMAS = frozenset({"vedere", "guardare", "mirare"})
 THAT_LEMMAS = frozenset({"quello", "quegli", "colui", "colei", "coloro"})
 HERE_LEMMAS = frozenset({"qui", "quici", "qua", "quaentro"})
 NAMING_LEMMAS = frozenset({"essere", "chiamare"})
+_ACTING = frozenset({"PERSON", "DEITY", "GROUP", "CREATURE"})
 
 
 class CantoAdapter(CantoIndex):
@@ -21,6 +24,20 @@ class CantoAdapter(CantoIndex):
         self.entity_head_at: dict[tuple[int, int], tuple[int, int]] = {
             (m.start_line, m.start_token): pos for pos, m in self.entity_head_ref.items()
         }
+
+    @cached_property
+    def category(self) -> dict[str, str]:
+        """Canonical name -> category of the entity."""
+        return {m.canonical: m.category for m in self.entities}
+
+    def acts(self, figure: dc.Figure) -> bool:
+        """Whether the figure is somebody, not a place or a thing."""
+        if figure.id in ("narrator", "travellers") or figure.speaks or figure.addressed:
+            return True
+        if figure.name:
+            return self.category.get(figure.name, "PERSON") in _ACTING
+        return any(noun_kinds().get(self.morph_idx[m.pos].lemma.split("+")[0]) in ("person", "creature")
+                   for m in figure.mentions)
 
     def is_pointed_at(self, pos: Pos) -> bool:
         """Whether the words at `pos` single out something in view: shown with *questo* / *cotesto* / *costui* / *ecco*, named

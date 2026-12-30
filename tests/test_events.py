@@ -5,6 +5,7 @@ import unittest
 from functools import cache
 
 from dante_analyze.events import Event, Events, events
+from dante_analyze.graph import graph
 from dante_analyze.presence import presence
 from dante_analyze.tables import LABELS, verb_labels
 
@@ -125,6 +126,21 @@ class EventsTest(unittest.TestCase):
         self.assertEqual((), shown("purgatorio", 20, "Fabrizio"))           # O buon Fabrizio
         self.assertNotIn(79, shown("paradiso", 6, "Augusto"))               # Con costui: spoken of just before
         self.assertNotIn(17, shown("inferno", 12, "Teseo"))                 # Forse tu credi che qui sia ...
+
+    def test_graph(self) -> None:
+        def edges(number: int, things: bool = False) -> list[tuple]:
+            return [(e.at[0], e.doer.label, e.verb, e.label, e.other.label, str(e.speaker or ""), len(e.contexts))
+                    for e in graph(canto("inferno", number), things)]
+        five, francesca, paolo = edges(5), "Francesca da Rimini", "Paolo Malatesta"
+        self.assertIn((136, paolo, "baciare", "touches", francesca, francesca, 1), five)
+        self.assertIn((107, "Gianciotto Malatesta", "spegnere", "defeats", paolo, francesca, 1), five)
+        self.assertIn((135, paolo, "dividere", None, francesca, francesca, 2), five)        # denied
+        self.assertIn((116, "Dante", "", "speaks-to", francesca, "", 0), five)
+        self.assertIn((108, francesca, "porgere", "gives", "Virgilio", "", 0), five)        # *ci*: both travellers
+        self.assertFalse([e for e in five if e[1] == e[4]])
+        self.assertIn((91, "Circe", "sottrarre", None, "Ulisse", "Ulisse", 1), edges(26))
+        self.assertFalse([e for e in edges(26) if e[4] == "Siviglia"])                      # a place
+        self.assertIn((110, "Ulisse", "lasciare", None, "Siviglia", "Ulisse", 1), edges(26, True))
 
 
 if __name__ == "__main__":
