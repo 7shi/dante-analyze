@@ -3,7 +3,7 @@
 **Status (2026-12-30)**: v1 is being tidied up. What `dante-corpus` or another output holds has been removed;
 [three directories](#what-is-left-of-v1) are left. Events, contexts, presence and the [graph of figures](#events-graph-and-presence),
 which has replaced `08-kg`, are read off the annotations by code and are now part of [`dante-corpus`](../dante-corpus/docs/EVENTS.md). Next are the [journey](#journey) and the [scenes](#scenes) made
-from both, done for *Inf.* 1–8 and two more cantos. They replace `01-scenes` and `14-lock`. The [translation trial](#translation-trial) is **on hold** until then.
+from both, done for the *Inferno*. They replace `01-scenes` and `14-lock`. The [translation trial](#translation-trial) is **on hold** until then.
 
 The first redesign (two scene-wide model calls) is closed and removed. Its results are in
 [`interpretations/RESULTS.md`](interpretations/RESULTS.md), its code and the long design document in commit `3020d9b`.
@@ -97,17 +97,22 @@ If the same exception comes again and again, the rule is mended instead.
 | Where the travellers are | they go, are brought or are somewhere, told by the poet or said by one of them about what has happened; it holds until the next change, also into the next canto | places that the verse only describes, or names a few verses later |
 | Who comes and goes | on stage from the first verse that shows a figure; it goes where the verse says so | the guide going off alone; dreams |
 
-**Tried on three cantos (2026-12-30)**: *Inf.* 8 took 3 exceptions, *Purg.* 9 took 5, *Par.* 22 took 1. Two of the nine only give the place at the
-beginning of the canto, and fall away once the cantos before are done. All three had been read before the rules were written, so
-this does not measure them. The rules alone on *Inf.* 13 missed the wood and took the branch that Dante drops for a place; both rules were mended.
+**The *Inferno* is done (2026-12-31)**, with 63 exceptions in 34 cantos, at most four in one; *Purg.* 9 and *Par.* 22 were tried first and have five and
+one. Each canto from 9 on was read after the rules had been run on it, and rules were mended before exceptions were written. The table
+sets what the rules alone gave, on cantos not used before, against the boundaries adopted in the end (without the beginning of the canto):
 
-**Then *Inf.* 1–7 were done in order (2026-12-30)**: 16 exceptions, between 0 and 5 a canto. The first run showed kinds of mistakes that came
-again and again, so rules were mended before any exception was written: *mi ritrovai per una selva* and *mi mise dentro* now count as
-coming to a place, a night, a step or a voice is no place, and one who does something to the travellers is a main figure like one who speaks
-with them. After that, and without exceptions, the rules give 22 of the 28 boundaries inside these cantos and 7 that are wrong.
-This is measured on the cantos that the rules were mended on, so new ones will do worse. About one boundary in five needs a reader, which the exceptions
-record in two or three lines a canto. The rest of the poem can be done in this way, far below the ten exceptions a canto at which
-questions to a model would be better.
+| Cantos | Adopted | Given by the rules | Not given | Given but dropped |
+|---|---|---|---|---|
+| *Inf.* 9–13 | 16 | 6 | 10 | 3 |
+| *Inf.* 14–17 | 15 | 9 | 6 | 3 |
+| *Inf.* 18–21 | 18 | 9 | 9 | 3 |
+| *Inf.* 22–25 | 16 | 13 | 3 | 9 |
+| *Inf.* 26–29 | 12 | 10 | 2 | 2 |
+| *Inf.* 30–34 | 24 | 17 | 7 | 2 |
+
+So the rules leave about a quarter to a reader, who has to go through every canto. The adopted boundaries are one reading of the verse, not a key:
+the table shows how far the rules agree with it, not how good it is, and no commentary was consulted. The other two parts will
+bring new verbs and ways of moving, and in the *Paradiso* the heavens; there the rules will do worse at first.
 
 The `location` and `region` of `14-lock` were no start for this: 1,494 of
 the 1,796 scenes only carry a setting on, and the *Paradiso* has eight regions, one of them called *ella*. Nouns for a named place
@@ -172,14 +177,13 @@ They are made on two levels, so that a change of scene is not mixed up with a cu
   A canto of the *Paradiso* may well be a single scene; there the sections are what a reader uses.
 - Titles are given by a model, one question each.
 
-**Tried on the same three cantos**: 10, 6 and 4 scenes, against 16, 19 and 16 in `01-scenes`. Computed without exceptions, the whole
-poem has 360 scenes against 1,796; 138 of them have 36 verses or more, up to 151, and 11 cantos, seven of them in the *Paradiso*, come out
-as a single scene, whether rightly or because a change was missed. So most of the reading will be done by sections there. Not yet made: titles and turns of topic.
+**The *Inferno* has 172 scenes** against 588 in `01-scenes`, which is a help for finding what was missed and not a key. A canto may be one scene (*Inf.* 11,
+20). Sections of the long ones, titles and turns of topic are still to be made.
 
 Provisional answers, to be settled when more cantos are read:
 
-- **A main figure** is one who speaks with the travellers or does something to them. This leaves out figures who only act or speak among themselves, such as the two souls
-  hunted by dogs (*Inf.* 13:115–129).
+- **A main figure** is one who speaks with the travellers or does something to them, or who has a name and speaks near them, such as the two souls
+  hunted by dogs (*Inf.* 13:115–129). One of a group that is there already does not begin a scene.
 - **A long scene** has 36 verses or more. Changes of speaker are then listed as places where it could be divided.
 - **Very short scenes** stay as they are: *Inf.* 8:76–78, the moats, and 79–81, the gate. The last verses of a canto are often one,
   since the arrival belongs to the next canto (*Inf.* 4:151, 7:130).
@@ -249,7 +253,7 @@ agree, it can be written with coordinates or a closed list, and more than one pr
 1. ~~Events and contexts, measured on an unused canto; sayings; presence.~~ Done.
 2. ~~Tidying up v1: compare and remove what is held elsewhere.~~ Done.
 3. The [graph](#events-graph-and-presence) of one figure: ~~Francesca, Ulisse, Virgilio~~, ~~then all cantos, compared with `08-kg`, and its removal; events, graph and presence moved to `dante-corpus`~~. Done.
-4. **In progress.** The [journey](#journey): *Inf.* 1–8, *Purg.* 9 and *Par.* 22 are done; next, the other cantos in order.
+4. **In progress.** The [journey](#journey): the *Inferno*, *Purg.* 9 and *Par.* 22 are done; next, the *Purgatorio* in order.
 5. The [scenes](#scenes), compared with `01-scenes`, and the view by scene, compared with `14-lock`. Then both go, and it is
    decided what becomes of `15-digest`. This completes the tidying, and this document is reviewed again.
 6. The [translation trial](#translation-trial), and what it shows to be missing.

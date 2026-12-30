@@ -1,4 +1,6 @@
 """The journey of the cantos that have been read, and its exceptions."""
+from concurrent.futures import ProcessPoolExecutor
+
 from dante_analyze import journey
 from dante_analyze.journey import Journey, Override
 
@@ -7,17 +9,53 @@ def starts(canticle, number, rows=None):
     return [s.first for s in Journey(canticle, number, rows).scenes]
 
 
-def test_scenes_of_the_cantos_read():
-    assert starts("inferno", 8) == [1, 13, 25, 31, 64, 76, 79, 82, 109, 115]
+def test_scenes_of_other_cantos():
     assert starts("purgatorio", 9) == [1, 13, 34, 64, 73, 94]
     assert starts("paradiso", 22) == [1, 25, 100, 106]
 
 
-def test_scenes_of_the_first_cantos():
-    """Read in the verse, with 16 exceptions in seven cantos."""
-    assert [starts("inferno", n) for n in range(1, 8)] == [
-        [1, 13, 28, 31, 37, 49, 61], [1, 141], [1, 19, 79, 82, 121], [1, 23, 82, 103, 106, 109, 148, 151],
-        [1, 4, 25, 73], [1, 13, 37, 94, 112], [1, 16, 103, 130]]
+# Read in the verse, canto by canto.
+INFERNO = {
+    1: [1, 13, 28, 31, 37, 49, 61],
+    2: [1, 141],
+    3: [1, 19, 79, 82, 121],
+    4: [1, 23, 82, 103, 106, 109, 148, 151],
+    5: [1, 4, 25, 73],
+    6: [1, 13, 37, 94, 112],
+    7: [1, 16, 103, 130],
+    8: [1, 13, 25, 31, 64, 76, 79, 82, 109, 115],
+    9: [1, 34, 76, 106],
+    10: [1, 22, 40, 52, 73, 124, 133],
+    11: [1],
+    12: [1, 28, 52, 100, 124],
+    13: [1, 31, 115, 130],
+    14: [1, 4, 43, 76],
+    15: [1, 13, 22],
+    16: [1, 91, 94, 127],
+    17: [1, 31, 43, 64, 79, 91, 100, 127],
+    18: [1, 19, 25, 40, 67, 73, 100, 112, 115],
+    19: [1, 7, 40, 43, 124],
+    20: [1],
+    21: [1, 25, 46, 64, 76, 91, 136],
+    22: [1, 31, 133, 151],
+    23: [1, 34, 52, 76, 109],
+    24: [1, 16, 37, 61, 67, 79, 97],
+    25: [1, 16, 34, 79],
+    26: [1, 13, 25, 76],
+    27: [1, 133],
+    28: [1, 22, 64, 91, 103, 112],
+    29: [1, 40, 52, 73],
+    30: [1, 22, 49, 91],
+    31: [1, 7, 46, 82, 112, 142],
+    32: [1, 16, 40, 52, 73, 103, 124],
+    33: [1, 91, 109],
+    34: [1, 10, 16, 70, 76, 85, 97, 133, 139],
+}
+
+
+def test_scenes_of_inferno():
+    with ProcessPoolExecutor(4) as pool:
+        assert dict(zip(INFERNO, pool.map(starts, ["inferno"] * 34, INFERNO))) == INFERNO
 
 
 def test_scenes_cover_the_canto_by_whole_sentences():
@@ -40,7 +78,7 @@ def test_a_canto_without_exceptions():
 
 
 def test_every_exception_fits():
-    assert journey.check() == []
+    assert journey.check(workers=4) == []
 
 
 def test_a_useless_or_stale_exception_is_reported(monkeypatch):

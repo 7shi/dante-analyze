@@ -8,7 +8,8 @@ model is asked, and nothing but the exceptions is stored.
   uv run python -m dante_analyze.journey --check              # exceptions that no longer fit or do nothing
 
 A scene begins where the travellers come to another place, where a main figure comes or goes, and where a vision begins or
-ends, always with a sentence. A main figure is one who speaks with the travellers or does something to them.
+ends, always with a sentence. A main figure is one who speaks with the travellers or does something to them, or who has a name and
+speaks near them.
 
 Kinds of exception (`lines` is one verse or a range; `words` is how the first verse begins):
 
@@ -17,6 +18,7 @@ Kinds of exception (`lines` is one verse or a range; `words` is how the first ve
   vision   the same, and it is a scene of its own, such as a dream
   apart    the figure is away from the others in these verses
   enter    the figure is on stage from here, and a main one; `-Name` for one who is not there at all
+  among    these figures, separated by `; `, are some of those who are on stage already, so that no scene begins with them
   leave    the figure goes here
   turn     a place where a long scene could be divided
 """
@@ -24,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 from functools import cache, cached_property
 
@@ -34,20 +37,24 @@ from dante_corpus.events import Event
 from ._paths import ROOT_DIR
 
 EXCEPTIONS = ROOT_DIR / "interpretations" / "journey"
-KINDS = frozenset({"place", "aside", "vision", "apart", "enter", "leave", "turn"})
+KINDS = frozenset({"place", "aside", "vision", "apart", "enter", "among", "leave", "turn"})
 NONE = "-"                                      # as a value: what the rules find here does not hold
 
-_GOING = frozenset({"andare", "venire", "giungere", "entrare", "intrare", "salire", "scendere", "discendere", "uscire", "passare",
+_GOING = frozenset({"andare", "gire", "venire", "giungere", "entrare", "intrare", "salire", "scendere", "discendere", "uscire", "passare",
                     "muovere", "appressare", "correre", "montare", "arrivare", "trapassare", "varcare", "partire", "dipartire",
-                    "levare", "girare"})
+                    "levare", "girare", "divenire"})
 _TAKING = frozenset({"mettere", "trarre", "menare", "condurre", "portare", "porre", "posare", "pingere", "spingere"})
 _BEING = frozenset({"essere", "stare", "sedere"})
 _FINDING = frozenset({"trovare", "ritrovare"})                  # oneself: *mi ritrovai per una selva*
 _CROSSED = frozenset({"passare", "trapassare", "varcare", "salire", "scendere", "discendere", "montare", "girare", "correre"})
-_NO_PLACE = frozenset({"notte", "giorno", "ora", "tempo", "passo", "compagnia", "mezzo", "arco"})
+_NO_PLACE = frozenset({"notte", "giorno", "ora", "tempo", "passo", "compagnia", "mezzo", "arco", "pena"})
+_WAY = frozenset({"via", "cammino", "sentiero", "strada"})
+_TOWARD = ("inver", "ver'", "ver’", "verso")                   # not there yet: *inver' la terra*
+_PARTING = {"lasciare": "obj", "partire": "obl:da", "dipartire": "obl:da"}
+_THERE = frozenset({"là", "lì", "quivi", "ivi", "colà"})
 _LEAVING = frozenset({"andare", "partire", "dipartire", "tornare", "ritornare", "fuggire", "sparire", "svanire", "ricorrere",
-                      "raccogliere", "dileguare", "volare", "rimanere"})
-_AT = ("obl:in", "obl:dentro", "obl:su", "obl:sopra", "obl:a", "obl:per", "obl", "obj")
+                      "raccogliere", "dileguare", "volare", "rimanere", "ascondere", "nascondere"})
+_AT = ("obl:in", "obl:dentro", "obl:su", "obl:sopra", "obl:a", "obl:per", "obl:lungo", "obl", "obj")
 _US = frozenset({"narrator", "travellers"})
 LONG = 36                                       # verses from which a scene is looked at again
 
@@ -79,6 +86,7 @@ class Stay:
     told: bool                                  # whether the verse says that it goes, or it is only not shown any more
     main: bool = False
     left_behind: bool = False                   # the travellers go, not the figure
+    among: bool = False                         # one of those who are there already
 
 
 @dataclass(frozen=True)
@@ -112,6 +120,7 @@ class Journey:
         """`rows` stands for exceptions other than the stored ones of this canto."""
         self.canto = dc.canto(canticle, number)
         self.events = self.canto.events()
+        self._skel = {(s.line, s.token): s for s in self.canto.skel()}
         self.rows = tuple(e for e in exceptions(canticle) if e.canto == number) if rows is None else rows
         self.end = self.canto.lines()[-1].no
         self.guide = guide(canticle, number)
@@ -137,13 +146,30 @@ class Journey:
         line, _, token = f.id.partition(".")
         return line.isdigit() and token.isdigit() and self.canto.morph()[int(line)][int(token) - 1].lemma in _NO_PLACE
 
+    def _places_of(self, e: Event) -> list[tuple[str, tuple[int, int]]]:
+        return [(a.role, (a.line, a.token)) for a in self._skel[e.at].args if a.line] if e.at in self._skel else []
+
+    def _takes_way(self, e: Event) -> bool:
+        """*prendemmo via giù per lo scarco*"""
+        return e.lemma in ("prendere", "riprendere") and any(
+            role == "obj" and self.canto.morph()[line][token - 1].lemma in _WAY for role, (line, token) in self._places_of(e))
+
     def _where(self, e: Event) -> str:
         lemma = e.lemma.split("+")[0]
-        found = {a.role: f for a in reversed(e.args) if a.role in _AT and a.who
+        aimed = {role for role, (line, token) in self._places_of(e) if any(
+            d.deprel == "case" and (d.head_line, d.head_token) == (line, token) and d.word.lower().startswith(_TOWARD)
+            for d in self.canto.dep()[line])}
+        found = {a.role: f for a in reversed(e.args) if a.role in _AT and a.role not in aimed and a.who
                  and not (a.role == "obj" and lemma not in _CROSSED)
                  for f in a.who.figures if not self.events.stage.acts(f) and not self._no_place(f)}
-        role = next((r for r in _AT if r in found), None)
-        return found[role].label if role else ""
+        role = next((r for r in _AT if r in found), None) if lemma != "divenire" else None     # *tal divenn' io a le parole*
+        if role:
+            return found[role].label
+        for d in (d for n in (e.at[0], e.at[0] + 1) if n in self.canto.dep() for d in self.canto.dep()[n]):
+            if (d.head_line, d.head_token) == e.at and d.deprel == "advmod" and d.word.lower() in _THERE:
+                if (who := self.canto.referent((d.line, d.token))) and len(who.figures) == 1:
+                    return who.figures[0].label                 # *divenimmo là 've spiccia ... un picciol fiumicello*
+        return ""
 
     def _moving(self, e: Event) -> str | None:
         """Whether the verse says that the travellers come to a place, or are there, and on whose word."""
@@ -151,10 +177,10 @@ class Journey:
         said = e.contexts[0].who if len(e.contexts) == 1 and e.contexts[0].kind == "speech" else None
         if e.contexts and not (said and any(f.id in self.company for f in said.figures)) or "future" in form or "pluperfect" in form:
             return None
-        if said and not any(t in form for t in ("remote past", "perfect")):
+        if said and ("perfect" not in form or "remote" in form):      # *siam venuti*, not what they once did
             return None
-        goes = (lemma in _GOING or lemma in _TAKING | _FINDING and not self._ids(e, "obj") - _US) and self._ids(e, "subj") & _US or lemma in _TAKING and self._ids(e, "obj") & _US
-        is_there = lemma in _BEING and not said and self._ids(e, "subj") & _US and self._where(e)
+        goes = (lemma in _GOING or self._takes_way(e) or lemma in _TAKING | _FINDING and not self._ids(e, "obj") - _US) and self._ids(e, "subj") & _US or lemma in _TAKING and self._ids(e, "obj") & _US
+        is_there = lemma in _BEING and not said and not any(a.role == "attr" for a in e.args) and self._ids(e, "subj") & _US and self._where(e)
         return ("told" if e.told else f"said by {said}") if goes or is_there else None
 
     @cached_property
@@ -188,10 +214,11 @@ class Journey:
     def stays(self) -> list[Stay]:
         talkers = set()
         for s in self.events.sayings:
-            if s.told and s.speaker and s.addressee and not self._off(s.at[0]):
-                for a, b in ((s.speaker, s.addressee), (s.addressee, s.speaker)):
+            if s.told and s.speaker and not self._off(s.at[0]):
+                for a, b in ((s.speaker, s.addressee), (s.addressee, s.speaker)) if s.addressee else ():
                     if any(f.id in self.company for f in a.figures):
                         talkers |= {f.id for f in b.figures}
+                talkers |= {f.id for f in s.speaker.figures if f.name}      # those hunted by dogs in *Inf.* 13
         for e in self.events:                                   # or who does something to them
             if e.told and not self._off(e.at[0]):
                 talkers |= {p.doer.id for p in e.pairs() if p.other.id in _US}
@@ -204,8 +231,8 @@ class Journey:
             if lemma in _LEAVING and not self._ids(e, "obj") - self._ids(e, "subj"):
                 for i in self._ids(e, "subj"):
                     gone.setdefault(i, []).append(e.at[0])
-            if lemma == "lasciare" and self._ids(e, "subj") & self.company:
-                for i in self._ids(e, "obj"):
+            if lemma in _PARTING and self._ids(e, "subj") & self.company:
+                for i in self._ids(e, _PARTING[lemma]):
                     behind.add((i, e.at[0]))
                     gone.setdefault(i, []).append(e.at[0])
         out = []
@@ -217,6 +244,9 @@ class Journey:
             left = max((n for n in gone.get(f.id, ()) if n >= shown[-1] - 6), default=None)
             out.append(Stay(f.label, shown[0], left or shown[-1], left is not None, f.id in talkers, (f.id, left) in behind))
         for x in self.rows:
+            if x.kind == "among":
+                for s in out:
+                    s.among |= s.name in x.value.split("; ")
             if x.kind not in ("enter", "leave"):
                 continue
             name, _, other = x.value.partition("=")                 # `Name`, or `-Name` for someone who is not there
@@ -244,12 +274,14 @@ class Journey:
             if m.place and m.place != here:
                 cuts.setdefault(self.start(m.line), []).append(f"to {m.place} ({m.line})")
                 here = m.place
+        for s in self.stays:                                    # first who comes, since one may go as another comes
+            if s.main:
+                if self.start(s.enter) > 1 and not s.among:
+                    cuts.setdefault(self.start(s.enter), []).append(f"{s.name} appears ({s.enter})")
         for s in self.stays:
             if s.main:
-                if self.start(s.enter) > 1:
-                    cuts.setdefault(self.start(s.enter), []).append(f"{s.name} appears ({s.enter})")
-                if s.told and s.left_behind:
-                    cuts.setdefault(self.start(s.leave), []).append(f"{s.name} is left ({s.leave})")
+                if s.told and (s.left_behind or self.start(s.leave) in cuts):
+                    cuts.setdefault(self.start(s.leave), []).append(f"{s.name} {'is left' if s.left_behind else 'goes'} ({s.leave})")
                 elif s.told and (after := self.canto.enclosing_unit_range(s.leave, s.leave)[1] + 1) <= self.end:
                     cuts.setdefault(after, []).append(f"{s.name} has gone ({s.leave})")
         for x in self._by_hand("apart"):
@@ -300,22 +332,26 @@ def place_at_end(canticle: str, number: int) -> str:
     return own or place_at_end(canticle, number - 1)
 
 
-def check() -> list[str]:
-    """Exceptions whose verse reads otherwise, and those that change nothing."""
-    out = []
-    for canticle in dc.canticles():
-        rows = exceptions(canticle)
-        for number in sorted({e.canto for e in rows}):
-            own = tuple(e for e in rows if e.canto == number)
-            full = Journey(canticle, number, own)
-            for e in own:
-                where = f"{canticle} {number}:{e.first} {e.kind} {e.value}"
-                if not full.canto.line(e.first).text.startswith(e.words) or not e.words:
-                    out.append(f"{where}: the verse reads {full.canto.line(e.first).text!r}")
-                rest = Journey(canticle, number, tuple(x for x in own if x is not e))
-                if (rest.moves, rest.stays, rest.scenes) == (full.moves, full.stays, full.scenes):
-                    out.append(f"{where}: changes nothing")
+def _check_canto(canticle: str, number: int) -> list[str]:
+    out, own = [], tuple(e for e in exceptions(canticle) if e.canto == number)
+    full = Journey(canticle, number, own)
+    for e in own:
+        where = f"{canticle} {number}:{e.first} {e.kind} {e.value}"
+        if not full.canto.line(e.first).text.startswith(e.words) or not e.words:
+            out.append(f"{where}: the verse reads {full.canto.line(e.first).text!r}")
+        rest = Journey(canticle, number, tuple(x for x in own if x is not e))
+        if (rest.moves, rest.stays, rest.scenes) == (full.moves, full.stays, full.scenes):
+            out.append(f"{where}: changes nothing")
     return out
+
+
+def check(workers: int = 1) -> list[str]:
+    """Exceptions whose verse reads otherwise, and those that change nothing."""
+    cantos = [(c, n) for c in dc.canticles() for n in sorted({e.canto for e in exceptions(c)})]
+    if workers == 1:
+        return [p for c, n in cantos for p in _check_canto(c, n)]
+    with ProcessPoolExecutor(workers) as pool:
+        return [p for found in pool.map(_check_canto, *zip(*cantos)) for p in found]
 
 
 def main() -> int:
@@ -326,7 +362,7 @@ def main() -> int:
     ap.add_argument("--check", action="store_true", help="test the exceptions of all cantos")
     args = ap.parse_args()
     if args.check:
-        problems = check()
+        problems = check(workers=4)
         print("\n".join(problems) or "all exceptions fit")
         return bool(problems)
     if args.canto is None:

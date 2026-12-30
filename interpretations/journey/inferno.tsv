@@ -1,6 +1,4 @@
 canto	lines	kind	value	words	reason
-1	11	place	-	tant' era pien	a quel punto is a time: tant' era pien di sonno
-1	29	place	piaggia diserta	ripresi via per	ripresi via per la piaggia: way is taken again, no verb of going
 1	32	enter	Lonza	una lonza leggera	what it does to him is told as non mi si partia and 'mpediva il mio cammino
 1	45	enter	«un leone» (45)	la vista che	la vista che m'apparve d'un leone; it only seems to come against him
 1	62-136	enter	Virgilio	dinanzi a li	the guide is not a guide yet: dinanzi a li occhi mi si fu offerto
@@ -18,3 +16,49 @@ canto	lines	kind	value	words	reason
 8	25-28	place	barca di Flegias	Lo duca mio	discese ne la barca (25): the subject is Virgilio, who makes Dante enter after him (26)
 8	80	place	porta di Dite	venimmo in parte	the verse has parte dove ... «Usciteci», qui è l'intrata; the name of the place is in 82
 8	109-114	apart	Virgilio	Così sen va,	sen va, e quivi m'abbandona (109); he comes back with slow steps in 115-117
+9	80	enter	«un ch'al passo» (80)	fuggir così dinanzi	in 9 Virgilio only longs for his coming
+9	100	leave	«un ch'al passo» (80)	Poi si rivolse	si rivolse per la strada lorda: he turns back, no verb of leaving
+9	106	place	dentro le mura di Dite	Dentro li 'ntrammo	Dentro li 'ntrammo: the place is in li
+10	72	leave	Cavalcante Cavalcanti	supin ricadde e	supin ricadde e più non parve fora
+12	59	among	Nesso; Chirone	e de la	e de la schiera tre si dipartiro: three of the Centauri
+12	126	place	altra riva del Flegetonte	e quindi fu	quindi fu del fosso il nostro passo: the crossing is a noun; Nesso goes back in 139
+14	4-12	place	orlo della landa di sabbia	Indi venimmo al	fine ove si parte lo secondo giron dal terzo (4), told again as una landa (8) under dico che
+14	76	place	riva del Flegetonte	Tacendo divenimmo là	divenimmo là 've spiccia ... un picciol fiumicello
+15	1	place	argine del Flegetonte	Ora cen porta	cen porta l'un de' duri margini: the place is the subject
+16	104	place	orlo dell'alto burrato	trovammo risonar quell'	trovammo risonar quell'acqua giù d'una ripa: found, not come to
+16	130	enter	Gerione	ch'i' vidi per	una figura; named in 17:97
+17	43-78	apart	Virgilio	Così ancor su	tutto solo andai (44); torna'mi in dietro (78)
+17	91	place	dorso di Gerione	I' m'assettai in	m'assettai in su quelle spallacce
+17	100-126	place	in volo su Gerione	Come la navicella	sì quindi si tolse (101): the beast moves, not the travellers; ne l'aere d'ogne parte (113)
+18	68-72	place	primo ponte di Malebolge	poscia con pochi	divenimmo là 'v'uno scoglio de la ripa uscia (68), quel salimmo (70)
+18	100	place	argine secondo	Già eravam là	Già eravam là 've lo stretto calle con l'argine secondo s'incrocicchia
+18	112	place	dosso del secondo ponte	Quivi venimmo; e	Quivi venimmo: quivi is the ridge of the arch in 110-111
+19	7	place	sopra la terza bolgia	Già eravamo, a	Già eravamo ... montati de lo scoglio in quella parte: a state, not the climbing
+19	126-128	place	colmo del quarto ponte	rimontò per la	rimontò per la via (126) has Virgilio as subject, who carries Dante
+21	1	place	colmo del quinto ponte	Così di ponte	venimmo (3) names no place; tenavamo 'l colmo
+21	47	enter	Malebranche	ma i demon	in 37 they are only called; they come out in 47
+21	64-90	apart	Virgilio	Poscia passò di	passò di là dal co del ponte (64); Dante hides until 91
+21	136	place	argine sinistro	Per l'argine sinistro	volta dienno has the devils as subject; Dante and Virgilio go with them
+22	1	enter	Malebranche	Io vidi già	they have gone with them since the end of canto 21; 1-12 only compare
+22	59	among	Barbariccia; Libicocco; Cagnazzo; Alichino	ma Barbariccia il	four of the ten Malebranche
+22	128	leave	Ciampolo	non potero avanzar;	quelli andò sotto: he escapes into the pitch
+22	151	leave	Malebranche	E noi lasciammo	E noi lasciammo lor così 'mpacciati; before, only four of them fly to the other side
+23	35	enter	Malebranche	ch'io li vidi	io li vidi venir con l'ali tese; before, Dante only fears them
+23	52	place	fondo della sesta bolgia	A pena fuoro	A pena fuoro i piè suoi giunti al letto del fondo giù: the feet arrive
+23	82	among	Catalano dei Malavolti; Loderingo	Ristetti, e vidi	one of the two has called in 76
+24	79	place	ottava ripa	Noi discendemmo il	discendemmo il ponte da la testa: what they come down from; dove s'aggiugne con l'ottava ripa
+25	4	enter	-«le serpi amiche» (4)	Da indi in	the snakes hold Vanni Fucci; they do nothing to the travellers
+26	13	place	scoglio verso l'ottava bolgia	Noi ci partimmo,	su per le scalee rimontò 'l duca mio e trasse mee: Virgilio is the subject
+26	33-43	place	ponte dell'ottava bolgia	tosto che fui	là 've 'l fondo parea (33) is the bridge of 43
+26	76	enter	Ulisse	Poi che la	the flame comes near; in 74 they are only spoken of
+30	1-21	aside	-	Nel tempo che	the madness of Atamante and of Ecuba, told for comparison
+30	31	among	Griffolino d'Arezzo	E l'Aretin che	l'Aretin che rimase: there since canto 29
+30	46	leave	Gianni Schicchi	E poi che	poi che i due rabbiosi fuor passati: he has come in 25 with Mirra, and neither speaks
+31	7	place	argine tra Malebolge e il pozzo	Noi demmo il	demmo il dosso al misero vallone su per la ripa
+31	19	place	-	Poco portäi in	portäi in là volta la testa: only the head turns
+31	84	enter	Efialte	trovammo l'altro assai	trovammo l'altro assai più fero; he does not speak
+31	142	place	fondo del pozzo	Ma lievemente al	al fondo ... ci sposò: Anteo sets them down
+34	10	place	Giudecca	Già era, e	Già era ... là dove l'ombre tutte eran coperte; metro is the verse he writes
+34	20	enter	Lucifero	«Ecco Dite», dicendo,	Ecco Dite; in 1-7 only seen from afar
+34	70	place	dosso di Lucifero	Com' a lui	il collo li avvinghiai: Virgilio climbs and carries him
+34	139	place	sotto le stelle dell'altro emisfero	E quindi uscimmo	uscimmo a riveder le stelle names no place
