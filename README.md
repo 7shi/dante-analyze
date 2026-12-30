@@ -24,7 +24,7 @@ measured against — not a shortcut poured in.
 - `01-scenes/` — scene segmentation JSON (committed)
 - `14-lock/` — the per-scene translation context lock: a pure-code join of all layers plus the KG (output only)
 - `15-digest/` — the digest edition: a bilingual per-scene retelling constrained to the lock, and its conformance proof (output, and the proof)
-- `interpretations/` — measurements of the first redesign; tables of the new one will go here
+- `interpretations/` — measurements of the first redesign; exceptions to the rules of the journey
 - `ref/` — hand-written reference material, kept as an evaluation anchor (per "Premise": a reference
   is for evaluation, never an input): `inferno-01.toml`, a full hand-built Inferno 1 lock the
   generated `14-lock` is compared against structurally, and `PLAN.md`, the parked design sketch the

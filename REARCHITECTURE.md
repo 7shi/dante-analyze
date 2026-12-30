@@ -3,7 +3,7 @@
 **Status (2026-12-30)**: v1 is being tidied up. What `dante-corpus` or another output holds has been removed;
 [three directories](#what-is-left-of-v1) are left. Events, contexts, presence and the [graph of figures](#events-graph-and-presence),
 which has replaced `08-kg`, are read off the annotations by code and are now part of [`dante-corpus`](../dante-corpus/docs/EVENTS.md). Next are the [journey](#journey) and the [scenes](#scenes) made
-from both. They replace `01-scenes` and `14-lock`. The [translation trial](#translation-trial) is **on hold** until then.
+from both, tried on three cantos. They replace `01-scenes` and `14-lock`. The [translation trial](#translation-trial) is **on hold** until then.
 
 The first redesign (two scene-wide model calls) is closed and removed. Its results are in
 [`interpretations/RESULTS.md`](interpretations/RESULTS.md), its code and the long design document in commit `3020d9b`.
@@ -43,7 +43,7 @@ repeated.
 dante-corpus              sentences, arguments, figures, speakers;
                           events with contexts, graph of figures, presence   built
                           ▼
-[1] Journey (LLM + hand)  where the travellers are, who comes and goes ◄── stored readings
+[1] Journey (code)        where the travellers are, who comes and goes ◄── stored exceptions
                           ▼
 [2] Rules (code)          ranges of presence, contradictions
                           ▼
@@ -57,7 +57,7 @@ Principles:
 1. What the corpus states is never asked of a model. Code does not guess what the corpus leaves open.
 2. A model answers one narrow question per call, with a letter and the deciding line.
 3. A draft goes in and is corrected. There is one table, not answers and corrections side by side.
-4. Everything but the journey and the answers about scenes is rebuilt from the corpus at any time.
+4. Everything but the exceptions of the journey and the answers about scenes is rebuilt from the corpus at any time.
 5. Every statement leads back to a verse. About 95% right is enough before correction.
 6. A mistake of the corpus found on the way is corrected there, not worked around here.
 
@@ -79,7 +79,7 @@ What matters for the steps to come:
 
 - A third of all events are neither told by the poet nor claimed by a speaker. In v1 they could pass for facts. The contexts replace its
   four `frame` labels, which could not say that something is denied inside a speech.
-- *Paradiso*, with its long periods of argument, has not been measured.
+- The contexts of *Par.* 22 were read: about 95% right, as in *Purg.* 3.
 - **The graph and `08-kg`**: of its 5,756 edges, 2,531 have the same two figures in the graph and 203 the same reversed, 2,554 share one end, 433 have only
   other edges at the verse and 35 none. What was read of the differences showed one kind that the graph lacked, the poet calling and commanding
   outside of any quote, which was added. The [full comparison](../dante-corpus/docs/history/events/README.md#the-rules-against-the-first-graph) is in `dante-corpus`.
@@ -87,23 +87,28 @@ What matters for the steps to come:
 
 ## Journey
 
-One table per canto holds the readings that are not properties of a word, by verse range. It is drafted by rules and
-questions and then edited by hand. It is made after the graph, and the scenes are
-cut by it. Not begun.
+Computed by `dante_analyze/journey.py` from the events of the corpus, **by rules with a list of exceptions**. Nothing else is
+stored and no model is asked. An exception names a verse or a range, how the verse begins, what holds there and why
+([table](interpretations/README.md)). `--check` reports those whose verse reads otherwise and those that change nothing.
+If the same exception comes again and again, the rule is mended instead.
 
-| Item | Draft | Question |
+| Item | Rule | Exceptions are needed for |
 |---|---|---|
-| Where the travellers are | holds until the next change; what *qui*, *quivi*, *là* mean is in `coref`, all 778 adverbs read beside v1 | where the narration offers a place |
-| Entrance and exit of a figure | from `presence()` | exits, which are often not told; and whether a narrated event is on the stage or a story |
+| Where the travellers are | they go, are brought or are somewhere, told by the poet or said by one of them about what has happened; it holds until the next change, also into the next canto | places that the verse only describes, or names a few verses later |
+| Who comes and goes | on stage from the first verse that shows a figure; it goes where the verse says so | the guide going off alone; dreams |
 
-Until then the only list of places is the `location` and `region` of `14-lock`. It is a poor start for this table: 1,494 of
+**Tried on three cantos (2026-12-30)**: *Inf.* 8 took 3 exceptions, *Purg.* 9 took 5, *Par.* 22 took 1. Two of the nine only give the place at the
+beginning of the canto, and fall away once the cantos before are done. All three had been read before the rules were written, so
+this does not measure them. The rules alone on *Inf.* 13 missed the wood and took the branch that Dante drops for a place; both rules were mended.
+It is open whether the rest of the poem is done in this way. Above ten exceptions a canto, questions to a model would be the better way.
+
+The `location` and `region` of `14-lock` were no start for this: 1,494 of
 the 1,796 scenes only carry a setting on, and the *Paradiso* has eight regions, one of them called *ella*. Nouns for a named place
 (*questa palude*, *Inf.* 9:31, the Stige) mostly have no row in `coref` unless an adverb points to them.
 
-The second question is needed. `presence()` counts the Harpies of *Inf.* 13:10 as shown, rightly, but also the Trojans whom they
-once chased (13:11), who are only part of a story that the narration tells.
-
-About 6% of the verdicts of `presence()` are wrong, half of them for this reason; those of v1 were about as good.
+`presence()` counts the Harpies of *Inf.* 13:10 as shown, rightly, but also the Trojans whom they once chased (13:11), who are only
+part of a story that the narration tells. Nothing in the grammar tells the two apart. Only main figures cut scenes, though, and such
+figures do not speak with the travellers, so they are listed apart and need no exception.
 
 **Put off**: the marking of prophecies.
 **Dropped**: a question for the extent of similes, since syntax gives it.
@@ -160,8 +165,16 @@ They are made on two levels, so that a change of scene is not mixed up with a cu
   A canto of the *Paradiso* may well be a single scene; there the sections are what a reader uses.
 - Titles are given by a model, one question each.
 
-**Open until seen in results**: who is a main figure, from what length a scene is looked at again, and whether very short scenes
-are a nuisance. The length also depends on what suits `dante-dravidian`.
+**Tried on the same three cantos**: 10, 6 and 4 scenes, against 16, 19 and 16 in `01-scenes`. Computed without exceptions, the whole
+poem has 334 scenes against 1,796; 143 of them have 36 verses or more, up to 154, and 15 cantos, nine of them in the *Paradiso*, come out
+as a single scene, whether rightly or because a change was missed. So most of the reading will be done by sections there. Not yet made: titles and turns of topic.
+
+Provisional answers, to be settled when more cantos are read:
+
+- **A main figure** is one who speaks with the travellers. This leaves out figures who only act or speak among themselves, such as the two souls
+  hunted by dogs (*Inf.* 13:115–129).
+- **A long scene** has 36 verses or more. Changes of speaker are then listed as places where it could be divided.
+- **Very short scenes** stay as they are: *Inf.* 8:76–78, the moats, and 79–81, the gate.
 
 **View by scene**: place, figures present, speakers and addressees, and relations, cut by these ranges from the journey, presence,
 `coref` and the graph. It replaces `14-lock`.
@@ -228,7 +241,7 @@ agree, it can be written with coordinates or a closed list, and more than one pr
 1. ~~Events and contexts, measured on an unused canto; sayings; presence.~~ Done.
 2. ~~Tidying up v1: compare and remove what is held elsewhere.~~ Done.
 3. The [graph](#events-graph-and-presence) of one figure: ~~Francesca, Ulisse, Virgilio~~, ~~then all cantos, compared with `08-kg`, and its removal; events, graph and presence moved to `dante-corpus`~~. Done.
-4. **Next.** The [journey](#journey), compared with the places and the cast of `14-lock`. Measure a canto of *Paradiso* by then.
+4. **In progress.** The [journey](#journey): tried on three cantos; next, whether and how to go through the others.
 5. The [scenes](#scenes), compared with `01-scenes`, and the view by scene, compared with `14-lock`. Then both go, and it is
    decided what becomes of `15-digest`. This completes the tidying, and this document is reviewed again.
 6. The [translation trial](#translation-trial), and what it shows to be missing.
@@ -246,7 +259,7 @@ agree, it can be written with coordinates or a closed list, and more than one pr
 
 ## When the corpus changes
 
-Events and outputs are computed anew. The journey and the stored answers about scenes will keep the words at their coordinates, so that a change of the text is
+Events and outputs are computed anew. The exceptions of the journey keep, and the stored answers about scenes will keep, the words at their coordinates, so that a change of the text is
 noticed; rows that no longer fit are listed, not dropped. In v1 stored answers went stale without a sign
 ([history](../dante-corpus/docs/history/events/README.md#lessons)).
 
@@ -254,6 +267,7 @@ noticed; rows that no longer fit are listed, not dropped. In v1 stored answers w
 
 | Path | State |
 |---|---|
+| `dante_analyze/journey.py`, `interpretations/journey/` | the [journey](#journey) and scenes of level one; tested in `tests/test_journey.py` |
 | `dante_analyze/llm.py` | `call_llm`, for the questions to come. Nothing calls it now |
 | `dante_analyze/corpus.py`, `checkpoint.py`, `labels.py`, `cli.py` | loaders and commands for what is left of v1 |
 | `experiments/lean/` | trial of the DSL |
