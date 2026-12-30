@@ -79,14 +79,14 @@ uv run dante-analyze digest  show inferno 1
 ## Knowledge graph
 
 Who does what to whom, and on whose word, is a view of `dante-corpus`, made without a model, for one figure, a canto or the whole poem
-([description](../dante-corpus/docs/EVENTS.md)):
+([description](../dante-corpus/docs/GRAPH.md)):
 
 ```bash
 uv run dante-corpus text graph inferno 5 --figure Francesca
 uv run dante-corpus text events inferno 13                      # the events it rests on
 ```
 
-It replaces the graph of v1, `08-kg`; [KG-en.md](KG-en.md) / [KG-ja.md](KG-ja.md) tell how that was made.
+It replaces the graph of v1, `08-kg`; its [history](../dante-corpus/docs/history/events/README.md) tells how that was made and how the two compare.
 
 ## Context lock
 

@@ -64,7 +64,7 @@ Principles:
 ## Events, graph and presence
 
 They are views of `dante-corpus`. What they hold, how contexts pass on, what was measured and what the rules miss is in its
-[description](../dante-corpus/docs/EVENTS.md).
+descriptions of [events](../dante-corpus/docs/EVENTS.md) and the [graph](../dante-corpus/docs/GRAPH.md).
 
 ```bash
 uv run dante-corpus text events inferno 13                      # verse by verse
@@ -82,7 +82,7 @@ What matters for the steps to come:
 - *Paradiso*, with its long periods of argument, has not been measured.
 - **The graph and `08-kg`**: of its 5,756 edges, 2,531 have the same two figures in the graph and 203 the same reversed, 2,554 share one end, 433 have only
   other edges at the verse and 35 none. What was read of the differences showed one kind that the graph lacked, the poet calling and commanding
-  outside of any quote, which was added. The full comparison is in this document at `51467aa`.
+  outside of any quote, which was added. The [full comparison](../dante-corpus/docs/history/events/README.md#the-rules-against-the-first-graph) is in `dante-corpus`.
 - The order of walking (*io dietro mi mossi*) is not in the graph. It belongs to the [journey](#journey).
 
 ## Journey
@@ -247,7 +247,8 @@ agree, it can be written with coordinates or a closed list, and more than one pr
 ## When the corpus changes
 
 Events and outputs are computed anew. The journey and the stored answers about scenes will keep the words at their coordinates, so that a change of the text is
-noticed; rows that no longer fit are listed, not dropped. This settles [`KG-PROBLEM.md`](KG-PROBLEM.md) for the new flow.
+noticed; rows that no longer fit are listed, not dropped. In v1 stored answers went stale without a sign
+([history](../dante-corpus/docs/history/events/README.md#lessons)).
 
 ## Present code
 
