@@ -129,7 +129,7 @@ class EventsTest(unittest.TestCase):
 
     def test_graph(self) -> None:
         def edges(number: int, things: bool = False) -> list[tuple]:
-            return [(e.at[0], e.doer.label, e.verb, e.label, e.other.label, str(e.speaker or ""), len(e.contexts))
+            return [(e.at[0], e.doer.label, e.lemma, e.label, e.other.label, str(e.speaker or ""), len(e.contexts))
                     for e in graph(canto("inferno", number), things)]
         five, francesca, paolo = edges(5), "Francesca da Rimini", "Paolo Malatesta"
         self.assertIn((136, paolo, "baciare", "touches", francesca, francesca, 1), five)
@@ -141,6 +141,21 @@ class EventsTest(unittest.TestCase):
         self.assertIn((91, "Circe", "sottrarre", None, "Ulisse", "Ulisse", 1), edges(26))
         self.assertFalse([e for e in edges(26) if e[4] == "Siviglia"])                      # a place
         self.assertIn((110, "Ulisse", "lasciare", None, "Siviglia", "Ulisse", 1), edges(26, True))
+
+    def test_ties(self) -> None:
+        def ties(canticle: str, number: int) -> list[tuple]:
+            return [(e.at[0], e.doer.label, e.lemma, e.other.label, len(e.contexts))
+                    for e in graph(canto(canticle, number)) if e.role == "of"]
+        one = ties("inferno", 1)
+        self.assertIn((74, "Enea", "figliuolo", "Anchise", 1), one)
+        self.assertIn((85, "Virgilio", "maestro", "Dante", 1), one)                         # Tu se' lo mio maestro
+        self.assertFalse([t for t in ties("inferno", 4) if t[2] == "ombra"])                # l'ombra d'Abèl
+
+    def test_imperatives(self) -> None:
+        told = [(e.at[0], e.doer.label, e.lemma, e.other.label, len(e.contexts), e.role)
+                for e in graph(canto("inferno", 26)) if e.role in ("imperative", "prohibition")]
+        self.assertIn((83, "Virgilio", "muovere", "Ulisse", 0, "prohibition"), told)        # non vi movete
+        self.assertEqual({"Ulisse"}, {t[1] for t in told if t[0] in (116, 118)})            # to his companions
 
 
 if __name__ == "__main__":

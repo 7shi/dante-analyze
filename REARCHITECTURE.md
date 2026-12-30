@@ -3,7 +3,7 @@
 **Status (2026-12-30)**: v1 is being tidied up. What `dante-corpus` or another output holds has been removed;
 [four directories](#what-is-left-of-v1) are left. Events, contexts and presence are read off the corpus by code. Next are the
 [graph of figures](#graph-of-figures), the [journey](#journey) and the [scenes](#scenes) made from both. They replace `08-kg`,
-`01-scenes` and `14-lock`; none has been started. The [translation trial](#translation-trial) is **on hold** until then.
+`01-scenes` and `14-lock`. The graph is begun. The [translation trial](#translation-trial) is **on hold** until then.
 
 The first redesign (two scene-wide model calls) is closed and removed. Its results are in
 [`interpretations/RESULTS.md`](interpretations/RESULTS.md), its code and the long design document in commit `3020d9b`.
@@ -46,7 +46,7 @@ dante-corpus              sentences, arguments, attributes of clauses, figures, 
                           ▼
 [2] Journey (LLM + hand)  where the travellers are, who comes and goes ◄── stored readings
                           ▼
-[3] Rules (code)          presence, graph of figures, contradictions        presence begun
+[3] Rules (code)          presence, graph of figures, contradictions        first two begun
                           ▼
 [4] Scenes (code + LLM)   scenes, and sections of the long ones        ◄── titles and turns of topic are stored
                           ▼
@@ -135,8 +135,8 @@ their verses, two of the 50 are wrong: at *Par.* 16:33 and 17:34 *non* and *né*
 - The scope of a denial over several clauses, and of *alcuno* and *ciascuno*, is not analysed.
 - *Vero è che*, *dico che* stay `content` though the speaker stands behind it.
 - A prophecy is a claim in the future tense. Whether it counts as one is left to the reader.
-- Relations that v1 had and events lack: who the poet calls upon outside a quote (*O buono Appollo*), relations inside a noun phrase
-  (*il suo fedel*), who someone is said to be (*tu se' lo mio maestro*), and what a simile likens to what.
+- Relations that v1 had and events lack: who the poet calls upon outside a quote (*O buono Appollo*), whose someone is with
+  *suo* (*il suo fedel*), who someone is said to be (*tu se' lo mio maestro*), and what a simile likens to what.
 - No word senses, no allegory.
 
 ## Journey
@@ -176,9 +176,36 @@ Functions over events, each result with the verse it rests on.
 
 ### Graph of figures
 
-**The next step, not started.** It replaces `08-kg`. An edge has verb, role, label if any, contexts, speaker and verse. It is tried
-first on Francesca and Ulisse, small enough to check in full, then on Virgilio, and then made for all cantos and compared with
-the edges of `08-kg`.
+[`dante_analyze/graph.py`](dante_analyze/graph.py), to replace `08-kg`. It is computed on each call, for all cantos in about half a
+minute, and has no directory. New parts have names without a number: the flow above gives the order.
+
+```bash
+uv run python -m dante_analyze.graph inferno 5 --figure Francesca      # one figure in a canto
+uv run python -m dante_analyze.graph --figure Ulisse                   # in the whole poem
+```
+
+An edge has two figures, verb or noun, role, label if any, contexts, speaker and verse. There are 4,986:
+
+| Edge | Number | From |
+|---|---|---|
+| Verb with two of its arguments | 2,874, 1,270 of them with a label | `Event.pairs()` |
+| Who speaks to whom | 1,241 | `Events.sayings` |
+| Who tells whom to do or not to do something | 663 | an imperative in a quote. Order, request or prayer is not told apart |
+| What someone is to someone | 208 | a noun with *di*, *mio* or *tuo*: *lo mio maestro*, *figliuol d'Anchise* |
+
+**Measured**: all 34 verb and speech edges of Francesca (*Inf.* 5) and Ulisse (*Inf.* 26) were read in the verse and held but for one label.
+So did 40 edges of nouns and 35 of imperatives drawn from the whole poem. Of the 55 edges of `08-kg` for these two figures, 28 were in
+the graph before imperatives and nouns were added, 3 have a place or a thing at one end, 8 are part of a saying, and 16 are missing.
+
+Missing are:
+
+- **Whose, with *suo* and *loro***: `coref` has no row for a possessive. With *mio* and *tuo* the speaker and the listener decide, *suo*
+  and *loro* have to be read: 75 on nouns that stand for a figure, about 840 in all. *Nostro* and *vostro* are open too.
+- **Whom a verb is aimed at, if it does not say so**: *ei verranno*.
+- **What is known but not said**: that the *figlio* of *Inf.* 26:94 is the son of Ulisse.
+
+Where two clauses share a verb (*Beatrice in suso, e io in lei guardava*), the tree gives it two subjects, and every subject is paired
+with every object.
 
 ### Lean is put off
 
@@ -293,7 +320,7 @@ agree, it can be written with coordinates or a closed list, and more than one pr
 
 1. ~~Events and contexts, measured on an unused canto; sayings; presence.~~ Done.
 2. ~~Tidying up v1: compare and remove what is held elsewhere.~~ Done.
-3. The [graph](#graph-of-figures) of one figure: Francesca, Ulisse, Virgilio. Then all cantos, a comparison with `08-kg`, and its
+3. The [graph](#graph-of-figures) of one figure: ~~Francesca, Ulisse~~, Virgilio. Then all cantos, a comparison with `08-kg`, and its
    removal. **Next.**
 4. The [journey](#journey), compared with the places and the cast of `14-lock`. Measure a canto of *Paradiso* by then.
 5. The [scenes](#scenes), compared with `01-scenes`, and the view by scene, compared with `14-lock`. Then both go, and it is
@@ -321,6 +348,7 @@ noticed; rows that no longer fit are listed, not dropped. This settles [`KG-PROB
 | Path | State |
 |---|---|
 | `dante_analyze/events.py`, `tests/test_events.py` | events, contexts and sayings |
+| `dante_analyze/graph.py` | graph of figures, begun |
 | `dante_analyze/presence.py`, `corpus_adapter.py` | who is shown, and what a speaker points at |
 | `dante_analyze/tables.py`, `interpretations/tables/verbs.tsv` | relation labels, a draft |
 | `dante_analyze/llm.py` | `call_llm`, for the questions to come. Nothing calls it now |

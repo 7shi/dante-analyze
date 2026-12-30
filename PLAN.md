@@ -28,7 +28,7 @@ translation. In short:
 1. The corpus gives sentences, arguments and, with its `coref` layer, figures and speakers.
 2. Code reads events off it: arguments with their figures, and the contexts in which they hold (narration, speech, negation,
    condition, simile and others). **Done**: `dante_analyze/events.py`. Nothing is stored.
-3. The graph of one figure, then of all, which replaces `08-kg`. **Next**, not started.
+3. The graph of one figure, then of all, which replaces `08-kg`. **Begun**: `dante_analyze/graph.py`.
 4. A table of the journey: places, entrances and exits.
 5. Scenes made from graph and journey, with the long ones divided into sections, which replace `01-scenes`, and a view by scene,
    which replaces `14-lock`.

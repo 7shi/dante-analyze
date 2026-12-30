@@ -9,7 +9,8 @@ used, so that the module, or a part of it, can move there.
 An event does not simply hold: it holds in contexts, listed from the outermost in. Without any, the poet tells it as
 having happened. With `speech` alone, a figure says so.
 
-A quote is listed as a saying: who speaks to whom, in the contexts of the verb that brings it in.
+A quote is listed as a saying: who speaks to whom, in the contexts of the verb that brings it in. A noun that belongs to
+someone is a tie: *lo mio maestro*, *figliuol d'Anchise*.
 """
 from __future__ import annotations
 
@@ -54,6 +55,9 @@ _GOING = frozenset({"andare", "venire", "volgere", "muovere", "correre", "tornar
 _WHEN = frozenset({"remote past", "past anterior"})             # *Come noi fummo giù* is "when"
 _SOON = frozenset({"tosto", "ratto", "subito"})                 # *Sì tosto come il vento a noi li piega*
 _WITNESSED = frozenset({"vedere", "sapere", "udire", "dire", "sentire"})        # *come vedi* says that it is so
+# Nouns that name someone by what is theirs or by a part of a group: *l'ombra d'Abèl*, *la prima di color*
+_THEMSELVES = frozenset({"ombra", "anima", "alma", "spirito", "spiro", "luce", "lume", "vita", "splendore", "corpo", "primo",
+                         "secondo", "parte", "collegio", "turba"})
 _TARGETS = {"iobj": "to", "obl:a": "to", "obl:con": "con"}      # roles of the verb table
 
 
@@ -84,7 +88,7 @@ class Pair:
     label: str | None                           # None: the verb table has none for this verb and role
     role: str
     other: dc.Figure
-    event: "Event | Saying"
+    event: "Event | Saying | Tie"
 
 
 class _InContexts:
@@ -161,6 +165,31 @@ class Saying(_InContexts):
         return f"{self.at[0]}.{self.at[1]} «» ({self.speaker} to {self.addressee}) {where}"
 
 
+@dataclass(frozen=True)
+class Tie(_InContexts):
+    """What someone is to someone, said by a noun. Whose is known after *di* and with *mio* and *tuo*; *suo* and *loro* are
+    left open, since only reading tells whose they are."""
+    at: Pos                                     # the noun
+    word: str
+    lemma: str
+    who: dc.Referent
+    whose: tuple[dc.Figure, ...]
+    contexts: tuple[Context, ...]
+
+    @property
+    def figures(self) -> tuple[dc.Figure, ...]:
+        return tuple(dict.fromkeys((*self.who.figures, *self.whose)))
+
+    def pairs(self) -> list[Pair]:
+        if {f.id for f in self.who.figures} & {f.id for f in self.whose}:
+            return []                                                   # one of them: *servo de' servi*
+        return [Pair(a, None, "of", b, self) for a in self.who.figures for b in self.whose]
+
+    def __str__(self) -> str:
+        where = " > ".join(map(str, self.contexts)) or "told"
+        return f"{self.at[0]}.{self.at[1]} {self.lemma} ({self.who} of {' + '.join(f.label for f in self.whose)}) {where}"
+
+
 class Events:
     """The events of one canto, in reading order."""
 
@@ -210,6 +239,42 @@ class Events:
             start = min(p for i in (q, *self._inside(q)) for p in tokens[i])
             out.append(Saying(q, start, verb, who.speaker, who.addressee, above))
         return tuple(sorted(out, key=lambda s: s.at))
+
+    @cached_property
+    def ties(self) -> tuple[Tie, ...]:
+        """Nouns that stand for a figure and belong to one."""
+        out = []
+        for p in sorted(self._dep):
+            if not self._morph[p].pos.startswith("noun") or self._lemma(p) in _THEMSELVES:
+                continue
+            whose = tuple(dict.fromkeys(f for k in tuple(self._kids.get(p, ())) for f in self._owner(k)))
+            who = self.canto.referent(p) if whose else None
+            if who is None or not who.figures:
+                continue
+            if p in self._pred and self._pred[p] != p:                  # *Tu se' lo mio maestro*
+                verb = self._pred[p]
+                contexts = self._speech(verb) + self.outer(verb) + self._own(verb)
+            else:
+                contexts = self._speech(p) + ((Context(COMPARED, p),) if self.in_simile(p) else ())
+            out.append(Tie(p, self._morph[p].word, self._morph[p].lemma, who, whose, contexts))
+        return tuple(out)
+
+    def _owner(self, k) -> tuple[dc.Figure, ...]:
+        """Whose the noun over `k` is, if `k` says so."""
+        p = k.line, k.token
+        if k.deprel.startswith("nmod"):
+            of = any(c.deprel == "case" and self._lemma((c.line, c.token)) == "di" for c in self._kids.get(p, ()))
+            who = self.canto.referent(p) if of else None
+        elif k.deprel.startswith("det") and self._lemma(p) in ("mio", "tuo"):
+            q = self._quote(p)
+            if q is None:                       # outside a quote *tuo* is said to someone whom the poet calls upon
+                return tuple(f for f in self.canto.figures() if f.id == "narrator") if self._lemma(p) == "mio" else ()
+            who = self.canto.parties(q)[self._lemma(p) == "tuo"]
+            if who and len(who.figures) > 1:
+                return ()
+        else:
+            return ()
+        return who.figures if who else ()
 
     def _inside(self, quote_id: str) -> Iterator[str]:
         for q, parent in self._within.items():
@@ -468,7 +533,7 @@ def main() -> int:
     ap.add_argument("--verses", action="store_true", help="print each verse before its events")
     args = ap.parse_args()
     line, found = 0, events(args.canticle, args.canto)
-    for e in sorted((*found.sayings, *found), key=lambda e: e.at):      # a saying before its first word
+    for e in sorted((*found.sayings, *found.ties, *found), key=lambda e: e.at):      # a saying before its first word
         if args.figure and not any(args.figure in f.label for f in e.figures):
             continue
         if args.verses and e.at[0] != line:
