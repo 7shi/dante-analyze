@@ -1,24 +1,24 @@
 # Re-architecture: who does what, and on whose word, over `dante-corpus`
 
-**Status (2026-12-30)**: under way. The `coref` layer of `dante-corpus` is complete, stage A is built, and this document was
-reviewed after it. Next is the [translation trial](#translation-trial). What the journey holds and which outputs stay is
-decided after that trial, not before.
+**Status (2026-12-30)**: v1 is being tidied up. What `dante-corpus` or another output holds has been removed;
+[four directories](#what-is-left-of-v1) are left. Events, contexts and presence are read off the corpus by code. Next are the
+[graph of figures](#graph-of-figures) and the [journey](#journey), which replace `08-kg` and `14-lock`; neither has been started.
+The [translation trial](#translation-trial) is **on hold** until both are replaced.
 
-The v1 pipeline (`01-scenes` to `15-digest`) was completed; what the corpus has replaced (`02` to `07`, `11`, `12`) is removed, and the rest stays until the new flow replaces it. The first redesign (two
-scene-wide model calls) is closed and removed. Its results are in [`interpretations/RESULTS.md`](interpretations/RESULTS.md),
-its code and the long design document in commit `3020d9b`.
+The first redesign (two scene-wide model calls) is closed and removed. Its results are in
+[`interpretations/RESULTS.md`](interpretations/RESULTS.md), its code and the long design document in commit `3020d9b`.
 
-## Decided at the review
+## Decided
 
 | Question | Decision | Why |
 |---|---|---|
-| Is a fact base needed? | As a function, not as files | All 17,645 predicates of the poem are read in about a minute. Stored facts would only be a copy that can go stale |
-| Where does stage A go? | Here | The knowledge graph is developed here. The module uses the public API of the corpus alone, so a part can still move |
+| What comes first? | Tidying up v1, which includes the graph and the journey in place of `08-kg` and `14-lock`. Then the translation trial | New work is not built beside outputs whose fate is open |
+| How does a v1 pass go? | Compared with the corpus first, then removed, one at a time | The comparison finds mistakes of the corpus |
+| Is a fact base needed? | As a function, not as files | All 17,643 predicates of the poem are read in about a minute. Stored facts would only be a copy that can go stale |
+| Where do events and contexts go? | Here | The knowledge graph is developed here. The module uses the public API of the corpus alone, so a part can still move |
 | Is Lean worth its cost? | [Not yet](#lean-is-put-off) | There is no rule so far that Python does not state as well |
-| What does a translation need? | Found out by the trial, which comes first | It is the main purpose, and it shows what is missing |
-| Which outputs stay? | Open until the trial | They were shaped by v1 |
-| Which parts of the journey? | Two: where the travellers are, and who comes and goes | The rest waits for a use. Similes no longer need a question |
-| What of the old assembly? | Removed | `dante_analyze/events.py` and `presence.py` take its place. Figures and speakers come from the corpus |
+| What does a translation need? | Found out by the trial | It is the main purpose, and it shows what is missing |
+| Which parts of the journey? | Two: where the travellers are, and who comes and goes | They replace what `14-lock` alone has. The rest waits for a use. Similes no longer need a question |
 
 ## Goal
 
@@ -126,31 +126,35 @@ A third of all events are neither told nor claimed. In v1 they could pass for fa
 Of the 1,222 quotes, 1,119 are told by the poet, 53 are claimed by a speaker and 50 stand in other contexts, such as *come dicesse*. Read in
 their verses, two of the 50 are wrong: at *Par.* 16:33 and 17:34 *non* and *né* deny how it is said, not that it is.
 
-### Limits
+### What it does not cover
 
 - *Sì ... che non* with a subjunctive is marked `aim`, though it can state a result (*Inf.* 1:44).
 - The scope of a denial over several clauses, and of *alcuno* and *ciascuno*, is not analysed.
 - *Vero è che*, *dico che* stay `content` though the speaker stands behind it.
 - A prophecy is a claim in the future tense. Whether it counts as one is left to the reader.
-- Not covered, though v1 had such relations: who the poet calls upon outside a quote (*O buono Appollo*), relations inside a noun phrase
+- Relations that v1 had and events lack: who the poet calls upon outside a quote (*O buono Appollo*), relations inside a noun phrase
   (*il suo fedel*), who someone is said to be (*tu se' lo mio maestro*), and what a simile likens to what.
 - No word senses, no allegory.
 
 ## Journey
 
 One table per canto holds the readings that are not properties of a word, by verse range. It is drafted by rules and
-questions and then edited by hand. It is not begun before the trial and the graph have shown who needs it.
+questions and then edited by hand. It is made after the graph, to replace `14-lock`. Not begun.
 
 | Item | Draft | Question |
 |---|---|---|
-| Where the travellers are | holds until the next change; what *qui*, *quivi*, *là* mean is in `coref` | where the narration offers a place |
+| Where the travellers are | holds until the next change; what *qui*, *quivi*, *là* mean is in `coref`, all 778 adverbs read beside v1 | where the narration offers a place |
 | Entrance and exit of a figure | from `presence.py` | exits, which are often not told; and whether a narrated event is on the stage or a story |
+
+Until then the only list of places is the `location` and `region` of `14-lock`. It is a poor start for this table: 1,494 of
+the 1,796 scenes only carry a setting on, and the *Paradiso* has eight regions, one of them called *ella*. Nouns for a named place
+(*questa palude*, *Inf.* 9:31, the Stige) mostly have no row in `coref` unless an adverb points to them.
 
 The second question is needed. `presence.py` counts the Harpies of *Inf.* 13:10 as shown, rightly, but also the Trojans whom they
 once chased (13:11), who are only part of a story that the narration tells.
 
-**Measured** against `11-presence` of v1 (2026-12-30): of 4,284 verdicts on a figure in a scene that both have, 3,807 agree. Of the
-others, 60 were drawn that no rule was made from and read in the verse: `presence.py` was right in 28 and v1 in 32, so about 6% and
+**Measured** against `11-presence` of v1 before that was removed (2026-12-30): of 4,284 verdicts on a figure in a scene that
+both have, 3,807 agree. Of the others, 60 were drawn that no rule was made from and read in the verse: `presence.py` was right in 28 and v1 in 32, so about 6% and
 5% of all are wrong. Of the mistakes of `presence.py`, about half are such stories and comparisons, and half are figures who are there
 but are only spoken of (*Tesifón è nel mezzo*, *Inf.* 9:48). Who the figures are, v1 often had wrong where the corpus is right.
 
@@ -165,6 +169,12 @@ Functions over events, each result with the verse it rests on.
 - **Relations**: `Event.pairs()`, labelled by verb and role ([`verbs.tsv`](interpretations/tables/verbs.tsv), the 31 labels of
   v1). A verb with several meanings has no label, and the lemma always remains.
 - **Contradictions**: someone speaks after leaving; two places at once. They need the journey.
+
+### Graph of figures
+
+**The next step, not started.** It replaces `08-kg`. An edge has verb, role, label if any, contexts, speaker and verse. It is tried
+first on Francesca and Ulisse, small enough to check in full, then on Virgilio, and then made for all cantos and compared with
+the edges of `08-kg`.
 
 ### Lean is put off
 
@@ -191,8 +201,8 @@ They remain possible as export formats once senses are chosen. Lojban has a use 
 
 ## Translation trial
 
-**The next step.** A few verses are translated into Lojban **by rule**, from the corpus and the events, as a model case for other
-languages. It is not a store of meaning here but a target, and a strict one:
+**On hold until `08-kg` and `14-lock` are replaced.** A few verses are to be translated into Lojban **by rule**,
+from the corpus and the events, as a model case for other languages. Lojban is not a store of meaning here but a target, and a strict one:
 
 - A parser (`camxes`) decides whether a sentence is well-formed, so nobody has to judge the grammar.
 - There is no inflection or agreement, so the trial shows whether the structure gets across and nothing else.
@@ -207,15 +217,31 @@ It needs a table from lemmas to Lojban words for these verses. Where a verb has 
 which is the first real use of word senses. The trial says nothing about agreement, politeness, natural order, style or metre;
 those are left to `dante-dravidian`.
 
-## Outputs
+## What is left of v1
 
-| Output | State |
+The v1 pipeline (`01-scenes` to `15-digest`) was completed for all 100 cantos. Removed, each after a comparison with the corpus:
+
+| Pass | Where its content is now |
 |---|---|
-| Events | a function and a listing |
-| Graph of figures (`08-kg`) | stays. An edge has verb, role, label if any, contexts, speaker and verse. Tried first on Francesca and Ulisse, small enough to check in full, then on Virgilio |
-| `14-lock` | open. `coref` gives who is meant and who speaks to whom for each word, which was most of its use. Kept as a view by scene only if a translation asks for one |
-| `15-digest` | open. It verified the lock, and goes or stays with it |
-| `10-topography` | removed. Its regions are in `14-lock`; places are read from the journey, if that is made |
+| `02` to `06`, `12`: who is meant, who speaks to whom | `coref` of `dante-corpus`, reviewed word by word |
+| `07-relations`: who does what | all 5,756 edges are in `08-kg` |
+| `09-location`, `10-topography`: setting and region | `location` and `region` of `14-lock` |
+| `11-presence`: who is there | `presence.py`; the v1 verdicts in the `cast` of `14-lock` |
+| `13-cohort`: which souls are there | names in the `cohort` of `14-lock` |
+
+Code and data are in git up to `40ba9e9`, those of `09` and `10` up to `357e935`.
+
+Four are left. Each holds something that nothing else has yet:
+
+| Output | Used by | What it alone has | What would replace it |
+|---|---|---|---|
+| `01-scenes` | `15-digest`, the commands `scenes` and `digest` | boundaries, titles and summaries of 1,796 scenes. The only pass that can still run | nothing planned |
+| `08-kg` | no code here, only the command `kg` | the edges of v1 with their labels | the graph of figures |
+| `14-lock` | the check of `15-digest`, the command `digest` | place, region, cast and cohort by scene. Who is meant and who speaks to whom, most of its use, is in `coref` | the journey, with `presence.py` and `coref` |
+| `15-digest` | the command `digest` | a retelling in English and Japanese, 99.5% within the lock | nothing planned. Its check goes or stays with the lock |
+
+The tidying is complete when `08` and `14` are replaced, each compared with its successor before it goes. `01` and `15` stay until
+then. The check of `15-digest` reads the lock, so what becomes of it is settled together with `14`.
 
 What `dante-dravidian` reads, and whether these formats suit it, is checked once the new flow is complete.
 
@@ -226,24 +252,26 @@ agree, it can be written with coordinates or a closed list, and more than one pr
 
 | Item | State |
 |---|---|
-| Coreference, speakers, addressees, subjects of infinitives, what *qui* and *là* mean | [there](../dante-corpus/docs/COREFERENCE.md) |
+| Coreference, speakers, addressees, subjects of infinitives, what *qui* and *là* mean, names of groups and places | [there](../dante-corpus/docs/COREFERENCE.md) |
 | *Né* before a subject (*Inf.* 26:94), *non ch'altri*, *non sanza* | proposed for the polarity of `skel.proposition()`; now handled in `events.py` |
 | Contexts | could move as a whole once they have proved themselves in the trial: syntax and `coref`, nothing else |
 | Journey, presence, relation labels, rules, graph | here |
 
 ## Order of work
 
-1. ~~Events and contexts, measured on an unused canto.~~ Done.
-2. The [translation trial](#translation-trial), and what it shows to be missing.
-3. The graph of one figure: Francesca, Ulisse, Virgilio.
-4. Comparison with v1: edges without a counterpart, and the 85 speakers that differ.
-5. Then decide on the journey, the lock and the digest, and review this document again. Measure a canto of *Paradiso* by then.
-6. All cantos, then cutover: the v1 passes that are left and have been replaced go, with their code. Then `dante-dravidian`.
+1. ~~Events and contexts, measured on an unused canto; sayings; presence.~~ Done.
+2. ~~Tidying up v1: compare and remove what is held elsewhere.~~ Done.
+3. The [graph](#graph-of-figures) of one figure: Francesca, Ulisse, Virgilio. Then all cantos, a comparison with `08-kg`, and its
+   removal. **Next.**
+4. The [journey](#journey), a comparison with `14-lock`, and its removal, with a decision on `15-digest` and `01-scenes`. Measure a
+   canto of *Paradiso* by then, and review this document again. This completes the tidying.
+5. The [translation trial](#translation-trial), and what it shows to be missing.
+6. `dante-dravidian`.
 
 **How it is judged**
 
 - **Events and journey**: about 95% right against the verse and the commentaries, on a canto that no rule was made from.
-- **Relations**: v1 edges without a counterpart are read in the verse; either they or the rules are wrong. v1 is no key.
+- **Graph**: v1 edges without a counterpart are read in the verse; either they or the rules are wrong. v1 is no key.
 - **Translation trial**: every place where a rule could not choose is explained, and either supplied or left open on purpose.
 
 **Working rules**: model runs are started by the maintainer, who gets the full command. Commits and pushes only when told.
@@ -258,11 +286,13 @@ noticed; rows that no longer fit are listed, not dropped. This settles [`KG-PROB
 
 | Path | State |
 |---|---|
-| `dante_analyze/events.py`, `presence.py`, `tests/test_events.py` | stage A, and who is shown |
-| `dante_analyze/corpus_adapter.py` | tells what a speaker points at |
+| `dante_analyze/events.py`, `tests/test_events.py` | events, contexts and sayings |
+| `dante_analyze/presence.py`, `corpus_adapter.py` | who is shown, and what a speaker points at |
 | `dante_analyze/tables.py`, `interpretations/tables/verbs.tsv` | relation labels, a draft |
+| `dante_analyze/llm.py` | `call_llm`, for the questions to come. Nothing calls it now |
+| `dante_analyze/corpus.py`, `checkpoint.py`, `labels.py`, `cli.py` | loaders and commands for what is left of v1 |
 | `experiments/lean/` | trial of the DSL |
-| numbered directories | v1. `02` to `06` and `12` were compared with the corpus, which was corrected where they were right, and removed; so was `11`, which `presence.py` replaces, and `07`, compared with `events.py` and contained in `08`; `08` and `14` are output only, `13` and `15` output and a code-only script; the others still run |
+| `01-scenes`, `08-kg`, `14-lock`, `15-digest` | [what is left of v1](#what-is-left-of-v1) |
 
 ## Settled by experiment
 
@@ -272,3 +302,6 @@ noticed; rows that no longer fit are listed, not dropped. This settles [`KG-PROB
   measurement needs a canto not used before.
 - **Reading events finds mistakes of the corpus** that its own checks do not: seven were corrected on the way, such as *gravi*
   (*Inf.* 13:56), taken for an adjective, and *se* attached to the main clause.
+- **Comparing with v1 finds more of them.** v1 was more often wrong than the corpus, but where the two differed the corpus was
+  corrected in subjects and objects that were exchanged, subjects inherited from the wrong clause, groups and places without
+  their name, and four adverbs of place. All 1,222 speakers of the quotes held.

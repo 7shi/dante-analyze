@@ -1,7 +1,7 @@
 # dante-analyze plan
 
 Status: the v1 15-pass pipeline (`01-scenes` through `15-digest`) was completed across all 100 cantos. The
-passes whose work `dante-corpus` has taken over are being removed little by little, and `dante-corpus` has since completed its grammatical, entity and coreference annotations.
+passes whose work `dante-corpus` has taken over have been removed, four are left, and `dante-corpus` has since completed its grammatical, entity and coreference annotations.
 The next milestone is **re-architecting `dante-analyze` onto the completed `dante-corpus` substrate**
 as specified in [`REARCHITECTURE.md`](REARCHITECTURE.md).
 
@@ -28,9 +28,9 @@ translation. In short:
 1. The corpus gives sentences, arguments and, with its `coref` layer, figures and speakers.
 2. Code reads events off it: arguments with their figures, and the contexts in which they hold (narration, speech, negation,
    condition, simile and others). **Done**: `dante_analyze/events.py`. Nothing is stored.
-3. A few verses are translated into Lojban by rule, to see what a translation still lacks. **Next.**
-4. The graph of one figure, then a comparison with v1.
-5. Then it is decided what else is made: a table of the journey (places, entrances and exits), the lock, the digest.
+3. The graph of one figure, then of all, which replaces `08-kg`. **Next**, not started.
+4. A table of the journey (places, entrances and exits), which replaces `14-lock`.
+5. A few verses are translated into Lojban by rule, to see what a translation still lacks. **On hold** until 3 and 4 are done.
 
 Facts and rules in Lean are put off until the rules need more than Python gives. Blind runs that withhold the entities of the
 corpus, as a benchmark for obscure works, may follow after cutover.
