@@ -5,8 +5,7 @@ import re
 import sys
 
 from ._paths import (
-    RELATIONS_DIR, KG_DIR, LOCATION_DIR, TOPOGRAPHY_DIR, COHORT_DIR, LOCK_DIR,
-    DIGEST_DIR,
+    KG_DIR, LOCATION_DIR, TOPOGRAPHY_DIR, COHORT_DIR, LOCK_DIR, DIGEST_DIR,
 )
 
 SCENE_HEAD_RE = re.compile(r"^## Scene (\d+)-(\d+):")
@@ -89,40 +88,6 @@ def append_canto(path, canto, canto_title, blocks, recap=None):
 # A `## <name>` heading and a `- key: value` field line.
 HEAD_RE = re.compile(r"^##\s+(.*\S)\s*$")
 FIELD_RE = re.compile(r"^-\s+(\w+):\s*(.*)$")
-
-
-# A relations edge line: "- [<subj>] <predicate> [<obj>] | frame: <frame> | lines <s>-<e>".
-RELATIONS_LINE_RE = re.compile(
-    r"^-\s*\[(?P<subj>\d+)\]\s+(?P<pred>\S+)\s+\[(?P<obj>\d+)\]\s*\|\s*"
-    r"frame:\s*(?P<frame>\w+)\s*\|\s*lines\s+(?P<s>\d+)-(?P<e>\d+)\s*$"
-)
-
-
-def load_relations(canticle, canto):
-    """[edge, …] in file order for a canto from 07-relations/<canticle>/NN.txt, or exit if absent.
-
-    Each edge is a dict {subj, predicate, obj, frame, start, end} (subj/obj/start/end ints); the
-    cited [subj]/[obj] are the per-scene numbers of the person references in the removed `02-markup`.
-    Their names are in the edges of `load_kg`. The list is flat (no scene key): the edge's line range
-    falls inside exactly one scene because scenes partition the canto, so the scene is recoverable."""
-    path = out_path(RELATIONS_DIR, canticle, canto)
-    if not path.exists():
-        print(f"Error: relations not found: {path}", file=sys.stderr)
-        sys.exit(1)
-    out = []
-    for raw in path.read_text(encoding="utf-8").splitlines():
-        m = RELATIONS_LINE_RE.match(raw)
-        if not m:
-            continue
-        out.append({
-            "subj": int(m.group("subj")),
-            "predicate": m.group("pred"),
-            "obj": int(m.group("obj")),
-            "frame": m.group("frame"),
-            "start": int(m.group("s")),
-            "end": int(m.group("e")),
-        })
-    return out
 
 
 def _load_kg_jsonl(canticle, part):

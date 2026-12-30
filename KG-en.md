@@ -1,9 +1,10 @@
 # The KG ladder, steps 05 → 08
 
 > **How v1 was made.** The passes `02` to `06` and `12`, and the scripts of `07`, `08`, `11`, `14` and partly of `13` and `15`, are
-> removed: who is meant and who speaks to whom is now in the `coref` layer of `dante-corpus`. Their output from `07` on stays, but
+> removed: who is meant and who speaks to whom is now in the `coref` layer of `dante-corpus`. Their output from `08` on stays, but
 > v1 cannot be rebuilt from this tree. The removed code and data are in git up to commit `40ba9e9`.
 > The output of `11` went later, replaced by `dante_analyze/presence.py`; its verdicts are still in the `cast` of `14-lock`.
+> The output of `07` went too: every edge of it is in `08-kg`.
 
 The knowledge graph is built as four narrow passes that deliberately keep *understanding* and
 *extraction* apart. Each pass answers one question and defers the join to the next, so the final

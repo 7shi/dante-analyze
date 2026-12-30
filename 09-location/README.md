@@ -128,7 +128,7 @@ The output file is the checkpoint; delete it to regenerate a completed canto.
 ## Notes
 
 - `load_locations` and `LOCATION_LINE_RE` live in `dante_analyze/checkpoint.py` (alongside
-  `load_relations`) — reused parsing belongs in the package, not in a pass script.
+  `load_kg`) — reused parsing belongs in the package, not in a pass script.
 - The current-setting vs referred-to-place split is the place analogue of the present-cast vs
   named-but-absent split in the person pipeline; the referred-to places excluded here are picked up
   by the later referent layer, not lost.

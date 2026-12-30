@@ -1,7 +1,8 @@
 # 08-kg — knowledge-graph assembly (KG Step 4)
 
 > **Output only.** `assembly.py` is removed, since its inputs `04-tags`, `05-registry` and
-> `06-speech` went when `dante-corpus` took over their work. What follows describes how the
+> `06-speech` went when `dante-corpus` took over their work. The edges of `07-relations` are all
+> contained here, so it went too. What follows describes how the
 > committed output was made; the code and its inputs are in git up to commit `40ba9e9`.
 
 The last step of the KG ladder. It **joins** the committed upstream outputs into the assembled

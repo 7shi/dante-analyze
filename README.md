@@ -22,7 +22,6 @@ measured against — not a shortcut poured in.
 
 - `dante_analyze/` — shared library (LLM gateway, prompt builders, checkpoint I/O, CLI)
 - `01-scenes/` — scene segmentation JSON (committed)
-- `07-relations/` — event edges per scene (output only)
 - `08-kg/` — the assembled per-canticle graph as JSONL (output only)
 - `09-location/` — per-scene current setting (committed)
 - `10-topography/` — canonical regions per canticle (committed)
@@ -38,7 +37,7 @@ measured against — not a shortcut poured in.
 "Output only" means that the pass can no longer be run. `02-markup` to `06-speech` and `12-addressee` worked out who is meant and
 who speaks to whom; `dante-corpus` now has this reviewed, word by word, so they are removed, and with them the scripts that read
 them. `11-presence`, who is there and who is only mentioned, is replaced by `dante_analyze/presence.py`; its verdicts are still in
-the `cast` of `14-lock`. Code and data are in git up to commit `40ba9e9`.
+the `cast` of `14-lock`. `07-relations`, the event edges, is all contained in `08-kg`. Code and data are in git up to commit `40ba9e9`.
 
 ## Usage
 
@@ -81,11 +80,10 @@ uv run dante-analyze digest  show inferno 1
 ## Knowledge graph
 
 `08-kg/` holds a graph of the poem for all 100 cantos (entities, who does what, on whose word) as per-canticle JSONL
-(`{nodes,edges,speech_edges}.jsonl`), joined from the event edges of `07-relations/` over a closed 31-predicate vocabulary.
+(`{nodes,edges,speech_edges}.jsonl`), joined from the event edges of `07-relations` over a closed 31-predicate vocabulary.
 See [KG-en.md](KG-en.md) / [KG-ja.md](KG-ja.md) for how it was made.
 
 ```bash
-uv run dante-analyze relations show inferno 1
 uv run dante-analyze kg        show inferno edges   # part: nodes | edges | speech_edges
 ```
 

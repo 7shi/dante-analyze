@@ -1,24 +1,14 @@
 """Read-only query CLI over the committed analysis outputs
-(scenes / relations / kg / topography / cohort / lock / digest)."""
+(scenes / kg / topography / cohort / lock / digest)."""
 import argparse
 import json
 import sys
 
 from ._paths import (
-    SCENE_DIR, RELATIONS_DIR, KG_DIR, TOPOGRAPHY_DIR, COHORT_DIR, LOCK_DIR,
+    SCENE_DIR, KG_DIR, TOPOGRAPHY_DIR, COHORT_DIR, LOCK_DIR,
 )
-from .checkpoint import out_path, load_digest, load_lock
+from .checkpoint import load_digest, load_lock
 from .corpus import load_scenes
-
-_DIRS = {"relations": RELATIONS_DIR}
-
-
-def _show(layer, canticle, canto):
-    path = out_path(_DIRS[layer], canticle, canto)
-    if not path.exists():
-        raise FileNotFoundError(path)
-    print(path.read_text(encoding="utf-8"), end="")
-
 
 # Per-canticle outputs: one <canticle>.txt file (not per-canto).
 _CANTICLE_DIRS = {"topography": TOPOGRAPHY_DIR, "cohort": COHORT_DIR}
@@ -128,13 +118,6 @@ def build_parser():
     digest_show.add_argument("canto", type=int)
     digest_show.add_argument("--lang", choices=("en", "ja", "both"), default="both",
                              help="which language(s) to render (default: both)")
-
-    for layer in _DIRS:
-        layer_parser = roots.add_parser(layer)
-        sub = layer_parser.add_subparsers(dest="action", required=True)
-        show = sub.add_parser("show")
-        show.add_argument("canticle")
-        show.add_argument("canto", type=int)
     return parser
 
 
@@ -153,8 +136,6 @@ def main():
                 _show_lock(args.canticle, args.canto)
             elif args.layer == "digest":
                 _show_digest(args.canticle, args.canto, args.lang)
-            else:
-                _show(args.layer, args.canticle, args.canto)
             return 0
     except (FileNotFoundError, ValueError) as exc:
         print(f"Error: {exc}", file=sys.stderr)

@@ -1,9 +1,10 @@
 # Node identity — open problems
 
 > **How v1 was made.** The passes `02` to `06` and `12`, and the scripts of `07`, `08`, `11`, `14` and partly of `13` and `15`, are
-> removed: who is meant and who speaks to whom is now in the `coref` layer of `dante-corpus`. Their output from `07` on stays, but
+> removed: who is meant and who speaks to whom is now in the `coref` layer of `dante-corpus`. Their output from `08` on stays, but
 > v1 cannot be rebuilt from this tree. The removed code and data are in git up to commit `40ba9e9`.
 > The output of `11` went later, replaced by `dante_analyze/presence.py`; its verdicts are still in the `cast` of `14-lock`.
+> The output of `07` went too: every edge of it is in `08-kg`.
 
 > **Scope.** The identity-resolution *mechanism* lives where it is used, not here: Fix 1 (deterministic
 > alias merge) and Fix 2 (per-tag coreference overlay) in `05-registry/README.md` ("Identity resolution

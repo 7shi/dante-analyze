@@ -6,7 +6,6 @@ ROOT_DIR = PACKAGE_DIR.parent
 # Analysis outputs live at the project root, alongside the pass scripts.
 SCENE_DIR = ROOT_DIR / "01-scenes"    # scene JSON: 01-scenes/<canticle>/NN.json (committed)
 INTERPRETATIONS_DIR = ROOT_DIR / "interpretations"  # hand-edited tables
-RELATIONS_DIR = ROOT_DIR / "07-relations"  # 07-relations/<canticle>/NN.txt (v1 output, frozen)
 KG_DIR = ROOT_DIR / "08-kg"              # 08-kg/<canticle>/{nodes,edges,speech_edges}.jsonl (v1 output, frozen)
 LOCATION_DIR = ROOT_DIR / "09-location"  # location.py writes 09-location/<canticle>/NN.txt
 TOPOGRAPHY_DIR = ROOT_DIR / "10-topography"  # topography.py writes 10-topography/<canticle>.txt (per-canticle)
