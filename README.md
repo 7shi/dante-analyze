@@ -20,7 +20,7 @@ measured against — not a shortcut poured in.
 
 ## Layout
 
-- `dante_analyze/` — shared library (LLM gateway, prompt builders, checkpoint I/O, CLI)
+- `dante_analyze/` — shared library (events and presence read off `dante-corpus`, loaders of the outputs, LLM gateway, CLI)
 - `01-scenes/` — scene segmentation JSON (committed)
 - `08-kg/` — the assembled per-canticle graph as JSONL (output only)
 - `14-lock/` — the per-scene translation context lock: a pure-code join of all layers plus the KG (output only)

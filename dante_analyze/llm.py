@@ -1,14 +1,9 @@
-"""LLM call boundary: the `call_llm` runaway-guarded wrapper, `step_sep` progress
-separator, and the MAX_LENGTH / LLM_RETRIES constants that parameterize it."""
+"""LLM call boundary: the `call_llm` runaway-guarded wrapper and the MAX_LENGTH / LLM_RETRIES constants that parameterize it."""
 import sys
 from llm7shi import Client
 
 MAX_LENGTH = 10000   # cap one generate reply (chars); pins a model that runs away
 LLM_RETRIES = 3      # regenerate this many times if a reply shows repetition / hits MAX_LENGTH
-
-
-def step_sep(title):
-    print(f"\n--- {title} ---")
 
 
 def call_llm(messages, model, retries=LLM_RETRIES, max_length=MAX_LENGTH,

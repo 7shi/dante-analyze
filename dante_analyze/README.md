@@ -1,15 +1,14 @@
 # dante_analyze
 
 Internal shared library: the project-root path anchors, the `call_llm` LLM gateway, label utilities, the
-`## Scene` checkpoint I/O, the loaders of the committed outputs, and the redesign over `dante-corpus`
+loaders of the committed outputs, and the redesign over `dante-corpus`
 (`events`, `presence`, `tables`, `corpus_adapter`; see [`REARCHITECTURE.md`](../REARCHITECTURE.md)). Per-pass
 design lives in each numbered subdirectory's `README.md`; the conventions every pass shares are in `ARCHITECTURE.md`.
 
 Functionality intended for use **from outside the project** is published in two parallel forms over
 the same committed outputs: the read-only **CLI** (`show`) and the **Public API** (the `load_*`
 loaders + path constants). The rest of the package — the `call_llm` gateway, the
-label utilities, the checkpoint *writers* — is internal pipeline plumbing
-the passes use and is **not** part of the public surface (see the subdir `README.md`s and
+label utilities, the `## Scene` block reader — is internal and is **not** part of the public surface (see the subdir `README.md`s and
 `ARCHITECTURE.md`).
 
 ## CLI

@@ -1,43 +1,17 @@
-"""Per-canto checkpoint file I/O: read, navigate, and write the `## Scene s-e` block
-format of the passes, and the loaders of their committed outputs."""
+"""The loaders of the committed outputs, and the reader of their `## Scene s-e` blocks."""
 import json
 import re
 import sys
 
-from ._paths import (
-    KG_DIR, LOCK_DIR, DIGEST_DIR,
-)
+from ._paths import KG_DIR, LOCK_DIR, DIGEST_DIR
 
 SCENE_HEAD_RE = re.compile(r"^## Scene (\d+)-(\d+):")
 RECAP_HEAD = "# recap"
 
 
 def out_path(out_dir, canticle, canto):
-    """The committed per-canto checkpoint under `out_dir`: <out_dir>/<canticle>/NN.txt."""
+    """The committed per-canto file under `out_dir`: <out_dir>/<canticle>/NN.txt."""
     return out_dir / canticle / f"{canto:02d}.txt"
-
-
-def done_scene_ends(path):
-    """End-line of every `## Scene s-e` block already written — used to skip
-    finished scenes on resume (the file is the checkpoint)."""
-    ends = set()
-    if path.exists():
-        for raw in path.read_text(encoding="utf-8").splitlines():
-            m = SCENE_HEAD_RE.match(raw)
-            if m:
-                ends.add(int(m.group(2)))
-    return ends
-
-
-def read_recap(path):
-    """The `# recap` block of a finished canto file, for carry-forward."""
-    if not path.exists():
-        return ""
-    lines = path.read_text(encoding="utf-8").splitlines()
-    for i, raw in enumerate(lines):
-        if raw.strip() == RECAP_HEAD:
-            return "\n".join(l for l in lines[i + 1:] if l.strip())
-    return ""
 
 
 def iter_scene_blocks(path):
@@ -61,28 +35,6 @@ def scene_bodies(path):
         body = block.split("\n", 1)[1].strip() if "\n" in block else ""
         out[(s, e)] = body
     return out
-
-
-def restore_blocks(path):
-    """The normalized `## Scene` block strings already in a canto file, so a resumed
-    run can rewrite the file with finished scenes intact."""
-    return [f"{block}\n" for _, _, block in iter_scene_blocks(path)]
-
-
-def render_scene_block(s, e, scene_name, body):
-    """One `## Scene s-e: name` block wrapping an arbitrary `body`."""
-    return f"## Scene {s}-{e}: {scene_name}\n{body}\n"
-
-
-def append_canto(path, canto, canto_title, blocks, recap=None):
-    """(Re)write the whole canto file from `blocks` (+ optional recap). Rewriting
-    the file each scene keeps the header/recap consistent and the file length an
-    honest checkpoint."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    parts = [f"# Canto {canto:02d} — {canto_title}\n", *blocks]
-    if recap:
-        parts.append(f"{RECAP_HEAD}\n{recap}\n")
-    path.write_text("\n".join(parts), encoding="utf-8")
 
 
 def _load_kg_jsonl(canticle, part):
