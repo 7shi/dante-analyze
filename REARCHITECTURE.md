@@ -2,8 +2,8 @@
 
 **Status (2026-12-30)**: v1 is being tidied up. What `dante-corpus` or another output holds has been removed;
 [four directories](#what-is-left-of-v1) are left. Events, contexts and presence are read off the corpus by code. Next are the
-[graph of figures](#graph-of-figures) and the [journey](#journey), which replace `08-kg` and `14-lock`; neither has been started.
-The [translation trial](#translation-trial) is **on hold** until both are replaced.
+[graph of figures](#graph-of-figures), the [journey](#journey) and the [scenes](#scenes) made from both. They replace `08-kg`,
+`01-scenes` and `14-lock`; none has been started. The [translation trial](#translation-trial) is **on hold** until then.
 
 The first redesign (two scene-wide model calls) is closed and removed. Its results are in
 [`interpretations/RESULTS.md`](interpretations/RESULTS.md), its code and the long design document in commit `3020d9b`.
@@ -12,13 +12,14 @@ The first redesign (two scene-wide model calls) is closed and removed. Its resul
 
 | Question | Decision | Why |
 |---|---|---|
-| What comes first? | Tidying up v1, which includes the graph and the journey in place of `08-kg` and `14-lock`. Then the translation trial | New work is not built beside outputs whose fate is open |
+| What comes first? | Tidying up v1, which includes the graph, the journey and the scenes in place of `08-kg`, `01-scenes` and `14-lock`. Then the translation trial | New work is not built beside outputs whose fate is open |
 | How does a v1 pass go? | Compared with the corpus first, then removed, one at a time | The comparison finds mistakes of the corpus |
 | Is a fact base needed? | As a function, not as files | All 17,643 predicates of the poem are read in about a minute. Stored facts would only be a copy that can go stale |
 | Where do events and contexts go? | Here | The knowledge graph is developed here. The module uses the public API of the corpus alone, so a part can still move |
+| Are scenes an input? | No, they are [made last](#scenes), from the graph and the journey, on two levels | Then a boundary can say why it is there, and can be moved without a new analysis |
 | Is Lean worth its cost? | [Not yet](#lean-is-put-off) | There is no rule so far that Python does not state as well |
 | What does a translation need? | Found out by the trial | It is the main purpose, and it shows what is missing |
-| Which parts of the journey? | Two: where the travellers are, and who comes and goes | They replace what `14-lock` alone has. The rest waits for a use. Similes no longer need a question |
+| Which parts of the journey? | Two: where the travellers are, and who comes and goes | They are what scenes are cut by. The rest waits for a use. Similes no longer need a question |
 
 ## Goal
 
@@ -43,11 +44,13 @@ dante-corpus              sentences, arguments, attributes of clauses, figures, 
                           ▼
 [1] Events (code)         arguments with their figures, contexts            built
                           ▼
-[2] Journey (LLM + hand)  where the travellers are, who comes and goes ◄── the only stored readings
+[2] Journey (LLM + hand)  where the travellers are, who comes and goes ◄── stored readings
                           ▼
-[3] Rules (code)          presence, relations, contradictions               presence begun
+[3] Rules (code)          presence, graph of figures, contradictions        presence begun
                           ▼
-[4] Output (code)         graph; what a translation asks for
+[4] Scenes (code + LLM)   scenes, and sections of the long ones        ◄── titles and turns of topic are stored
+                          ▼
+[5] Output (code)         a view by scene; what a translation asks for
 ```
 
 Principles:
@@ -55,7 +58,7 @@ Principles:
 1. What the corpus states is never asked of a model. Code does not guess what the corpus leaves open.
 2. A model answers one narrow question per call, with a letter and the deciding line.
 3. A draft goes in and is corrected. There is one table, not answers and corrections side by side.
-4. Everything but the journey is rebuilt from the corpus at any time.
+4. Everything but the journey and the answers about scenes is rebuilt from the corpus at any time.
 5. Every statement leads back to a verse. About 95% right is enough before correction.
 6. A mistake of the corpus found on the way is corrected there, not worked around here.
 
@@ -139,7 +142,8 @@ their verses, two of the 50 are wrong: at *Par.* 16:33 and 17:34 *non* and *né*
 ## Journey
 
 One table per canto holds the readings that are not properties of a word, by verse range. It is drafted by rules and
-questions and then edited by hand. It is made after the graph, to replace `14-lock`. Not begun.
+questions and then edited by hand. It is made after the graph, and the scenes are
+cut by it. Not begun.
 
 | Item | Draft | Question |
 |---|---|---|
@@ -158,7 +162,7 @@ both have, 3,807 agree. Of the others, 60 were drawn that no rule was made from 
 5% of all are wrong. Of the mistakes of `presence.py`, about half are such stories and comparisons, and half are figures who are there
 but are only spoken of (*Tesifón è nel mezzo*, *Inf.* 9:48). Who the figures are, v1 often had wrong where the corpus is right.
 
-**Put off**: scenes with their boundaries and titles, which served the lock and the digest, and the marking of prophecies.
+**Put off**: the marking of prophecies.
 **Dropped**: a question for the extent of similes, since syntax gives it.
 
 ## Rules
@@ -199,9 +203,37 @@ All three are ready-made languages for the meaning of sentences. They are not us
 
 They remain possible as export formats once senses are chosen. Lojban has a use of its own, as a language to translate into.
 
+## Scenes
+
+Scenes serve those who use the results: a stretch of verse to translate, check or cite, with its place, figures and title. No
+earlier step works by scene, and graph and journey carry verses only, no scene number. In v1 it was the other way round: a
+model cut the scenes first, from the text alone, and every pass inherited the cuts.
+
+They are made on two levels, so that a change of scene is not mixed up with a cut made for length:
+
+| | Scene | Section of a scene |
+|---|---|---|
+| Cut where | the place changes, or a main figure comes or goes | speaker or addressee changes, narration and speech alternate, the topic turns |
+| Applied to | the whole canto | only scenes that are too long |
+| Length | plays no part | only picks the scenes to look at again |
+| Decided by | code | code; a question to a model only where code finds no sign, as in a long doctrinal speech |
+
+- A boundary falls at the end of a sentence, on both levels, and records its reason. In v1, 66 fell inside a sentence.
+- A change of speaker alone does not make a scene, or a dialogue would fall apart every few verses.
+- Place and figures are stated once for the scene, and its sections inherit them.
+- Nothing is cut by force. A long scene in which the topic does not turn stays whole, and a short one is not joined to the next.
+  A canto of the *Paradiso* may well be a single scene; there the sections are what a reader uses.
+- Titles are given by a model, one question each.
+
+**Open until seen in results**: who is a main figure, from what length a scene is looked at again, and whether very short scenes
+are a nuisance. The length also depends on what suits `dante-dravidian`.
+
+**View by scene**: place, figures present, speakers and addressees, and relations, cut by these ranges from the journey, `presence.py`,
+`coref` and the graph. It replaces `14-lock`.
+
 ## Translation trial
 
-**On hold until `08-kg` and `14-lock` are replaced.** A few verses are to be translated into Lojban **by rule**,
+**On hold until `08-kg`, `01-scenes` and `14-lock` are replaced.** A few verses are to be translated into Lojban **by rule**,
 from the corpus and the events, as a model case for other languages. Lojban is not a store of meaning here but a target, and a strict one:
 
 - A parser (`camxes`) decides whether a sentence is well-formed, so nobody has to judge the grammar.
@@ -235,13 +267,13 @@ Four are left. Each holds something that nothing else has yet:
 
 | Output | Used by | What it alone has | What would replace it |
 |---|---|---|---|
-| `01-scenes` | `15-digest`, the commands `scenes` and `digest` | boundaries, titles and summaries of 1,796 scenes. The only pass that can still run | nothing planned |
+| `01-scenes` | `15-digest`, the commands `scenes` and `digest` | boundaries, titles and summaries of 1,796 scenes. The only pass that can still run | the [scenes](#scenes) |
 | `08-kg` | no code here, only the command `kg` | the edges of v1 with their labels | the graph of figures |
-| `14-lock` | the check of `15-digest`, the command `digest` | place, region, cast and cohort by scene. Who is meant and who speaks to whom, most of its use, is in `coref` | the journey, with `presence.py` and `coref` |
-| `15-digest` | the command `digest` | a retelling in English and Japanese, 99.5% within the lock | nothing planned. Its check goes or stays with the lock |
+| `14-lock` | the check of `15-digest`, the command `digest` | place, region, cast and cohort by scene. Who is meant and who speaks to whom, most of its use, is in `coref` | the view by [scene](#scenes) |
+| `15-digest` | the command `digest` | a retelling in English and Japanese, 99.5% within the lock | nothing planned. It is written by the v1 scenes and checked against the lock |
 
-The tidying is complete when `08` and `14` are replaced, each compared with its successor before it goes. `01` and `15` stay until
-then. The check of `15-digest` reads the lock, so what becomes of it is settled together with `14`.
+The tidying is complete when `08`, `01` and `14` are replaced, each compared with its successor before it goes. The ranges of
+`15-digest` no longer fit once the scenes change and its check reads the lock, so with them it is either removed or made anew.
 
 What `dante-dravidian` reads, and whether these formats suit it, is checked once the new flow is complete.
 
@@ -255,7 +287,7 @@ agree, it can be written with coordinates or a closed list, and more than one pr
 | Coreference, speakers, addressees, subjects of infinitives, what *qui* and *là* mean, names of groups and places | [there](../dante-corpus/docs/COREFERENCE.md) |
 | *Né* before a subject (*Inf.* 26:94), *non ch'altri*, *non sanza* | proposed for the polarity of `skel.proposition()`; now handled in `events.py` |
 | Contexts | could move as a whole once they have proved themselves in the trial: syntax and `coref`, nothing else |
-| Journey, presence, relation labels, rules, graph | here |
+| Journey, presence, relation labels, rules, graph, scenes | here |
 
 ## Order of work
 
@@ -263,15 +295,17 @@ agree, it can be written with coordinates or a closed list, and more than one pr
 2. ~~Tidying up v1: compare and remove what is held elsewhere.~~ Done.
 3. The [graph](#graph-of-figures) of one figure: Francesca, Ulisse, Virgilio. Then all cantos, a comparison with `08-kg`, and its
    removal. **Next.**
-4. The [journey](#journey), a comparison with `14-lock`, and its removal, with a decision on `15-digest` and `01-scenes`. Measure a
-   canto of *Paradiso* by then, and review this document again. This completes the tidying.
-5. The [translation trial](#translation-trial), and what it shows to be missing.
-6. `dante-dravidian`.
+4. The [journey](#journey), compared with the places and the cast of `14-lock`. Measure a canto of *Paradiso* by then.
+5. The [scenes](#scenes), compared with `01-scenes`, and the view by scene, compared with `14-lock`. Then both go, and it is
+   decided what becomes of `15-digest`. This completes the tidying, and this document is reviewed again.
+6. The [translation trial](#translation-trial), and what it shows to be missing.
+7. `dante-dravidian`.
 
 **How it is judged**
 
 - **Events and journey**: about 95% right against the verse and the commentaries, on a canto that no rule was made from.
 - **Graph**: v1 edges without a counterpart are read in the verse; either they or the rules are wrong. v1 is no key.
+- **Scenes**: boundaries that differ from `01-scenes` are read in the verse. The v1 partition is no key.
 - **Translation trial**: every place where a rule could not choose is explained, and either supplied or left open on purpose.
 
 **Working rules**: model runs are started by the maintainer, who gets the full command. Commits and pushes only when told.
@@ -279,7 +313,7 @@ agree, it can be written with coordinates or a closed list, and more than one pr
 
 ## When the corpus changes
 
-Events and outputs are computed anew. The journey will keep the words at its coordinates, so that a change of the text is
+Events and outputs are computed anew. The journey and the stored answers about scenes will keep the words at their coordinates, so that a change of the text is
 noticed; rows that no longer fit are listed, not dropped. This settles [`KG-PROBLEM.md`](KG-PROBLEM.md) for the new flow.
 
 ## Present code

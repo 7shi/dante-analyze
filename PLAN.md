@@ -29,8 +29,10 @@ translation. In short:
 2. Code reads events off it: arguments with their figures, and the contexts in which they hold (narration, speech, negation,
    condition, simile and others). **Done**: `dante_analyze/events.py`. Nothing is stored.
 3. The graph of one figure, then of all, which replaces `08-kg`. **Next**, not started.
-4. A table of the journey (places, entrances and exits), which replaces `14-lock`.
-5. A few verses are translated into Lojban by rule, to see what a translation still lacks. **On hold** until 3 and 4 are done.
+4. A table of the journey: places, entrances and exits.
+5. Scenes made from graph and journey, with the long ones divided into sections, which replace `01-scenes`, and a view by scene,
+   which replaces `14-lock`.
+6. A few verses are translated into Lojban by rule, to see what a translation still lacks. **On hold** until 3 to 5 are done.
 
 Facts and rules in Lean are put off until the rules need more than Python gives. Blind runs that withhold the entities of the
 corpus, as a benchmark for obscure works, may follow after cutover.
