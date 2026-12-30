@@ -3,8 +3,8 @@
 > **How v1 was made.** The passes `02` to `06` and `12`, and the scripts of `07`, `08`, `11`, `14` and partly of `13` and `15`, are
 > removed: who is meant and who speaks to whom is now in the `coref` layer of `dante-corpus`. The output of `14` and `15` stays, but
 > v1 cannot be rebuilt from this tree. The removed code and data are in git up to commit `40ba9e9`.
-> The output of `11` went later, replaced by `dante_analyze/presence.py`; its verdicts are still in the `cast` of `14-lock`.
-> The output of `07` and `08` went too, replaced by `dante_analyze/graph.py`; it is in git up to `51467aa`. So did that of `13`: its names are in the `cohort` of `14-lock`.
+> The output of `11` went later, replaced by `presence()` of `dante-corpus`; its verdicts are still in the `cast` of `14-lock`.
+> The output of `07` and `08` went too, replaced by `graph()` of `dante-corpus`; it is in git up to `51467aa`. So did that of `13`: its names are in the `cohort` of `14-lock`.
 > Those of `09` and `10` went last: the setting and region of each scene are in the `location` and `region` of `14-lock`.
 
 A single-page map of the whole pipeline: how the analysis flows from Dante's source text to a

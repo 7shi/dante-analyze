@@ -1,8 +1,8 @@
 # dante_analyze
 
-Internal shared library: the project-root path anchors, the `call_llm` LLM gateway, label utilities, the
-loaders of the committed outputs, and the redesign over `dante-corpus`
-(`events`, `graph`, `presence`, `tables`, `corpus_adapter`; see [`REARCHITECTURE.md`](../REARCHITECTURE.md)). Per-pass
+Internal shared library: the project-root path anchors, the `call_llm` LLM gateway, label utilities and the
+loaders of the committed outputs. Events, the graph of figures and presence are views of `dante-corpus`
+([description](../../dante-corpus/docs/EVENTS.md)); see also [`REARCHITECTURE.md`](../REARCHITECTURE.md). Per-pass
 design lives in each numbered subdirectory's `README.md`; the conventions every pass shares are in `ARCHITECTURE.md`.
 
 Functionality intended for use **from outside the project** is published in two parallel forms over
@@ -63,7 +63,6 @@ available_cantos(canticle)      -> [canto, …]       # those with scenes
 
 ```python
 SCENE_DIR  LOCK_DIR  DIGEST_DIR
-INTERPRETATIONS_DIR
 ```
 
 Project-root directories, for locating the committed files directly.

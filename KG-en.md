@@ -3,8 +3,8 @@
 > **How v1 was made.** The passes `02` to `06` and `12`, and the scripts of `07`, `08`, `11`, `14` and partly of `13` and `15`, are
 > removed: who is meant and who speaks to whom is now in the `coref` layer of `dante-corpus`. The output of `14` and `15` stays, but
 > v1 cannot be rebuilt from this tree. The removed code and data are in git up to commit `40ba9e9`.
-> The output of `11` went later, replaced by `dante_analyze/presence.py`; its verdicts are still in the `cast` of `14-lock`.
-> The output of `07` and `08` went too, replaced by `dante_analyze/graph.py`; it is in git up to `51467aa`.
+> The output of `11` went later, replaced by `presence()` of `dante-corpus`; its verdicts are still in the `cast` of `14-lock`.
+> The output of `07` and `08` went too, replaced by `graph()` of `dante-corpus`; it is in git up to `51467aa`.
 
 The knowledge graph is built as four narrow passes that deliberately keep *understanding* and
 *extraction* apart. Each pass answers one question and defers the join to the next, so the final

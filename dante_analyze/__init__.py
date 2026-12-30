@@ -1,5 +1,5 @@
 from ._paths import (
-    SCENE_DIR, INTERPRETATIONS_DIR,
+    SCENE_DIR,
     LOCK_DIR, DIGEST_DIR,
 )
 from .llm import MAX_LENGTH, LLM_RETRIES, call_llm
@@ -9,13 +9,10 @@ from .checkpoint import (
     out_path, iter_scene_blocks, scene_bodies,
     load_lock, load_digest,
 )
-from .corpus_adapter import CantoAdapter
 
 __all__ = [
     # output dirs (project root)
-    "SCENE_DIR", "INTERPRETATIONS_DIR", "LOCK_DIR", "DIGEST_DIR",
-    # one canto of dante-corpus by position
-    "CantoAdapter",
+    "SCENE_DIR", "LOCK_DIR", "DIGEST_DIR",
     # LLM boundary
     "MAX_LENGTH", "LLM_RETRIES", "call_llm",
     # inputs

@@ -20,11 +20,11 @@ measured against — not a shortcut poured in.
 
 ## Layout
 
-- `dante_analyze/` — shared library (events and presence read off `dante-corpus`, loaders of the outputs, LLM gateway, CLI)
+- `dante_analyze/` — shared library (loaders of the outputs, LLM gateway, CLI)
 - `01-scenes/` — scene segmentation JSON (committed)
 - `14-lock/` — the per-scene translation context lock: a pure-code join of all layers plus the KG (output only)
 - `15-digest/` — the digest edition: a bilingual per-scene retelling constrained to the lock, and its conformance proof (output, and the proof)
-- `interpretations/` — hand-edited tables of the redesign
+- `interpretations/` — measurements of the first redesign; tables of the new one will go here
 - `ref/` — hand-written reference material, kept as an evaluation anchor (per "Premise": a reference
   is for evaluation, never an input): `inferno-01.toml`, a full hand-built Inferno 1 lock the
   generated `14-lock` is compared against structurally, and `PLAN.md`, the parked design sketch the
@@ -32,9 +32,9 @@ measured against — not a shortcut poured in.
 
 "Output only" means that the pass can no longer be run. `02-markup` to `06-speech` and `12-addressee` worked out who is meant and
 who speaks to whom; `dante-corpus` now has this reviewed, word by word, so they are removed, and with them the scripts that read
-them. `11-presence`, who is there and who is only mentioned, is replaced by `dante_analyze/presence.py`; its verdicts are still in
+them. `11-presence`, who is there and who is only mentioned, is replaced by the view `presence` of `dante-corpus`; its verdicts are still in
 the `cast` of `14-lock`. `07-relations` and `08-kg`, who does what, are
-replaced by `dante_analyze/graph.py`, and `13-cohort`, the class of souls in each scene, in the `cohort` of `14-lock`. `09-location` and
+replaced by its view `graph`, and `13-cohort`, the class of souls in each scene, in the `cohort` of `14-lock`. `09-location` and
 `10-topography`, the setting and region of each scene, are in its `location` and `region`. Code and data are in git up to commit `40ba9e9`,
 those of `09` and `10` as last used up to `357e935`, those of `08` up to `51467aa`.
 
@@ -78,12 +78,12 @@ uv run dante-analyze digest  show inferno 1
 
 ## Knowledge graph
 
-Who does what to whom, and on whose word, is read off `dante-corpus` without a model, for one figure, a canto or the whole poem
-([REARCHITECTURE.md](REARCHITECTURE.md#graph-of-figures)):
+Who does what to whom, and on whose word, is a view of `dante-corpus`, made without a model, for one figure, a canto or the whole poem
+([description](../dante-corpus/docs/EVENTS.md)):
 
 ```bash
-uv run python -m dante_analyze.graph inferno 5 --figure Francesca
-uv run python -m dante_analyze.events inferno 13 --verses           # the events it rests on
+uv run dante-corpus text graph inferno 5 --figure Francesca
+uv run dante-corpus text events inferno 13                      # the events it rests on
 ```
 
 It replaces the graph of v1, `08-kg`; [KG-en.md](KG-en.md) / [KG-ja.md](KG-ja.md) tell how that was made.
