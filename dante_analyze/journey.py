@@ -44,16 +44,17 @@ _GOING = frozenset({"andare", "gire", "venire", "giungere", "entrare", "intrare"
                     "muovere", "appressare", "correre", "montare", "arrivare", "trapassare", "varcare", "partire", "dipartire",
                     "levare", "girare", "divenire"})
 _TAKING = frozenset({"mettere", "trarre", "menare", "condurre", "portare", "porre", "posare", "pingere", "spingere"})
-_BEING = frozenset({"essere", "stare", "sedere"})
+_BEING = frozenset({"essere", "stare", "ristare", "restare", "sedere"})
 _FINDING = frozenset({"trovare", "ritrovare"})                  # oneself: *mi ritrovai per una selva*
 _CROSSED = frozenset({"passare", "trapassare", "varcare", "salire", "scendere", "discendere", "montare", "girare", "correre"})
-_NO_PLACE = frozenset({"notte", "giorno", "ora", "tempo", "passo", "compagnia", "mezzo", "arco", "pena"})
+_NO_PLACE = frozenset({"notte", "giorno", "ora", "tempo", "passo", "compagnia", "mezzo", "arco", "pena", "vespero", "guisa", "tale", "rene", "forse", "disio"})
 _WAY = frozenset({"via", "cammino", "sentiero", "strada"})
 _TOWARD = ("inver", "ver'", "ver’", "verso")                   # not there yet: *inver' la terra*
 _PARTING = {"lasciare": "obj", "partire": "obl:da", "dipartire": "obl:da"}
 _THERE = frozenset({"là", "lì", "quivi", "ivi", "colà"})
-_LEAVING = frozenset({"andare", "partire", "dipartire", "tornare", "ritornare", "fuggire", "sparire", "svanire", "ricorrere",
-                      "raccogliere", "dileguare", "volare", "rimanere", "ascondere", "nascondere"})
+_VANISHING = frozenset({"sparire", "disparire", "svanire", "dileguare"})   # not there any more, though the poet names them later
+_LEAVING = _VANISHING | frozenset({"andare", "gire", "partire", "dipartire", "tornare", "ritornare", "fuggire", "ricorrere",
+                      "raccogliere", "volare", "rimanere", "ascondere", "nascondere"})
 _AT = ("obl:in", "obl:dentro", "obl:su", "obl:sopra", "obl:a", "obl:per", "obl:lungo", "obl", "obj")
 _US = frozenset({"narrator", "travellers"})
 LONG = 36                                       # verses from which a scene is looked at again
@@ -162,7 +163,8 @@ class Journey:
         found = {a.role: f for a in reversed(e.args) if a.role in _AT and a.role not in aimed and a.who
                  and not (a.role == "obj" and lemma not in _CROSSED)
                  for f in a.who.figures if not self.events.stage.acts(f) and not self._no_place(f)}
-        role = next((r for r in _AT if r in found), None) if lemma != "divenire" else None     # *tal divenn' io a le parole*
+        role = next((r for r in _AT if r in found), None) if lemma != "divenire" or (
+            "travellers" in self._ids(e, "subj")) else None      # *Noi divenimmo a piè del monte*, but *tal divenn' io a le parole*
         if role:
             return found[role].label
         for d in (d for n in (e.at[0], e.at[0] + 1) if n in self.canto.dep() for d in self.canto.dep()[n]):
@@ -212,6 +214,10 @@ class Journey:
 
     @cached_property
     def stays(self) -> list[Stay]:
+        return self.stays_after(at_the_end(self.canto.canticle, self.canto.number - 1))
+
+    def stays_after(self, before: frozenset[str]) -> list[Stay]:
+        """Given who is there when the canto begins."""
         talkers = set()
         for s in self.events.sayings:
             if s.told and s.speaker and not self._off(s.at[0]):
@@ -222,8 +228,8 @@ class Journey:
         for e in self.events:                                   # or who does something to them
             if e.told and not self._off(e.at[0]):
                 talkers |= {p.doer.id for p in e.pairs() if p.other.id in _US}
-        reader = {f.id for c in self.events.calls for f in c.who.figures}
-        gone, behind = {}, set()
+        reader = {f.id for c in self.events.calls for f in c.who.figures} - talkers     # not *o anima lombarda*, who answers
+        gone, behind, vanished = {}, set(), {}
         for e in self.events:
             if not e.told or self._off(e.at[0]):
                 continue
@@ -231,6 +237,8 @@ class Journey:
             if lemma in _LEAVING and not self._ids(e, "obj") - self._ids(e, "subj"):
                 for i in self._ids(e, "subj"):
                     gone.setdefault(i, []).append(e.at[0])
+                    if lemma in _VANISHING:
+                        vanished[i] = e.at[0]
             if lemma in _PARTING and self._ids(e, "subj") & self.company:
                 for i in self._ids(e, _PARTING[lemma]):
                     behind.add((i, e.at[0]))
@@ -241,8 +249,11 @@ class Journey:
             f = p.figure
             if not shown or f.id in _US or f.id in reader or f.name == self.guide:
                 continue
-            left = max((n for n in gone.get(f.id, ()) if n >= shown[-1] - 6), default=None)
+            left = max((n for n in gone.get(f.id, ()) if n >= shown[-1] - 6), default=None) or vanished.get(f.id)
             out.append(Stay(f.label, shown[0], left or shown[-1], left is not None, f.id in talkers, (f.id, left) in behind))
+        for s in out:
+            if s.name in before:                                # Stazio goes on with them
+                s.enter, s.main = 1, True
         for x in self.rows:
             if x.kind == "among":
                 for s in out:
@@ -330,6 +341,16 @@ def place_at_end(canticle: str, number: int) -> str:
         return ""
     own = next((m.place for m in reversed(Journey(canticle, number).own_moves) if m.place), "")
     return own or place_at_end(canticle, number - 1)
+
+
+@cache
+def at_the_end(canticle: str, number: int) -> frozenset[str]:
+    """The main figures with a name whom the canto leaves on stage. It does not look further back than this one canto."""
+    if number < 1:
+        return frozenset()
+    one = Journey(canticle, number)
+    named = {f.label for f in one.canto.figures() if f.name}
+    return frozenset(s.name for s in one.stays_after(frozenset()) if s.main and s.name in named and not s.told and s.leave >= one.end - LONG)
 
 
 def _check_canto(canticle: str, number: int) -> list[str]:

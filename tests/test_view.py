@@ -1,4 +1,6 @@
 """The view by scene, joined from the journey and dante-corpus."""
+from test_journey import PURGATORIO
+
 from dante_analyze.journey import Journey
 from dante_analyze.view import region_at, regions, text, views
 
@@ -41,12 +43,15 @@ def test_every_region_begins_with_a_scene():
     for canto in (3, 12, 17, 34):                       # those with the most changes; a scene lies in one region
         firsts = {s.first for s in Journey("inferno", canto).scenes}
         assert set(by_canto[canto]) <= firsts
+    for (canto, line), *_ in regions("purgatorio"):
+        assert line in PURGATORIO[canto]
 
 
 def test_the_region_holds_until_the_next():
     assert region_at("inferno", 11, 50) == ("sesto cerchio", "eretici")
     assert region_at("inferno", 22, 1)[1] == "barattieri"
-    assert region_at("purgatorio", 1, 1) == ("", "")
+    assert region_at("purgatorio", 20, 50) == ("quinta cornice", "avari e prodighi")
+    assert region_at("paradiso", 1, 1) == ("", "")
 
 
 def test_souls_pointed_out_are_there():

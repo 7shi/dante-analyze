@@ -10,7 +10,6 @@ def starts(canticle, number, rows=None):
 
 
 def test_scenes_of_other_cantos():
-    assert starts("purgatorio", 9) == [1, 13, 34, 64, 73, 94]
     assert starts("paradiso", 22) == [1, 25, 100, 106]
 
 
@@ -53,6 +52,48 @@ INFERNO = {
 }
 
 
+PURGATORIO = {
+    1: [1, 28, 112, 118, 121, 130],
+    2: [1, 13, 43, 52, 76, 118],
+    3: [1, 46, 55, 103],
+    4: [1, 19, 31, 34, 52, 97, 103],
+    5: [1, 22, 64, 85, 130],
+    6: [1, 25, 58],
+    7: [1, 70],
+    8: [1, 22, 46, 94, 109],
+    9: [1, 13, 34, 64, 73, 94],
+    10: [1, 7, 13, 97],
+    11: [1, 46, 73],
+    12: [1, 10, 79, 115],
+    13: [1, 28, 43, 94],
+    14: [1, 130],
+    15: [1, 28, 37, 82, 85, 115, 139],
+    16: [1, 25],
+    17: [1, 10, 13, 46, 64, 76],
+    18: [1, 88, 139],
+    19: [1, 34, 40, 52, 70, 79],
+    20: [1, 16, 124],
+    21: [1, 7],
+    22: [1, 115, 130],
+    23: [1, 10, 37],
+    24: [1, 19, 70, 100, 112, 133],
+    25: [1, 109, 121],
+    26: [1, 16, 25, 52, 136],
+    27: [1, 46, 55, 64, 94, 109, 124],
+    28: [1, 22, 34],
+    29: [1, 43],
+    30: [1, 22, 49],
+    31: [1, 91, 94, 97, 103, 112, 127],
+    32: [1, 25, 37, 70, 109],
+    33: [1, 13, 103],
+}
+
+
+def test_scenes_of_purgatorio():
+    with ProcessPoolExecutor(4) as pool:
+        assert dict(zip(PURGATORIO, pool.map(starts, ["purgatorio"] * 33, PURGATORIO))) == PURGATORIO
+
+
 def test_scenes_of_inferno():
     with ProcessPoolExecutor(4) as pool:
         assert dict(zip(INFERNO, pool.map(starts, ["inferno"] * 34, INFERNO))) == INFERNO
@@ -85,3 +126,13 @@ def test_a_useless_or_stale_exception_is_reported(monkeypatch):
     rows = (Override(8, 100, 100, "place", "-", "Another verse", ""),)
     monkeypatch.setattr(journey, "exceptions", lambda canticle: rows if canticle == "inferno" else ())
     assert [" ".join(p.split(": ")[1].split()[:2]) for p in journey.check()] == ["the verse", "changes nothing"]
+
+
+def test_who_goes_on_into_the_next_canto_does_not_appear_again():
+    assert "Stazio" in Journey("purgatorio", 23).scenes[0].cast
+    assert not any("Stazio appears" in r for s in Journey("purgatorio", 23).scenes for r in s.reasons)
+
+
+def test_who_vanishes_is_gone_though_named_later():
+    catone = next(s for s in Journey("purgatorio", 1).stays if s.name == "Catone")
+    assert (catone.leave, catone.told) == (109, True)           # Così sparì
